@@ -1,5 +1,0 @@
-# Preserve the byte-for-byte research deposition and its checksums.
-2026-12-29/* -text
-2026-12-29/*.csv whitespace=cr-at-eol
-2026-12-29/*.zip binary
-2026-12-29/*.pdf binary
