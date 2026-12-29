@@ -1,0 +1,102 @@
+\thispagestyle{plain}
+\lab{Mathematical physics\hspace{5mm}/\hspace{5mm}29 December 2026}
+\vspace{6mm}
+
+{\sffamily\bfseries\fontsize{36}{38}\selectfont A spectral theory\\[1mm]of universality\par}
+\vspace{2mm}
+{\sffamily\fontsize{17}{21}\selectfont\color{green}Can three pieces of the vacuum reveal an entire field theory?\par}
+\vspace{3mm}
+\lead{Imagine receiving copies of the ground state of a critical quantum chain. You never learn its Hamiltonian. You may cut each copy at the same three points, permute the pieces between copies, and measure overlaps. What laws of physics could you recover?}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth,font=\sffamily\small]
+\foreach \x/\y/\a in {0.4/0.55/0.34,0.2/0.27/0.62,0/0/1}{
+\begin{scope}[shift={(\x,\y)},opacity=\a]
+\fill[white](0,0) circle (.96);
+\foreach \t/\c in {90/blue,210/green,330/warm}
+\draw[line width=5.8pt,\c] (\t+3:.96) arc(\t+3:\t+117:.96);
+\end{scope}}
+\node at (0,0){$\psi$};
+\node at (150:1.32){$A$};\node at (270:1.32){$B$};\node at (30:1.73){$C$};
+\draw[->,tone,thick](1.88,.18)--(3.35,.18);
+\node[tone,above] at (2.62,.26){sew};
+\begin{scope}[shift={(4.95,.22)}]
+\fill[mist](-1,-1)rectangle(1,1);
+\draw[rulegray](-1,-1)grid[step=.5](1,1);
+\draw[blue,very thick](-1,-1)--(1,-1) (-1,1)--(1,1);
+\draw[green,very thick](-1,-1)--(-1,1) (1,-1)--(1,1);
+\foreach \j in {-1,1}{
+\draw[->,blue,very thick](-.15,\j)--(.16,\j);
+\draw[->,green,very thick](\j,-.15)--(\j,.16);}
+\node[fill=mist,inner sep=3pt]at(0,0){$\tau=i$};
+\end{scope}
+\draw[->,tone,thick](6.55,.18)--(8.22,.18);
+\node[tone,above]at(7.385,.26){resolve};
+\begin{scope}[shift={(8.64,-.77)}]
+\draw[tone,->](0,0)--(3.65,0) node[below]{$\Delta$};
+\foreach \u/\v in {0/1,.48/1,1.52/1,2.1/2,2.74/2,3.2/1}{
+\draw[warm,very thick](\u,0)--(\u,\v);
+\fill[warm](\u,\v) circle (.06);}
+\end{scope}
+\node at(.09,-1.92){vacuum copies};
+\node at(4.95,-1.92){a covering surface};
+\node at(10.3,-1.92){operator dimensions};
+\end{tikzpicture}
+\end{center}
+\captiontext{A proposed route from a tripartition to a spectrum. The last panel is schematic.}
+
+\smallhead{The wager}
+The information that survives a change of microscopic description may be recoverable from a system of analytic continuation problems. Its basic data would include how solutions transform around singularities, how different asymptotic expansions fit together, and what happens when two cuts join. Its observables would include spectra, correlation functions and the complex zeros of partition functions.
+
+The first place to make the wager precise is a unitary bosonic conformal field theory in two spacetime dimensions, with no gravitational anomaly, a unique vacuum, discrete spectrum and finite thermal traces. The larger goal includes massive flows, nonequilibrium quantum fronts and the critical regions of nonlinear waves.
+
+\aside{\textbf{The proposed correspondence.} Classify the admissible analytic data, reconstruct physical theories from them, and find operations that transport observables between theories. A description earns its keep when it predicts what a new sewing experiment will measure.}
+
+\smallhead{How to read this note}
+Page 2 gives an exact example. Pages 3--5 derive a conditional prediction and identify the physical hypothesis it needs. Pages 6--7 report an exploratory numerical test. Pages 8--9 set out the conjectural programme. Sources and reproduction instructions are on page 10. The argument combines known results with proposals. No priority claim is intended.
+
+\chapter{01\quad An exact example}{Count poles to count entanglement levels}
+\lead{At a freely propagating fermion front, the same curve is an entanglement level when read vertically and a Painlevé pole when read horizontally.}
+For a pure Slater determinant in the Airy scaling limit, the correlation operator on the tail $[s,\infty)$ has kernel
+\[
+ K_s(x,y)=\int_0^\infty \Ai(x+r)\Ai(y+r)\,dr .
+\]
+If its nonzero eigenvalues are $\lambda_j(s)$, the one-particle entanglement energies are $\epsilon_j(s)=\log[(1-\lambda_j)/\lambda_j]$. Define $q_E$ by
+\[
+ q_E''=xq_E+2q_E^3,\qquad
+ q_E(x)\sim\sqrt{1+e^E}\,\Ai(x)\quad(x\longrightarrow+\infty).
+\]
+Write $D(x)=\det(I-(1+e^E)K_x)$. The Tracy--Widom identity gives $q_E^2=-\partial_x^2\log D(x)$ [1--3]. Consequently
+\aside{\centering $\displaystyle
+ \#\{j:\epsilon_j(s)<E\}
+ =\#\{x\in(s,\infty):q_E\text{ has a pole at }x\}.$}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=15.8cm,height=6.9cm,xmin=-7,xmax=1,ymin=-14.5,ymax=6,
+ axis lines=left,axis line style={tone},xtick={-7,-6,...,1},ytick={-12,-8,-4,0,4},
+ tick label style={font=\sffamily\small,text=tone},label style={font=\sffamily\small,text=tone},
+ grid=major,grid style={rulegray!60},xlabel={Scaled position},ylabel={Entanglement energy}]
+\addplot[draw=none,fill=mist] coordinates{(-5.8,0)(1,0)(1,-14.5)(-5.8,-14.5)}\closedcycle;
+\foreach \j in {1,...,6}{
+\addplot[no marks,tone!65,line width=.7pt] table[x=s,y=e\j,col sep=comma]{edge-curves.csv};}
+\addplot[no marks,ink,line width=1.35pt,restrict x to domain=-5.8:-1.82] table[x=s,y=e1,col sep=comma]{edge-curves.csv};
+\addplot[no marks,ink,line width=1.35pt,restrict x to domain=-5.8:-3.69] table[x=s,y=e2,col sep=comma]{edge-curves.csv};
+\addplot[no marks,ink,line width=1.35pt,restrict x to domain=-5.8:-5.18] table[x=s,y=e3,col sep=comma]{edge-curves.csv};
+\draw[blue,thick] (axis cs:-5.8,-14.5)--(axis cs:-5.8,0);
+\draw[green,thick] (axis cs:-5.8,0)--(axis cs:1,0);
+\addplot[only marks,mark=*,blue,mark size=2.4pt]coordinates{(-5.8,-9.79068)(-5.8,-5.01981)(-5.8,-1.38998)};
+\addplot[only marks,mark=diamond*,green,mark size=3.1pt]coordinates{(-1.82234,0)(-3.69727,0)(-5.18479,0)};
+\node[font=\sffamily\small,green,anchor=west] at(axis cs:-1.5,-1.2){3 poles};
+\node[font=\sffamily\small,blue,anchor=west] at(axis cs:-5.55,-11.3){3 levels};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\captiontext{At $s=-5.8$ and $E=0$, three modes are more than half occupied. The marked poles are at approximately $-1.82234$, $-3.69727$ and $-5.18479$.}
+
+\smallhead{Why the count is exact}
+Raising the cut compresses a positive operator to nested subspaces. The ordered eigenvalues vary continuously, decrease weakly by the min--max principle, and vanish in the limit. Each mode above $1/(1+e^E)$ therefore crosses that value once to the right of $s$. Analyticity and the limit $D(+\infty)=1$ exclude a plateau of zeros of the determinant $D$. A zero of order $r$ gives $q_E^2\sim r/(x-p)^2$. Dominant balance in Painlevé II forces $r=1$, so simultaneous crossings are excluded. Strict inequalities omit a crossing exactly at the cut.
+
+At $E=0$ the determinant is the expected particle parity. A zero is a half-occupied orbital. Toggling that orbital pairs the many-body Schmidt weights. This uses the free, number-conserving Gaussian state structure.
+
+\captiontext{Numerical check. For $E=-2,0,2$ I compared 12 crossings in $(-7,1)$ against contour moments of $H=(q_E')^2-xq_E^2-q_E^4$, with $H'=-q_E^2$. The largest discrepancy was below $6\times10^{-12}$. This check uses ordinary floating point.}

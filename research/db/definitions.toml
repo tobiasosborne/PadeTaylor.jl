@@ -1,0 +1,39 @@
+[edge]
+term = "Airy edge"
+symbols = ["airy", "level", "painleve"]
+statement = '''The kernel is $\int_0^\infty \operatorname{Ai}(x+r)\operatorname{Ai}(y+r)\,dr$. For a nontrivial occupation $\lambda_j(s)$ put $\epsilon_j(s)=\log((1-\lambda_j)/\lambda_j)$. Use $q_E''=xq_E+2q_E^3$ with $q_E(x)\sim\sqrt{1+e^E}\operatorname{Ai}(x)$ at positive infinity.'''
+
+[replica]
+term = "Replica overlap"
+symbols = ["state", "arcs", "copies", "permutations", "overlap"]
+statement = '''Sum over every repeated site-block index in $\prod_{j=1}^n \psi_{a_j b_j c_j}\overline{\psi_{a_{\sigma_A(j)} b_{\sigma_B(j)} c_{\sigma_C(j)}}}$. Each permutation specifies the ket indices appearing in bra copy $j$. Products of permutations act rightmost first.'''
+
+[rectangle]
+term = "Rectangular experiment"
+symbols = ["moment", "permutations", "overlap"]
+statement = '''Label copies by $(j,k)\in\mathbb Z/m\times\mathbb Z/4$. Leave $A$ fixed, set $\sigma_B(j,k)=(j,k+1)$ and $\sigma_C(j,k)=(j+\delta_k,k+2)$ for $\delta=(1,0,-1,0)$. Write $W_{4m}$ for the overlap. In the skew diagnostic replace $\delta$ by $(1,b,-1,-b)$ at $b=1$.'''
+
+[operator]
+term = "Three-arc operator"
+symbols = ["state", "arcs", "transpose", "realignment", "density"]
+statement = '''Take $\rho_{AC}=\operatorname{Tr}_B(\psi_N\psi_N^\dagger)$ and the ordinary spin partial transpose $X=\rho_{AC}^{T_A}$. Realign its square by $F_{hu,vw}=(X^2)_{hv,uw}$. Then $\Omega_N=F^\dagger F/\operatorname{Tr}(F^\dagger F)$.'''
+
+[circle]
+term = "Continuum convention"
+symbols = ["torus", "hamiltonian", "thermal", "dimension", "multiplicity"]
+statement = '''Use a unitary bosonic two-dimensional CFT with $c_L=c_R=c$, unique vacuum, discrete spectrum of finite multiplicities and finite heat traces at all positive times. Take $H=L_0+\bar L_0-c/12$, $Z(iy)=\operatorname{Tr}e^{-2\pi yH}$ for $y>0$ and $\omega=e^{-2\pi H}/Z(i)$. The vacuum has $\Delta_0=0$.'''
+
+[moments]
+term = "Thermal moment hypothesis"
+symbols = ["moment", "density", "thermal", "torus"]
+statement = '''For every fixed integer $m\ge1$ and fixed positive arc fractions, $\operatorname{Tr}\Omega_N^m$ tends to $\operatorname{Tr}\omega^m=Z(im)/Z(i)^m$ as $N\to\infty$ along the chosen sequence. No uniformity in $m$ or entropy convergence is assumed.'''
+
+[pole]
+term = "Spectral determinant"
+symbols = ["density", "determinant", "resolvent", "thermal"]
+statement = '''Set $D_N(z)=\det(I+z\Omega_N)$ and $\mathcal F_N=D_N'/D_N$. Use $D$ and $\mathcal F$ for the Fredholm determinant of $I+z\omega$ and its logarithmic derivative.'''
+
+[charge]
+term = "Charged moment"
+symbols = ["charged"]
+statement = '''For a number-conserving density matrix $\rho_A$ on a right tail with number operator $N_A$, use $Z_n(\zeta)=\operatorname{Tr}(\rho_A^n\zeta^{N_A})$ with no division by the purity. For the XXZ proposal fix $\kappa>0$ and send $t\to\infty$ with anisotropy $\kappa(2t)^{-1/6}$ at cut $\lfloor4t+s(2t)^{1/3}\rfloor$.'''

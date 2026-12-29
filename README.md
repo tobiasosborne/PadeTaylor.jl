@@ -2,6 +2,8 @@
 
 **A solver for differential equations whose solutions blow up to infinity — and a tool for mapping *where* they blow up, across the whole complex plane.**
 
+[A spectral theory of universality](research/README.md) is a separate research programme asking what can be reconstructed from singularities and three-region vacuum measurements. The [ten-page note](research/2026-12-29/universality.pdf) gives the argument, its open assumptions and numerical tests.
+
 ![The Painlevé-I tritronquée solution in the complex plane](examples/tritronquee_heatmap.png)
 
 *Above: the **tritronquée** solution of the first Painlevé equation, computed by this package. The bright dots are **poles** — points where the solution races off to infinity. They are packed into a single wedge around the positive real axis; the entire rest of the plane is **provably pole-free**. That emptiness is the whole point — it is what makes this solution famous — and it is exactly what a naïve solver gets wrong, flooding the empty sectors with spurious garbage. Ordinary numerical software cannot produce this picture at all. Read on for why, and how this one does.*

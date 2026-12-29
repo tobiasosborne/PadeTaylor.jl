@@ -1,0 +1,49 @@
+\chapter{07\quad The inverse problem}{Can three arcs reveal an entire theory?}
+\lead{The number of spatial regions stays at three. The freedom to use more copies changes the topology of the experiment.}
+
+\smallhead{Genus one already contains arithmetic}
+Write $\Lambda_0=\Z[i]$. Every sublattice $\Lambda\subset\Lambda_0$ of index $m$ gives an unbranched cover of the square torus. Composing with the quarter-turn quotient gives a $4m$-copy experiment with the same local branching as before. Under the hypothesis on page 4,
+\[
+ R_\Lambda =\frac{Z(\C/\Lambda)}{Z(i)^m}.
+\]
+The index-two sublattice $(1+i)\Lambda_0$ is again square. Its eight-copy ratio gives $1/Z(i)$. Together with the largest limiting eigenvalue $p_0$ on page 5 this gives $c=(6/\pi)\log[p_0 Z(i)]$. Sublattices $\langle d,b+ai\rangle$, with $a,d>0$ integral and $b$ integral, give moduli $(b+ai)/d$ dense in the upper half-plane. Here orientation matters if the two chiral sectors differ. A fixed set of three junctions has access in principle to the continuous torus partition function.
+
+Moreover, in the weight-zero convention [9],
+\[
+ \frac{1}{m}\sum_{[\Lambda_0:\Lambda]=m} R_\Lambda
+    =\frac{(T_m Z)(i)}{Z(i)^m}.
+\]
+This is a Hecke average. The sum retains multiplicities of sublattices even when their tori are isomorphic. There is no assumption that $Z$ is a Hecke eigenfunction.
+
+\smallhead{The step to every genus}
+Allow all three permutations. The relative permutations can be any triple $a,b,c$ with $abc=1$. Take the arc labels $1,a,ab$. Transitive triples give connected covers, with genus determined by $2-2g=\#\mathrm{cycles}(a)+\#\mathrm{cycles}(b)+\#\mathrm{cycles}(c)-n$. The branch points can be fixed at $0,1,\infty$.
+
+Belyi's theorem identifies the compact curves admitting these covers with those defined over $\overline{\Q}$. They are dense in each moduli space [10]. Thus, \emph{if} the regulated overlaps give normalized partition functions on these surfaces after correcting the local factors and metric anomaly, continuity determines partition functions everywhere. A 2026 preprint by McNamara and Wang proves a reconstruction result under functoriality, finiteness and positivity hypotheses, and discusses the all-genus consequence for non-anomalous 2D CFTs [11].
+
+\aside{\textbf{The proposed theorem.} For a specified class of critical spin systems, reconstruct the continuum CFT up to equivalence from the scaling of three-arc permutation overlaps. Include the central charge and normalization data, obtainable in favourable cases from simpler experiments.}
+
+\smallhead{What is missing}
+One must control the lattice twist limit, give a common normalization on different covers of the same surface, and verify the hypotheses for reconstruction. Density alone gives no practical rate. The hard quantitative version asks how many copies, sites and digits suffice for a target energy cutoff and a tolerance on basis-independent operator products, under explicit spectral separation and tail assumptions.
+
+\chapter{08\quad The long programme}{A correspondence that transports physics}
+\lead{The ambition is to take a measurement that is difficult in one theory, identify its analytic data, and compute it as a different measurement in another theory.}
+
+\smallhead{I. Recognize}
+For a critical region and a declared family of probes, derive the auxiliary linear problems from microscopic scattering, symmetry and boundary conditions. Monodromy records transport around singularities. Stokes matrices compare canonically normalized asymptotic solutions in adjacent sectors. A deformation preserving these data is isomonodromic. Its tau function can encode the nonlinear observable.
+
+The sharp conjecture is that, for a substantial class of integrable scaling limits, a fixed finite set of data and sewing rules generates the entire family of replica experiments. The rank may grow with the number of copies. It must remain bounded as the lattice cutoff is removed at fixed probe. Identify the obstruction when a continuous scattering density is necessary. A permutation of physical sheets and a Stokes matrix of an auxiliary equation live in different spaces. Constructing the map between them is part of the task [5,12].
+
+\smallhead{II. Realize}
+Given analytic data, decide whether they come from a positive local quantum theory and construct a realization. For a finite state let $W(g)$ be its replica overlap with a group element $g$ of independent arc permutations. Then $[W(g_i^{-1}g_j)]_{ij}$ is a positive semidefinite Gram matrix. Products of disconnected replica experiments factor. Can these constraints, reflection positivity after sewing and sharp growth conditions be made sufficient? Any local normalization factors must be tracked when transporting positivity.
+
+\smallhead{III. Transfer}
+Taking an unbranched cover gave a new trace on page 8. Seek corresponding operations for fusion, degeneration and changes of boundary state. In the strongest version a physical crossover and the confluence of singularities of an auxiliary connection give the same normalized amplitudes, including exponentially small terms. A proposed transfer must predict a quantity that was not fitted, such as a connection constant, a pole multiplicity or a charged two-copy moment.
+
+\smallhead{IV. Try to break it in an interacting chain}
+A recent XXZ preprint [13] obtains a weighted Airy kernel $K$ for the counting statistics of a pure domain wall in a weak-interaction crossover, $\Delta=\kappa(2t)^{-1/6}$. For the right tail use $Z_n(\zeta)=\Tr(\rho_A^n\zeta^{N_A})$. Test the stronger hypothesis
+\[
+  Z_n(\zeta)\ \longrightarrow\ \det\!\left[(I-K)^n+\zeta K^n\right].
+\]
+For a number-conserving Gaussian density matrix this follows by multiplying one-mode factors [14]. In particular it predicts $Z_2(-1)=Z_1(-1)$ in the limit. The counting law alone fixes only $n=1$. Failure at $n=2$ would isolate quantum information invisible to the counting process.
+
+\captiontext{A second frontier is nonlinear waves. In a class of focusing Schrödinger catastrophes, poles of the Painlevé I tritronquée locate physical spikes [15]. The same poles have a cubic-oscillator description [16]. An ambitious transfer theory should explain when such agreements survive deformation.}

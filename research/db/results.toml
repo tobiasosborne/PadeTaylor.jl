@@ -1,0 +1,121 @@
+# "uses" lists other nodes in the argument. "inputs" are definitions and external sources.
+[A1]
+question = "Do Painlevé II poles count entanglement levels?"
+status = "proposed"
+scope = "One-particle energies at a free Airy edge, finite real cut and threshold, with strict endpoint conventions."
+uses = []
+inputs = ["edge", "ER", "PE", "TW", "BE"]
+file = "proofs/airy.md"
+
+[A2]
+question = "Do the Airy and ODE pole locations agree numerically?"
+status = "diagnostic"
+scope = "Twelve crossings at three energies in a fixed window. Floating-point contour integration and quadrature."
+uses = []
+inputs = ["edge"]
+file = "2026-12-29/edge-poles.csv"
+
+[R1]
+label = "Finite contraction"
+question = "Does the rectangular contraction give the moments of the three-arc operator?"
+status = "proposed"
+scope = "All finite-dimensional spin tensor products, normalized pure state, ordinary partial transpose and positive integer moment order."
+uses = []
+inputs = ["replica", "rectangle", "operator"]
+file = "proofs/replicas.md"
+
+[G1]
+label = "Rectangular cover"
+question = "Which surface does the rectangular experiment specify?"
+status = "proposed"
+scope = "The abstract permutation cover of the marked sphere has rectangular modulus equivalent to $im$. No lattice limit."
+uses = []
+inputs = ["replica", "rectangle", "SV"]
+file = "proofs/cover.md"
+
+[T0]
+label = "Twist normalization"
+question = "Which microscopic twists converge with compatible local normalizations?"
+status = "open"
+scope = "Fixed positive arc fractions, each permutation word fixed before the limit. Control the relative error, anomaly, orientations and dependence on the chosen covering."
+uses = []
+inputs = ["circle", "replica", "JI"]
+file = "programme.md#the-square-torus-test"
+
+[T1]
+label = "Thermal moments"
+question = "Do all the thermal moment limits hold for a specified critical family?"
+status = "open"
+scope = "The proposed route needs only the rectangular cases of T0. The general lattice-to-continuum inference has no proof here."
+uses = ["R1", "G1", "T0"]
+inputs = ["moments", "circle"]
+file = "2026-12-29/replicas.tex"
+
+[S1]
+label = "Conditional inversion"
+question = "Given the moment hypothesis, do poles and residues recover the circle spectrum?"
+status = "proposed"
+scope = "Conditional implication for positive trace-one operators. The moment hypothesis is an input. No claim that a particular family satisfies it."
+uses = []
+inputs = ["moments", "pole", "circle"]
+file = "proofs/spectrum.md"
+
+[S2]
+label = "Finite precision"
+question = "Can spectra be extracted from finite, noisy measurements?"
+status = "open"
+scope = "Pass from exact limits to certified resolution at fixed dimension cutoff with spectral separation, tail and measurement error assumptions."
+uses = ["T1", "S1"]
+inputs = ["pole"]
+file = "programme.md#the-programme-beyond-the-examples"
+
+[I1]
+question = "How do four Ising ratios compare with their torus predictions?"
+status = "diagnostic"
+scope = "Two moments and two skew covers, equal and unequal cuts. Fits depend on the assumed convergence law."
+uses = []
+inputs = ["replica", "rectangle", "GI"]
+file = "2026-12-29/experiment.tex"
+
+[H1]
+label = "Hecke average"
+question = "Do experiments over index-m sublattices give the normalized Hecke average?"
+status = "open"
+scope = "All unbranched lifts of the square base, including skew and repeated isomorphism classes. Physical realization remains conditional."
+uses = ["G1", "T0"]
+inputs = ["circle", "HK"]
+file = "programme.md#three-fixed-cuts-and-arbitrary-topology"
+
+[B1]
+label = "All genera"
+question = "Can three fixed junctions supply consistently normalized partition functions at every genus?"
+status = "open"
+scope = "Use all transitive permutation triples, a common metric convention and continuity in each genus. Density does not imply stability."
+uses = ["T0"]
+inputs = ["replica", "SV", "BR"]
+file = "programme.md#three-fixed-cuts-and-arbitrary-topology"
+
+[U1]
+label = "Reconstruction"
+question = "Do the three-region vacuum experiments determine the continuum theory?"
+status = "open"
+scope = "Reconstruction up to equivalence in the specified bosonic class. Establish the axioms for the recovered family of amplitudes."
+uses = ["B1"]
+inputs = ["circle", "MW"]
+file = "programme.md#three-fixed-cuts-and-arbitrary-topology"
+
+[M1]
+question = "Which marked operations could recover a distinguished inclusion?"
+status = "open"
+scope = "Formulate the additional data needed to identify an oriented inclusion and its categorical meaning, even given an unmarked theory."
+uses = []
+inputs = ["replica"]
+file = "neighbours.md#why-this-matters-here"
+
+[X1]
+question = "Does the weighted Airy counting law extend to charged moments?"
+status = "open"
+scope = "Pure-wall XXZ crossover. The parity-weighted second moment is the first proposed discriminator. Particle counting alone cannot decide it."
+uses = []
+inputs = ["charge", "KR", "BC"]
+file = "programme.md#a-test-beyond-free-particles"

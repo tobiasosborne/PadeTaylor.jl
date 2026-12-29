@@ -1,0 +1,70 @@
+\chapter{05\quad A numerical test}{Does the critical Ising chain agree?}
+\lead{The data come from one ground state at each size. The prediction comes independently from the Ising torus partition function.}
+
+Take the spin chain $H_N=-\sum_j(X_jX_{j+1}+Z_j)$ with periodic boundaries. For a second family of covers replace $(1,0,-1,0)$ by $(1,b,-1,-b)$ in the permutation of page 3. This corresponds to the sublattice $\langle m,-b+i\rangle$, up to orientation. Denote the normalized overlaps by $R_{m,b}$. For the diagonal Ising CFT [8] the prediction is
+\[
+ R_{m,b}\longrightarrow\frac{Z((-b+i)/m)}{Z(i)^m},\qquad
+ Z(\tau)=\frac{|\vartheta_2(0|\tau)|+|\vartheta_3(0|\tau)|+
+ |\vartheta_4(0|\tau)|}{2|\eta(\tau)|}.
+\]
+The $b=0$ experiments give the moments of $\Omega$. The skew covers test more of the geometry. Orientation reversal leaves this particular $Z$ unchanged.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=15.8cm,height=6.9cm,xmin=-.006,xmax=.18,ymin=.555,ymax=.623,
+axis lines=left,axis line style={tone},xtick={0,.04,.08,.12,.16},ytick={.56,.58,.60,.62},
+xticklabels={0,0.04,0.08,0.12,0.16},scaled ticks=false,tick label style={font=\sffamily\small,text=tone},label style={font=\sffamily\small,text=tone},
+grid=major,grid style={rulegray!60},xlabel={Inverse length scale $N^{-1/4}$},ylabel={Second moment $R_{2,0}$}]
+\draw[green,densely dashed,thick](axis cs:0,.567023446)--(axis cs:.18,.567023446);
+\addplot[no marks,warm,thick] table[x=x,y=R20,col sep=comma]{fit-curve.csv};
+\addplot[only marks,mark=*,blue,mark size=2.1pt] table[x=x,y=R20,col sep=comma]{equal.csv};
+\addplot[only marks,mark=square,mark options={solid},green,mark size=2.45pt] coordinates{(0,.567023446)};
+\node[anchor=west,font=\sffamily\small,text=green]at(axis cs:.068,.5622){CFT prediction};
+\node[anchor=west,font=\sffamily\small,text=warm]at(axis cs:.003,.603){Cubic fit to six sizes};
+\draw[warm,->] (axis cs:.047,.600) -- (axis cs:.068,.584);
+\node[anchor=west,font=\sffamily\small,text=blue]at(axis cs:.055,.5735){$N=294{,}912$};
+\draw[blue,->] (axis cs:.055,.5735) -- (axis cs:.0445,.5767);
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\captiontext{The continuum limit is at the left. The blue dots use equal cuts. The curve is an empirical extrapolation. Its intercept was free to vary.}
+
+{\small\centering
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Normalized overlap & $R_{2,0}$ & $R_{3,0}$ & $R_{2,1}$ & $R_{3,1}$ \\
+\midrule
+Largest equal-cut chain & .577213 & .367436 & .533772 & .292340 \\
+Equal cuts, extrapolated & .567024 & .352121 & .527336 & .284038 \\
+Unequal cuts, extrapolated & .567031 & .352131 & .527327 & .284010 \\
+\textbf{CFT prediction} & \textbf{.567023} & \textbf{.352120} & \textbf{.527339} & \textbf{.284046} \\
+\bottomrule
+\end{tabular*}\par}
+\smallhead{How much weight to give the agreement}
+For each series I fit a cubic in $N^{-1/4}$ to the largest six sizes. Allowing a common exponent to vary over all nine equal-cut sizes gives $0.2496$. Changing the fixed exponent to $0.22$ or $0.28$ moves the second-moment intercept to $0.56653$ or $0.56759$. The last digits are fit dependent. The data support the proposed limit for these four probes. They cannot establish convergence for arbitrary $m$ or other theories.
+
+\chapter{06\quad Numerical methods}{How the lattice check works}
+\lead{The spin tensor product matters. An ordinary swap of spin blocks and a swap of fermionic modes disagree on a sign that depends on the state of the blocks.}
+
+\smallhead{A check directly in the spin basis}
+For rings of $3,6,9,12,15$ spins I diagonalized the locally rotated Hamiltonian $-\sum_j(Z_jZ_{j+1}+X_j)$. I checked $E_0=-2/\sin(\pi/(2N))$, computed $\rho_{AC}$, squared its partial transpose, and took the singular values after regrouping indices. These gave $R_{2,0}$ and $R_{3,0}$ independently of the large-chain method. Both methods agree to better than $10^{-11}$ in absolute value. A separate direct contraction on complex random tensors tests the index conventions.
+
+\smallhead{Four Gaussian overlaps}
+The finite critical ground state uses the even-parity sector with antiperiodic fermions. A choice of the off-diagonal Majorana covariance is
+\[
+ Q_{jk}=\frac{-1}{N\sin(\pi(j-k-1/2)/N)} .
+\]
+This follows by summing the discrete Fourier phases $(1-e^{ik})/|1-e^{ik}|$ at $k=(2r+1)\pi/N$. Put $Q_n=I_n\otimes Q$. For a signed mode permutation $M$, the even Gaussian overlap has magnitude [17]
+\[
+ \left|\det\!\left[\tfrac12\left(Q_n+M^T Q_n M\right)\right]\right|^{1/2}.
+\]
+For these real critical vacua the positive branch is continuous from the empty state. In the BCS representation all pairing singular values are strictly below one at finite antiperiodic size, so the overlap cannot cross zero.
+
+Relative to a fermionic permutation the spin action differs by $(-1)^{\sum_{u<v,\ P(u)>P(v)}p_up_v}$, where $p_u$ is the occupation parity of block $u$. Both the ket and bra have even parity separately in each copy. On this binary subspace, a finite Walsh transform of the sign gives precisely four nonzero coefficients for the covers tested. Each Fourier character inserts a blockwise sign in $M$. The weighted sum of the four overlaps gives the spin answer. The code checks the full sign table exactly.
+
+\smallhead{Numerical compression and controls}
+The signed block rotations leave every same-arc block of the replicated covariance invariant. Only the off-diagonal blocks of $Q$ have to be resolved to form the difference. Their columns are sampled on a logarithmic grid near the cuts. An SVD of this sample builds an approximate basis $U$, separately for each arc. FFTs apply $Q^T$ to these bases. The identity $\det(I+AB)=\det(I+BA)$ reduces the determinant to the retained directions.
+
+I used nine sizes doubling from $1{,}152$ to $294{,}912$ for equal cuts, and seven through $73{,}728$ for arc lengths in the ratio $1:2:3$. Changing the projection cutoff and sampling grid together shifted the four ratios by less than $10^{-12}$ at the four rechecked sizes. Omitting the last equal-cut size and fitting the previous six predicts the omitted ratios to within $4\times10^{-7}$. Neither check bounds the error at infinite size.
+
+\captiontext{The compressed calculation is approximate. No continuum values enter the lattice calculation. The archive includes raw overlaps, retained ranks, fit variations and independent small-system checks.}
