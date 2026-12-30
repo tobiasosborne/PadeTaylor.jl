@@ -152,9 +152,9 @@ of 7.2, "ahead" is negative.
   so far for a task of that kind on that vendor, and 2 until one has been
   measured. Record every measurement in the journal.
 - If a vendor's margin falls below 6, start nothing new on it. If a Claude
-  margin falls below 6, the orchestrator also rests, sleeping in blocks of at
-  most ten minutes, until the margin is above 7. Pace accrues about 0.6 points
-  an hour.
+  margin falls below 6, the orchestrator also rests until the margin is above
+  7, waking as rarely as it can (one long background sleep, not many short
+  ones). Pace accrues about 0.6 points an hour.
 - A vendor with no row in the table cannot be kept under pace and is not used.
 
 **Demand a lot.** A brief states the capability, the acceptance floors, the
