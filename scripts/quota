@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Quota margins for every vendor, read from T3 Code's provider caches.
+
+T3 Code keeps each provider's usage windows in ~/.t3/caches/<provider>.json
+under "usageLimits" and refreshes them itself, so reading them costs nothing.
+For every window this prints the share used, the share a uniform pace would
+have used by now, and the margin between the two, in points. A positive margin
+is behind pace: room to work. AGENTS.md requires every weekly margin to stay
+at or above the floor.
+
+    scripts/quota            the table
+    scripts/quota --check    the table; exit 1 if a weekly margin is under the
+                             floor, or a reading is stale or missing
+"""
+import json
+import os
+import sys
+from datetime import datetime, timezone
+
+CACHES = os.path.expanduser("~/.t3/caches")
+PROVIDERS = (("claude", "claudeAgent.json"), ("codex", "codex.json"), ("gemini", "antigravity.json"))
+FLOOR = 2.0        # points behind pace that every weekly window must keep
+STALE_MINUTES = 20
+
+
+def parse(stamp):
+    return datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+
+
+def readings(now):
+    for vendor, name in PROVIDERS:
+        try:
+            with open(os.path.join(CACHES, name)) as handle:
+                limits = json.load(handle)["usageLimits"]
+            age = (now - parse(limits["checkedAt"])).total_seconds() / 60
+            windows = limits["windows"]
+        except (OSError, KeyError, ValueError) as err:
+            yield {"vendor": vendor, "error": type(err).__name__}
+            continue
+        for window in windows:
+            # The Gemini provider also reports windows for other vendors' models routed through it.
+            if vendor == "gemini" and not window["id"].startswith("gemini"):
+                continue
+            used = float(window["usedPercent"])
+            pace = margin = resets = None
+            if "resetsAt" in window:
+                resets = parse(window["resetsAt"])
+                left = max(0.0, (resets - now).total_seconds() / 60)
+                pace = 100.0 * min(1.0, max(0.0, 1.0 - left / float(window["windowDurationMins"])))
+                margin = pace - used
+            yield {"vendor": vendor, "window": window.get("label", window["id"]), "weekly": window.get("kind") == "weekly",
+                   "used": used, "pace": pace, "margin": margin, "resets": resets, "age": age}
+
+
+def main(argv):
+    now = datetime.now(timezone.utc)
+    bad = False
+    print(f"{'VENDOR':8}{'WINDOW':10}{'USED':>7}{'PACE':>7}{'MARGIN':>8}  {'RESETS':17} READ")
+    for r in readings(now):
+        if "error" in r:
+            print(f"{r['vendor']:8}no reading ({r['error']})")
+            bad = True
+            continue
+        stale = r["age"] > STALE_MINUTES
+        under = r["weekly"] and r["margin"] is not None and r["margin"] < FLOOR
+        bad |= stale or under or (r["weekly"] and r["margin"] is None)
+        pace = "—" if r["pace"] is None else f"{r['pace']:.1f}"
+        margin = "—" if r["margin"] is None else f"{r['margin']:+.1f}"
+        resets = "—" if r["resets"] is None else r["resets"].astimezone().strftime("%a %d %b %H:%M")
+        notes = (" STALE" if stale else "") + (" UNDER FLOOR" if under else "")
+        print(f"{r['vendor']:8}{r['window']:10}{r['used']:7.1f}{pace:>7}{margin:>8}  {resets:17} {r['age']:.0f} min ago{notes}")
+    print(f"floor: weekly margins stay at or above {FLOOR:+.1f}")
+    return 1 if bad and "--check" in argv else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

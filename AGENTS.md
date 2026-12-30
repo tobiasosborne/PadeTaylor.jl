@@ -25,8 +25,9 @@ Work is tracked by capability in `PLAN.md`. There is no ticket tracker, and
    primary sources and may be read as such. The notes and conversions around
    them are not.
 2. **`main` is always green.** It moves only by merging work that passed the
-   gate and an independent review. Never rewrite its history. **Never push**:
-   publishing is the owner's decision.
+   gate and an independent review. Never rewrite its history. **Push `main` to
+   `origin` after every merge.** The repository is public and the owner wants
+   it kept current. Push nothing else: no work branches, no force.
 3. **Evidence, not assertion.** Every statement about accuracy, speed or proof
    status, in a report, a commit, a document or the journal, comes from a
    command that was run. Quote the number and the command. Say plainly what was
@@ -41,7 +42,8 @@ Work is tracked by capability in `PLAN.md`. There is no ticket tracker, and
 7. **Root causes.** No band-aids, no loosened tolerance to get to green. If a
    floor in `PLAN.md` is wrong, prove it and change it by ADR.
 8. **Privacy.** The owner's name, email and this repository's name do not go
-   into web queries or requests to outside services.
+   into web queries or requests to outside services. Everything committed here
+   is published: no credentials, tokens or account identifiers in any file.
 
 ## The shape of work
 
@@ -141,21 +143,26 @@ context small: it reads reports and evidence, not source trees.
 No other Fable agents. Author and reviewer of a capability are from different
 families.
 
-**Quota.** Read it with `~/.claude/skills/quota/scripts/quota.sh`, at most once
-every five minutes. The `PACE` column is the margin: "7.2% behind" is a margin
-of 7.2, "ahead" is negative.
+**Quota.** Read it with `scripts/quota`. It reads the usage windows that T3 Code
+keeps for every provider in `~/.t3/caches/`, so it costs nothing and covers
+Claude, Codex and Gemini. `MARGIN` is how far a window is behind a uniform
+pace, in points: positive is room to work, negative is over pace. If a reading
+is marked stale, cross-check Claude and Codex with
+`~/.claude/skills/quota/scripts/quota.sh`, which polls the vendors and may be
+called at most once every five minutes.
 
-- Every vendor row (Claude Weekly, Claude Fable weekly, Codex Weekly, and
-  Gemini if it has a row) stays at a margin of **at least 5** at all times.
-- Start a task on a vendor only if its margin is at least 5 + the expected cost
+- Every weekly window (Claude Weekly, Claude Fable, Codex Weekly, Gemini
+  Weekly) stays at a margin of **at least 2** at all times. The owner first set
+  5 and relaxed it to 2 on 2026-12-31.
+- Start a task on a vendor only if its margin is at least 2 + the expected cost
   of the task + 1. The expected cost is the largest change in `USED` measured
   so far for a task of that kind on that vendor, and 2 until one has been
   measured. Record every measurement in the journal.
-- If a vendor's margin falls below 6, start nothing new on it. If a Claude
-  margin falls below 6, the orchestrator also rests until the margin is above
-  7, waking as rarely as it can (one long background sleep, not many short
+- If a vendor's margin falls below 3, start nothing new on it. If a Claude
+  margin falls below 3, the orchestrator also rests until the margin is above
+  4, waking as rarely as it can (one long background sleep, not many short
   ones). Pace accrues about 0.6 points an hour.
-- A vendor with no row in the table cannot be kept under pace and is not used.
+- A vendor whose weekly window cannot be read is not used.
 
 **Demand a lot.** A brief states the capability, the acceptance floors, the
 proof obligations and the evidence required, and asks for more than seems

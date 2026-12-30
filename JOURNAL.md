@@ -9,10 +9,12 @@ part that is edited in place: it lists what needs the owner's decision.
 1. **Name.** The package is still called `PadeTaylor`, to match the repository
    and the old README. Its scope has outgrown the name. A rename (suggestion:
    `AnalyticAtlases`) is mechanical while nothing is released.
-2. **Nothing has been pushed.** The repository is public. All work is local
-   commits on this machine until you push.
-3. **Gemini is not being used.** The quota tool shows no Gemini row, so its
-   pace cannot be checked.
+2. **This journal is public.** `main` is pushed after every merge, as you
+   asked. That publishes this file, including your handover message quoted
+   below and the quota readings. Say if you want either kept out.
+3. **Quota floor is 2.** Every weekly window stays at least 2 points behind
+   pace, as you relaxed it. `scripts/quota` reads all three vendors, Gemini
+   included, from T3 Code's caches.
 4. **Licence.** AGPL-3.0 was carried over from the old package unchanged.
 
 ## 2026-12-31 00:50 — standup (Claude Fable 5.2, interactive session)
@@ -108,3 +110,19 @@ belong to the archive: untrusted, not to be touched, not to be merged.
 **Not finished.** The last prototype run (`research/prototype/atlas/run6.py`)
 was killed by a session restart. See `research/prototype/RESULTS.md` §6.
 
+
+
+## 2026-12-31 00:57 — three instructions from the owner (Claude Fable 5.2, interactive session)
+
+1. "push and commit to public repo regularly." `main` is now pushed to `origin`
+   after every merge. `AGENTS.md` non-negotiable 2 is changed accordingly.
+2. "t3code stores info about quota of all models, go find it." Found: every
+   provider's usage windows are in `~/.t3/caches/<provider>.json` under
+   `usageLimits`. `scripts/quota` reads them. Gemini can therefore be kept under
+   pace and may be used as the roster says.
+3. "i hereby relax the quota pace rule to 2% behind pace." The floor in
+   `AGENTS.md` is now 2, with the start and rest thresholds moved with it.
+
+**Reading at 00:56** (`scripts/quota`): Claude Weekly 8.0 % used, margin +11.0.
+Claude Fable 7.0 %, +12.0. Codex Weekly 1.0 %, +8.8. Gemini Weekly 15.2 %,
++23.0. The Claude and Codex margins agree with the vendor poll to 0.1.
