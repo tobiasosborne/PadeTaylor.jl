@@ -15,7 +15,7 @@ relaxes a floor to pass.
 
 ## Layer 0 — the floor
 
-### F0. Gate, ratchet and Lean project — `open`
+### F0. Gate, ratchet and Lean project — `in progress`
 
 The machinery that keeps quality from sliding, so that later work can move fast.
 
@@ -35,7 +35,7 @@ oldest Julia in `[compat]` is really run by `gate full`.
 
 ## Layer 1 — local analysis
 
-### C1. Series — `open`
+### C1. Series — `in progress`
 
 Truncated power series over any field-like number type, with every operation
 available both as a whole-series operation and as a coefficient recurrence
@@ -51,7 +51,7 @@ Operations: `+ − × ÷`, integer and real powers, `exp`, `log`, `sqrt`, `sin`,
   agreement to rounding; zero allocations; operation counts match the stated
   `O(n²)` formulae exactly.
 
-### C2. Jets — `open`
+### C2. Jets — `in progress`
 
 A problem and a germ give the Taylor coefficients of the solution, to any
 order, in the scaled local parameter. Scalar ODEs of any order and first-order
@@ -88,7 +88,7 @@ and provides the error profile of DESIGN §3.
   read domain; the error profile passes the honesty test of DESIGN §3 on four
   closed-form problems.
 
-### C4. Geometry — `open`
+### C4. Geometry — `in progress`
 
 Domains (disc, box, sector, neighbourhood of a segment or polyline, Bernstein
 ellipse), the depth function, coordinates (affine now, the interface for
@@ -105,7 +105,7 @@ others), a dynamic spatial index with expected `O(1)` point location, and an
 
 ## Layer 2 — the atlas
 
-### C5. Charts, atlas and the calculus — `open`
+### C5. Charts, atlas and the calculus — `in progress` (Lean side)
 
 The types of DESIGN §1 and every operation and law of DESIGN §2.
 

@@ -126,3 +126,47 @@ was killed by a session restart. See `research/prototype/RESULTS.md` §6.
 **Reading at 00:56** (`scripts/quota`): Claude Weekly 8.0 % used, margin +11.0.
 Claude Fable 7.0 %, +12.0. Codex Weekly 1.0 %, +8.8. Gemini Weekly 15.2 %,
 +23.0. The Claude and Codex margins agree with the vendor poll to 0.1.
+
+## 2026-12-31 00:58 — first wave dispatched (Claude Fable 5.2, orchestrator)
+
+**Delegation works.** `orchestrator_capabilities` lists `claudeAgent`
+(`claude-opus-5-6`), `codex` (`gpt-6.3-astra`, `gpt-6.2-sol`) and `antigravity`
+(`gemini-4-neon`) as able to run child tasks.
+
+**Dispatched**, each in its own worktree, each with a brief raised above its
+`PLAN.md` entry (general version, exact oracles, derived floors, self-mutation
+table, what does not count as done):
+
+| Capability | Worker | Branch | Started |
+|---|---|---|---|
+| F0 gate, ratchet, Lean project, shared Mathlib across worktrees | Sol, high | `cap/f0-gate` | 00:51 |
+| C1 + C2 series and jets | Opus, high | `cap/c1c2-series-jets` | 00:55 |
+| C4 geometry and exact cover | Opus, high | `cap/c4-geometry` | 00:55 |
+| C5, Lean side: the calculus of charts on Mathlib sheaves | Astra, xhigh | `cap/c5-lean-calculus` | 00:57 |
+
+**Decisions.**
+
+- C1+C2, C4 and C5-Lean develop their Lean in scratch Lake projects outside the
+  repository until F0 lands, then rebase and must pass `scripts/gate fast`.
+- Lean layout fixed in all four briefs: library `PadeTaylor`, one module per
+  layer, capability files under `lean/PadeTaylor/<Layer>/`.
+- The C4 brief asks the worker to find the correct statement of the
+  boundary-arc criterion (open or closed discs, tangencies, the target's own
+  boundary). The sentence in `PLAN.md` is treated as a sketch until proved.
+- The C5-Lean brief asks for counterexamples wherever a sentence of DESIGN §2
+  is not literally true (gluing along a connected nerve fails under monodromy;
+  equivalence of atlases needs a connectivity hypothesis). Findings come back
+  as a report; DESIGN §§1–4 are not edited.
+- Reviews: Opus reviews F0 and C5-Lean; Sol reviews C1+C2 and C4.
+- Running workers cannot be throttled, only cancelled. The orchestrator wakes
+  every 40 to 60 minutes to read `scripts/quota` (free) and cancels the
+  youngest worker on a vendor whose weekly margin falls under 3 with work
+  still running. A cancelled worker's tree stays in its worktree.
+
+**Quota.** 00:54 (vendor poll): Claude Weekly 8.0 % used, margin 11.0; Fable
+7.0 %, 12.0; Codex 1.0 %, 8.8. That poll came 4 min 13 s after the previous
+one, inside the five-minute limit then in force: an orchestrator slip, noted.
+00:57 (`scripts/quota`): Claude Weekly 8.0 %, margin +11.0; Fable 7.0 %, +12.0;
+Codex Weekly 2.0 %, +7.8; Gemini Weekly 15.2 %, +23.1. This is the baseline
+for measuring task costs. Codex moved from 1.0 to 2.0 within six minutes of
+F0 starting. No task cost has been measured yet.
