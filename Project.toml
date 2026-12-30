@@ -1,0 +1,12 @@
+name = "PadeTaylor"
+uuid = "d2ce6000-36c1-4e71-a72f-f9f54751384f"
+version = "0.2.0-DEV"
+
+[compat]
+julia = "1.10"
+
+[extras]
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["Test"]

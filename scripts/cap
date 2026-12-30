@@ -1,0 +1,11 @@
+#!/bin/sh
+# Run a command on at most half of this machine: the lower half of the cores,
+# at lowered priority, with a bounded number of Julia threads.
+#
+#     scripts/cap julia --project -e 'using Pkg; Pkg.test()'
+set -eu
+half=$(( $(nproc --all) / 2 ))
+[ "$half" -ge 1 ] || half=1
+: "${JULIA_NUM_THREADS:=8}"
+export JULIA_NUM_THREADS
+exec taskset -c "0-$((half - 1))" nice -n 5 "$@"

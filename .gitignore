@@ -1,0 +1,14 @@
+# Julia
+/Manifest.toml
+/lib/*/Manifest.toml
+*.jl.cov
+*.jl.mem
+
+# Lean
+/lean/.lake/
+
+# Python
+__pycache__/
+
+# Local agent tooling
+/.claude/
