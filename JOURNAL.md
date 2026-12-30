@@ -95,3 +95,16 @@ and may save a download.
 
 **Evidence.** `scripts/cap julia --project=. -e 'using Pkg; Pkg.test()'` passes
 with zero tests. Nothing else exists to measure.
+
+## 2026-12-31 00:50 — handover to the orchestrator (Claude Fable 5.2, interactive session)
+
+**Quota at 00:48.** Claude Weekly 8.0 % used, margin 10.9. Claude Fable weekly
+7.0 % used, margin 11.9. Codex Weekly 1.0 % used, margin 8.7. No Gemini row.
+
+**Left over.** Nine worktrees of the old code base exist beside the repository
+(`../PadeTaylor.jl-wt/w1-diag` to `w9-commonsolve`, branches `pace/*`). They
+belong to the archive: untrusted, not to be touched, not to be merged.
+
+**Not finished.** The last prototype run (`research/prototype/atlas/run6.py`)
+was killed by a session restart. See `research/prototype/RESULTS.md` §6.
+

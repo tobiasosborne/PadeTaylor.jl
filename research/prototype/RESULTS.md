@@ -155,7 +155,10 @@ median `2e-14`, maximum `3e-12`. On PI the front stalls almost at once (77 to
 
 ## 6. Read radius near the germination radius (`run6.py`)
 
-Not completed when this file was written. See `JOURNAL.md`.
+Not completed. The run (read radius 0.6 to 0.8 chart radii with germs within
+0.4 to 0.6) was killed by a session restart before it printed anything. Its
+question, whether an error-defined read domain removes both the outer-chart
+errors and the stall, is left to capability C6, in Julia.
 
 ## What the prototype does not show
 
