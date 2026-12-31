@@ -227,7 +227,7 @@ a = build(TauKernel(SimplePole(1)), ones(31))
 densitycheck(a) isa DensityMismatch
 ```
 """
-struct DensityMismatch{S} <: Exception
+struct DensityMismatch{S} <: AnalysisError
     depth::S
 end
 Base.showerror(io::IO, e::DensityMismatch) = print(io, "Tau tail suggests a singularity at depth ", e.depth, ". Check the density or use Padé.")
@@ -245,11 +245,11 @@ p = errorprofile(build(TaylorKernel(), [0.0, 0.0, 0.0, 1.0]))
 try radius_at(p, 1e-8) catch e; e isa UnboundedTail end
 ```
 """
-struct UnboundedTail <: Exception
+struct UnboundedTail <: AnalysisError
     order::Int
 end
 Base.showerror(io::IO, e::UnboundedTail) = print(io, "The jet of order ", e.order, " does not bound its missing terms. Supply more coefficients or expand elsewhere.")
-struct KernelFailure <: Exception
+struct KernelFailure <: AnalysisError
     message::String
 end
 Base.showerror(io::IO, e::KernelFailure) = print(io, e.message)
