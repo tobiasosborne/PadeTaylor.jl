@@ -1,0 +1,108 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PadeTaylor.jl</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+html, body { margin: 0; background: var(--ground); color: var(--ink) }
+.sheet { position: relative; height: 100vh; min-height: 800px; overflow: hidden }
+#map, #over, #cut { position: absolute; left: 0; width: 100%; display: block }
+#over { touch-action: pan-y; cursor: crosshair } #over:focus-visible { outline: 3px solid var(--stylus); outline-offset: -3px }
+.grip { touch-action: none; cursor: ns-resize }
+.words, .says { position: absolute; pointer-events: none }
+h1 { font: 650 44px/1.08 var(--font-title); letter-spacing: .005em; margin: 0 0 12px }
+.t { font: 500 17px/1.42 var(--font-title); letter-spacing: var(--track); text-transform: uppercase; margin: 0 0 2px }
+.m { font: 600 15px/1.45 var(--font-title); letter-spacing: .015em; margin: 0 }
+.body { font: 19px/1.45 var(--font-text); margin: 0 } .eq { font: 23px/1.3 var(--font-text); margin: 12px 0 0 }
+.n { font-family: var(--font-sounding); font-style: italic; font-weight: 500 }
+.says { font: 600 14px/1.5 var(--font-title); letter-spacing: .01em; font-variant-numeric: tabular-nums } .says .n { font-weight: 600; font-size: 1.04em }
+.big { font: 700 34px/1 var(--font-text) }
+svg text { fill: var(--ink) } sup { font-size: .7em; line-height: 0 }
+.key { font: 600 12.5px var(--font-title); letter-spacing: .01em }
+#keys { display: block; width: 100%; overflow: visible }
+.halo { paint-order: stroke; stroke: var(--ground); stroke-width: 3px }
+.lens { fill: var(--depth-0); fill-opacity: .2; stroke: var(--ink); stroke-width: 1 } .own { fill: var(--depth-0); fill-opacity: .3; stroke: var(--ink); stroke-width: 2.4 }
+</style>
+<main class="sheet" id="sheet">
+<svg id="map" aria-hidden="true"></svg><svg id="cut" aria-hidden="true"></svg>
+<svg id="over" tabindex="0" role="slider" aria-label="Line of the section. Arrow keys move the line and the point."></svg>
+<div class="words" id="head"><h1>PadeTaylor.jl.</h1><p class="t">The tritronquée solution of Painlevé&nbsp;I,</p><p class="m">from the equation and one condition.</p><p class="eq"><i>u</i>″ = 6<i>u</i>² − <i>z</i>,&ensp;<i>u</i> ~ −√(<i>z</i>/6)</p></div>
+<div class="words" id="para"><p class="body">A solution is an atlas of charts. A chart is one local approximant that owns its centre, its scale and its error. Evaluating is reading the chart a point sits deepest inside.</p></div>
+<div class="says" id="says" aria-live="polite"></div>
+<div class="says" id="key"><svg viewBox="0 0 430 106" id="keys"></svg></div>
+</main>
+<script src="/web/atlas.js"></script><script src="marks.js"></script><script src="sheet.js"></script>
+<script>
+const $ = id => document.getElementById(id), num = (v, d = 2) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+window.designReady = (async () => {
+  const D = await marks.load(), F = marks.field(D.atlas, ...D.box, 900), A = D.atlas, pair = new Float64Array(4);
+  const style = `<style>${sheet.css}</style>`, art = sheet.ground(F, { w: .015 }) + sheet.real(F, .05) + sheet.poles(D, .11);
+  $('map').innerHTML = `${style}<g id="z">${art}</g><g id="g"></g>`;
+  let V, line = 0, at = -3.05;                        // the line, and the point on it, in units of z
+  function layout() {
+    const w = $('sheet').clientWidth, turned = w < 1000;
+    $('sheet').style.height = turned ? Math.round(Math.min(innerHeight, 900) * .5) + 812 + 'px' : '';
+    const h = $('sheet').clientHeight;
+    // wide: north is up and the line is Im z = const. narrow: the sheet is turned, −Re z is up, and the line is Re z = const.
+    const l = 21 * Math.max(w / 38, 27) + 4.2 * Math.max(w / 38, 27), u = turned ? w / (w < 720 ? 14 : 22) : Math.max(w / 38, 27), mapH = turned ? Math.round(Math.min(innerHeight, 900) * .5) : Math.round(h * .69);
+    const ox = turned ? w / 2 : 21 * u, oy = turned ? mapH - 2.6 * u : mapH / 2;
+    V = { w, h, u, ox, oy, mapH, turned, cutY: mapH + (turned ? 28 : 34), per: turned ? 7 : 13, l }; V.deep = turned ? 16 * V.per : h - V.cutY + 4;
+    if (turned && line > -1) { line = -4.0710555; at = -1.0; }
+    V.to = turned ? (x, y) => [ox + u * y, oy + u * x] : (x, y) => [ox + u * x, oy - u * y];
+    V.from = turned ? (X, Y) => [(Y - oy) / u, (X - ox) / u] : (X, Y) => [(X - ox) / u, (oy - Y) / u];
+    const m = turned ? `matrix(0 ${u} ${u} 0 ${ox} ${oy})` : `matrix(${u} 0 0 ${-u} ${ox} ${oy})`;
+    for (const id of ['map', 'over']) { $(id).setAttribute('viewBox', `0 0 ${w} ${mapH}`); $(id).style.top = 0; $(id).style.height = mapH + 'px'; }
+    $('cut').setAttribute('viewBox', `0 ${mapH} ${w} ${h - mapH}`); $('cut').style.top = mapH + 'px'; $('cut').style.height = h - mapH + 'px';
+    document.querySelector('#z').setAttribute('transform', m);
+    let a = '', b = '', t = ''; const edge = turned ? w : Math.floor((l - 26 - ox) / u) * u + ox;
+    for (let i = -60; i <= 60; i++) { const X = ox + u * i, Y = oy + u * i; if (X >= 0 && X <= edge) i % 5 ? a += `M${X} 0V${mapH}` : b += `M${X} 0V${mapH}`; if (Y >= 0 && Y <= mapH) i % 5 ? a += `M0 ${Y}H${edge}` : b += `M0 ${Y}H${edge}`;
+      if (i % 5 === 0) { const s = v => v < 0 ? '−' + -v : v;
+        if (X > 40 && X < edge - 30) t += `<text class="m halo" font-size="12" x="${X + 4}" y="${turned ? 14 : mapH - 6}">${s(i)}${turned && i ? 'i' : ''}</text>`;
+        if (!turned && Y > 60 && Y < mapH - 60 && i) t += `<text class="m halo" font-size="12" x="${edge + 5}" y="${Y + 4}">${s(-i)}i</text>`; } }
+    const name = (s, x, y, r, sp, fs) => `<text class="big" style="font-size:${fs}px" letter-spacing="${sp}" transform="translate(${x} ${y}) rotate(${r})">${s}</text>`;
+    const [cx, cy] = V.to(-9.05, 7.6);
+    t += turned ? '' : name('NO POLES', cx, cy, 35.5, u * .2, 32);
+    $('g').innerHTML = `<path class="line" stroke-width=".7" stroke-opacity=".28" d="${a}"/><path class="line" stroke-width="1" stroke-opacity=".45" d="${b}"/>${t}`;
+    const put = (id, left, top, width, size) => Object.assign($(id).style, { left: left + 'px', top: top + 'px', width: width + 'px', fontSize: size || '' });
+    if (turned) { const y = V.cutY + V.deep, c = Math.min(w - 36, 430); put('head', 18, y + 30, w - 36); put('says', 18, y + 236, w - 36); put('para', 18, y + 362, Math.min(w - 36, 560)); put('key', 18, y + 548, c); }
+    else { put('head', l, 34, w - l - 36); put('para', l, oy + 26, Math.min(440, w - l - 40)); put('says', l, V.cutY + 28, w - l - 36); put('key', l, V.cutY + 134, Math.min(430, w - l - 40)); }
+    let k = '';
+    ['0', '½', '1', '2', '4', '8', '16', '∞'].forEach((s, i) => { if (i < 7) k += `<rect class="d${i}" x="${1 + 34 * i}" y="19" width="34" height="18"/>`; k += `<text class="n" font-size="12" x="${1 + 34 * i}" y="51" text-anchor="${i ? i === 7 ? 'end' : 'middle' : 'start'}">${s}</text>`; });
+    k += `<path class="line" d="M1 19h238v18H1Z"/><text class="key" x="0" y="11">Depth is |u|: ${V.per} px = 1 below the line.</text><text class="key" x="0" y="84">Above the line: stated error, 10<tspan dy="-4" font-size="9">−13</tspan><tspan dy="4"> up to 10</tspan><tspan dy="-4" font-size="9">−16</tspan><tspan dy="4">.</tspan></text>`;
+    k += `<path class="red" stroke-width="2" d="M262 23h26"/><path class="red" stroke-width="2" stroke-dasharray="6 5" d="M262 42h26"/><text class="key" x="296" y="27">u real, positive.</text><text class="key" x="296" y="46">u real, negative.</text><circle class="dot" cx="275" cy="61" r="5"/><text class="key" x="296" y="65">Double pole.</text><text class="key" x="0" y="103">Land: u = −√(z/6) to 1 part in 100.</text>`;
+    $('keys').innerHTML = style + k;
+    draw();
+  }
+  function draw() {
+    const { w, h, u, turned, cutY, mapH } = V, z = q => turned ? [line, q] : [q, line];
+    const X = q => turned ? V.ox + u * q : V.ox + u * q, Q = x => (x - V.ox) / u;
+    at = Math.max(Q(6), Math.min(Q(w - 6), at));
+    const S = sheet.section(D, { X: 0, Y: cutY, W: w, H: V.deep, per: V.per, at: t => z(Q(t * w)), n: Math.round(w * 1.6), bed: 6 });
+    // the stated error along the same line: digits of −log10, 13 at the water and 16 above it
+    let e = ''; const top = d => cutY - 5 - (d - 13) * (turned ? 5 : 7);
+    for (let x = 0; x <= w; x += 2) { const p = z(Q(x)), d = -D.stated(p[0], p[1]); if (d === d) e += `${e && !e.endsWith('|') ? 'L' : 'M'}${x} ${top(d).toFixed(1)}`; }
+    const px = X(at), [zx, zy] = z(at), v = marks.valueAt(A, zx, zy, pair), d = D.stated(zx, zy);
+    $('cut').innerHTML = `${S.svg}<path class="line" stroke-width="3.2" d="M0 ${cutY - 3}H${w}"/><path class="line" stroke-width="1" d="M0 ${cutY}H${w}"/><path class="line" stroke-width="1.3" stroke-linejoin="round" d="${e}"/><path class="line" stroke-width="1.4" d="M${px} ${mapH}V${cutY}"/>` + (turned ? `<path class="line" stroke-width="1.4" d="M0 ${cutY + V.deep}H${w}"/><text class="key" x="${w - 8}" y="${cutY + V.deep - 6}" text-anchor="end">|u| = 16.</text>` : '');
+    const py = turned ? V.oy + u * line : V.oy - u * line; let discs = '';
+    for (let k = 0; k < A.count; k++) if (k !== v.k && Math.hypot(A.cx[k] - zx, A.cy[k] - zy) <= A.radius[k]) discs += `<path class="lens" d="${place(k)}"/>`;
+    $('over').innerHTML = `${style}${discs}<path class="own" d="${place(v.k)}"/><path class="line" stroke-width="3" d="M0 ${py}H${w}"/><path class="line" stroke-width="1.4" d="M${px} ${py}V${mapH}"/><circle cx="${px}" cy="${py}" r="6" fill="var(--depth-0)" stroke="var(--ink)" stroke-width="2.4"/><g class="grip"><rect x="${w - 48}" y="${py - 24}" width="48" height="48" fill="transparent"/><path class="land" stroke="var(--ink)" stroke-width="2.4" d="M${w - 26} ${py - 9}h20v18h-20Z"/><path class="line" stroke-width="1.6" d="M${w - 22} ${py - 3}h12m-12 6h12"/></g>`;
+    const im = zy, U = 2 ** v.l, held = (discs.match(/lens/g) || []).length + 1, t = s => `<span class="n">${s}</span>`;
+    const big = U > 100;
+    $('says').innerHTML = `z = ${t(num(zx) + (im < 0 ? ' − ' : ' + ') + Math.abs(im).toFixed(2) + 'i')}<br>u = ${t(big ? 'pole' : num(U * v.c, 4) + (U * v.s < -5e-5 ? ' − ' : ' + ') + Math.abs(U * v.s).toFixed(4) + 'i')}<br>Read from chart ${t(v.k + 1)} of ${t(A.count)}; ${t(held)} ${held === 1 ? 'chart holds' : 'charts hold'} this point.` + (d === d ? `<br>Stated error ${t('10<sup>' + num(d, 1) + '</sup>')}` : '');
+    $('over').setAttribute('aria-valuenow', line.toFixed(2)); $('over').setAttribute('aria-valuetext', $('says').textContent);
+  }
+  const place = k => { const [X, Y] = V.to(A.cx[k], A.cy[k]); return marks.disc(X, Y, A.radius[k] * V.u); };
+  function setLine(q) { const lo = V.turned ? V.from(0, 8)[0] : V.from(0, V.mapH - 8)[1], hi = V.turned ? V.from(0, V.mapH - 8)[0] : V.from(0, 8)[1]; line = Math.max(lo, Math.min(hi, q)); }
+  let held = false, asked = false;
+  const move = e => { const r = $('over').getBoundingClientRect(), p = V.from(e.clientX - r.left, e.clientY - r.top); setLine(V.turned ? p[0] : p[1]); if (!held.grip) at = V.turned ? p[1] : p[0]; if (!asked) { asked = true; requestAnimationFrame(() => { asked = false; draw(); }); } };
+  $('over').addEventListener('pointerdown', e => { held = { grip: !!e.target.closest('.grip') }; $('over').setPointerCapture(e.pointerId); if (!held.grip) move(e); });
+  $('over').addEventListener('pointermove', e => { if (held) move(e); });
+  for (const n of ['pointerup', 'pointercancel']) $('over').addEventListener(n, () => { held = false; });
+  addEventListener('keydown', e => {
+    const s = e.shiftKey ? .5 : .1, up = V.turned ? -s : s; let hit = true;
+    if (e.key === 'ArrowUp') setLine(line + up); else if (e.key === 'ArrowDown') setLine(line - up); else if (e.key === 'ArrowRight') at += s; else if (e.key === 'ArrowLeft') at -= s; else hit = false;
+    if (hit) { e.preventDefault(); draw(); }
+  });
+  addEventListener('resize', layout);
+  await Promise.all([...document.fonts].map(f => f.load()));
+  layout();
+  window.setSection = (l, a) => { line = l; at = a; draw(); };
+})();
+</script></html>

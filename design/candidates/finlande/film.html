@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>The atlas grows</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+html, body { margin: 0; background: var(--unread) } .frame { position: relative; width: 1920px; height: 1080px; overflow: hidden }
+canvas { position: absolute; inset: 0 }
+p { position: absolute; margin: 0; color: var(--depth-0) }
+.say { left: 64px; top: 920px; width: 640px; font: 600 33px/1.3 var(--font-title); letter-spacing: .012em }
+.count { right: 64px; top: 916px; width: 330px; text-align: right; font: 600 30px/1.45 var(--font-title); letter-spacing: .01em } .n { font: italic 600 32px/1 var(--font-sounding) }
+</style>
+<div class="frame"><canvas id="c" width="1920" height="1080"></canvas><p class="say">Solving is growing an atlas until it covers what was asked.</p><p class="count" id="count"></p></div>
+<script src="/web/atlas.js"></script><script src="marks.js"></script><script src="sheet.js"></script>
+<script>
+// What moves: charts are placed in the order in which the atlas grew, and the pen follows. What never moves: the map.
+const SECONDS = 24, REST = 3;
+window.designReady = (async () => {
+  const D = await marks.load(), A = D.atlas, U = 64, OX = 21 * U, OY = 440, FOOT = 880, F = marks.field(A, -21, 9, -7.2, 7.2, 1100);
+  const v = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), P = s => new Path2D(s), g = document.getElementById('c').getContext('2d');
+  const ink = v('--ink'), white = v('--depth-0'), red = v('--stylus'), tint = [0, 1, 2, 3, 4, 5, 6].map(i => v('--depth-' + i));
+  const deep = marks.STEPS.map(u => P(marks.deeper(F, u))), rules = [2, 3, 4, 5].map(i => [P(marks.ruled(F, marks.STEPS[i - 1], .075, sheet.PART)), tint[i + 1], .075 * (.1 + .05 * i)]);
+  const iso = marks.STEPS.map(u => P(marks.contour(F, u))), land = P(marks.land(F, sheet.PART)), coast = P(marks.coast(F, sheet.PART)), sea = sheet.sea(F), pos = P(marks.path(marks.phase(F, 0, sea))), neg = P(marks.path(marks.phase(F, 180, sea)));
+  // the whole map once, on its own canvas: the charts uncover it
+  const whole = document.createElement('canvas'); whole.width = 1920; whole.height = FOOT; const w = whole.getContext('2d');
+  w.setTransform(U, 0, 0, -U, OX, OY); w.fillStyle = tint[0]; w.fillRect(-21, -8, 30, 16);
+  deep.forEach((p, i) => { w.fillStyle = tint[i + 1]; w.fill(p, 'evenodd'); }); rules.forEach(([p, c, l]) => { w.strokeStyle = c; w.lineWidth = l; w.stroke(p); });
+  w.strokeStyle = ink; w.lineWidth = .014; w.globalAlpha = .7; iso.forEach(p => w.stroke(p)); w.globalAlpha = 1; w.fillStyle = v('--ground'); w.fill(land, 'evenodd'); w.lineWidth = .035; w.stroke(coast);
+  w.strokeStyle = red; w.lineWidth = .05; w.lineCap = 'round'; w.stroke(pos); w.setLineDash([.16, .15]); w.stroke(neg); w.setLineDash([]);
+  w.fillStyle = red; for (const p of D.meta.poles) { w.beginPath(); w.arc(p[0], p[1], .11, 0, 7); w.fill(); }
+  // when each pole is first held by a chart
+  const when = D.meta.poles.map(p => { let k = 0; while (Math.hypot(A.cx[k] - p[0], A.cy[k] - p[1]) > A.radius[k]) k++; return k + 1; }).sort((a, b) => a - b);
+  const X0 = 760, X1 = 1500, base = 1010, x = n => X0 + (X1 - X0) * n / A.count, y = m => base - m * .78;
+  window.seek = s => {
+    const N = Math.max(1, Math.round(A.count * Math.min(1, s / (SECONDS - REST))));
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = v('--unread'); g.fillRect(0, 0, 1920, 1080);
+    // the name of what has not been read: the charts cover it
+    g.fillStyle = ink; g.font = `700 54px ${v('--font-text')}`; 'NO CHART YET'.split('').forEach((c, i) => g.fillText(c, 72 + i * 58, 458));
+    const X = k => OX + U * A.cx[k], Y = k => OY - U * A.cy[k], R = k => U * A.radius[k];
+    const placed = k => { g.beginPath(); g.arc(X(k), Y(k), R(k), 0, 2 * Math.PI); };
+    g.save(); g.beginPath(); for (let k = 0; k < N; k++) { g.moveTo(X(k) + R(k), Y(k)); g.arc(X(k), Y(k), R(k), 0, 2 * Math.PI); } g.clip(); g.drawImage(whole, 0, 0); g.restore();
+    g.save(); g.beginPath(); g.rect(0, 0, 1920, FOOT); g.clip();
+    const last = 90; for (let k = Math.max(0, N - last); k < N; k++) { const a = (k - N + last) / last; placed(k); g.globalAlpha = .22 * a; g.fillStyle = white; g.fill(); g.globalAlpha = .25 + .75 * a; g.strokeStyle = ink; g.lineWidth = 1.2 + 1.6 * a; g.stroke(); }
+    g.globalAlpha = 1; placed(N - 1); g.strokeStyle = white; g.lineWidth = 6; g.stroke(); g.restore();
+    // the foot: soot, a staircase of poles found, and a fork that beats once in 50 charts
+    g.fillStyle = ink; g.fillRect(0, FOOT, 1920, 1080 - FOOT); g.strokeStyle = white; g.lineJoin = 'round'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(x(0), y(0));
+    let m = 0; for (const n of when) { if (n > N) break; g.lineTo(x(n), y(m)); g.lineTo(x(n), y(++m)); } g.lineTo(x(N), y(m)); g.stroke();
+    g.beginPath(); g.arc(x(N), y(m), 6, 0, 7); g.fillStyle = red; g.fill();
+    g.lineWidth = 2; g.beginPath(); for (let n = 0; n <= A.count; n += 2) g.lineTo(x(n), 1042 - 8 * Math.sin(2 * Math.PI * n / 50)); g.stroke();
+    document.getElementById('count').innerHTML = `<span class="n">${N}</span> charts.<br><span class="n">${m}</span> ${m === 1 ? 'pole' : 'poles'}.<br><span style="font-size:24px">1 wave = 50 charts.</span>`;
+  };
+  await Promise.all([...document.fonts].map(f => f.load()));
+  seek(Number(new URLSearchParams(location.search).get('t') ?? 13));
+})();
+</script></html>

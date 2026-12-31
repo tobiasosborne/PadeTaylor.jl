@@ -1,0 +1,485 @@
+{
+ "lead": "finlande",
+ "items": [
+  {
+   "id": "finlande-01",
+   "title": "Isobars and wind roses, plate 17",
+   "creator": "Société de géographie de Finlande; printed by F. Tilgmann, Helsinki",
+   "year": "1910",
+   "page": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346470~90113944",
+   "image": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346470~90113944",
+   "rights": "Public domain; scan David Rumsey Map Collection (CC BY-NC-SA)",
+   "sha256": "8b23579a576fb6ef099f785213f6cbaa50cf1facc9d01d9037873dc6ef8927e9",
+   "size": [
+    1801,
+    2600
+   ],
+   "file": "finlande-01.jpg",
+   "seen": "Portrait double page. 11 framed maps of the same country plus graphs hung in the gap between them; frame of a thick and a thin rule. Red #e15c5c carries all data: isobars, station dots, wind roses as translucent red polygons (about 45%) through which the map still reads. Base map in warm grey rivers and pale grey-green water, never competes. Title once, 3 languages in one line, about 1/80 of sheet height"
+  },
+  {
+   "id": "finlande-02",
+   "title": "Isobars and wind roses, plate 17, detail at reading size",
+   "creator": "Société de géographie de Finlande; printed by F. Tilgmann, Helsinki",
+   "year": "1910",
+   "page": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346470~90113944",
+   "image": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346470~90113944",
+   "rights": "Public domain; scan David Rumsey Map Collection (CC BY-NC-SA)",
+   "sha256": "ca29d95df639075e251ac3c6033da919e049e45ed933b21bb3bbf0784576cf98",
+   "size": [
+    1600,
+    1539
+   ],
+   "file": "finlande-02.jpg",
+   "seen": "At reading size: red isobar about 1/9 of the cap height of the panel title, solid for whole mm, dashed for half; red bold-italic numerals sit ON the line end at the panel edge, 754 to 762. Base rivers grey-mauve half that weight. Black wind arrows pierce the panel frame and run into the margin. '1 mm = 2 %' as the whole key. Stations: flat red discs, 1.5x the line spacing of labels"
+  },
+  {
+   "id": "finlande-03",
+   "title": "Isotherms of the twelve months, plate 16",
+   "creator": "Société de géographie de Finlande; printed by F. Tilgmann, Helsinki",
+   "year": "1910",
+   "page": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346468~90113940",
+   "image": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346468~90113940",
+   "rights": "Public domain; scan David Rumsey Map Collection (CC BY-NC-SA)",
+   "sha256": "d080782c41b87997e53560398af428f5ef16074760efdfd6fb1df50a6b426665",
+   "size": [
+    1803,
+    2600
+   ],
+   "file": "finlande-03.jpg",
+   "seen": "Twelve months laid clockwise round the edge of the sheet (January top left, April top right, July bottom right, October bottom left), the year in the middle. Blue lines below zero, red above; April, November and October show both on one map. Every fifth line about 2.5x thicker"
+  },
+  {
+   "id": "finlande-04",
+   "title": "Isotherms, detail at reading size",
+   "creator": "Société de géographie de Finlande; printed by F. Tilgmann, Helsinki",
+   "year": "1910",
+   "page": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346468~90113940",
+   "image": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346468~90113940",
+   "rights": "Public domain; scan David Rumsey Map Collection (CC BY-NC-SA)",
+   "sha256": "8f17edfe0fc85b9f1d5074bc47d5efc710339913eeb444b67207db0b88d4cff3",
+   "size": [
+    2000,
+    1025
+   ],
+   "file": "finlande-04.jpg",
+   "seen": "Blue #4058b8 on screen; 1-degree lines thin, 5-degree lines heavy. Lines crowd to touching at the coast and are left crowded, no thinning. Numerals small bold italic in the line colour, placed beside the line with a gap cut in nothing: they overprint the map. Title grotesque, wide, medium grey-black #4d483c, tracked about 0.08em"
+  },
+  {
+   "id": "finlande-05",
+   "title": "Depths of the Gulf of Finland and Ladoga, plate 11",
+   "creator": "Société de géographie de Finlande; printed by F. Tilgmann, Helsinki",
+   "year": "1910",
+   "page": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346458~90113927",
+   "image": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346458~90113927",
+   "rights": "Public domain; scan David Rumsey Map Collection (CC BY-NC-SA)",
+   "sha256": "3c638286717e6500753837a0d74fe4141526047ed7bda28ece707ba9249e5502",
+   "size": [
+    2600,
+    1807
+   ],
+   "file": "finlande-05.jpg",
+   "seen": "Land is one flat apricot #f5cf9f with no detail at all, over half of the sheet; sea in 8 teal steps. The Ladoga inset is turned so north points left and its frame cuts in on a diagonal. Double rule, thick outside. Title block sits bottom left in its own compartment, on bare paper"
+  },
+  {
+   "id": "finlande-06",
+   "title": "Depths of the Gulf of Finland, title block and depth scale, detail",
+   "creator": "Société de géographie de Finlande; printed by F. Tilgmann, Helsinki",
+   "year": "1910",
+   "page": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346458~90113927",
+   "image": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346458~90113927",
+   "rights": "Public domain; scan David Rumsey Map Collection (CC BY-NC-SA)",
+   "sha256": "79fce7e9d10b2debd82a91c9411ea8618880d9ce2d3891cfa1d9d560956ac10e",
+   "size": [
+    2000,
+    973
+   ],
+   "file": "finlande-06.jpg",
+   "seen": "Eight boxes 0-20 to 200 m from #d3d9bd to #618d84, next to them the same scale as a section: the column of each tint is as deep as the water it stands for, cut by a sloping sea bed. Tints are litho ruling plus grain, not flat. Five different grotesques stacked in one centred title: condensed light caps, wide heavy lower case, square medium"
+  },
+  {
+   "id": "finlande-07",
+   "title": "Lake Päijänne and the river Kymmene: map and long profile, plate 13",
+   "creator": "Société de géographie de Finlande; printed by F. Tilgmann, Helsinki",
+   "year": "1910",
+   "page": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346462~90113931",
+   "image": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346462~90113931",
+   "rights": "Public domain; scan David Rumsey Map Collection (CC BY-NC-SA)",
+   "sha256": "dc57f620ab3b499d0a89c486a844c5f25862330cc3c66c4260ec8083b4b7c6e0",
+   "size": [
+    2600,
+    1803
+   ],
+   "file": "finlande-07.jpg",
+   "seen": "The lake breaks out of its frame at 5 places; the double rule stops and a sleeve of salmon #f4dac2 follows the shore outside. Below it a long profile 1:200,000 by 1:500: water filled pale green, bed as a jagged line with a band of coloured texture by rock (blue clay, orange gravel, red bedrock, grey mud)"
+  },
+  {
+   "id": "finlande-08",
+   "title": "Long profile of the Kymmene, detail",
+   "creator": "Société de géographie de Finlande; printed by F. Tilgmann, Helsinki",
+   "year": "1910",
+   "page": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346462~90113931",
+   "image": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346462~90113931",
+   "rights": "Public domain; scan David Rumsey Map Collection (CC BY-NC-SA)",
+   "sha256": "71aecce3647da3d0a0fa278d70632af27a326c9083205da177e77f239a48ebcb",
+   "size": [
+    2000,
+    678
+   ],
+   "file": "finlande-08.jpg",
+   "seen": "Bed band about 8x the line; blue = short vertical dashes, orange = irregular specks, red = crossed scratches, grey = dots. Peaks and pits carry italic numerals to the centimetre: 71.90, 41.40, 37.00. Hair verticals drop from bed to a kilometre rule 0..53, every tenth numeral larger"
+  },
+  {
+   "id": "finlande-09",
+   "title": "Rainfall 1909 and break-up of the ice, plate 19",
+   "creator": "Société de géographie de Finlande; printed by F. Tilgmann, Helsinki",
+   "year": "1910",
+   "page": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346474~90113936",
+   "image": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346474~90113936",
+   "rights": "Public domain; scan David Rumsey Map Collection (CC BY-NC-SA)",
+   "sha256": "35283fe936befebe894ebfeb7e0199b9af815e8d99a423b187a4d5735902e0df",
+   "size": [
+    2600,
+    1929
+   ],
+   "file": "finlande-09.jpg",
+   "seen": "The same country twice: left filled in 11 steps of blue with darker blue contour lines running past the coast, right empty with 14 red curves labelled in roman-month dates (V 20, IV 30). Both heads break the top frame, which opens for them. Title blocks stand in the empty side, no box"
+  },
+  {
+   "id": "finlande-10",
+   "title": "Cultivated plants: northern limits, plate 21",
+   "creator": "Société de géographie de Finlande; printed by F. Tilgmann, Helsinki",
+   "year": "1910",
+   "page": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346480~90113941",
+   "image": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346480~90113941",
+   "rights": "Public domain; scan David Rumsey Map Collection (CC BY-NC-SA)",
+   "sha256": "0a3030ed1cb179c4120f1ff17184f8e23aa665469950075b90095fecab95077b",
+   "size": [
+    2600,
+    1931
+   ],
+   "file": "finlande-10.jpg",
+   "seen": "Curves like cut wire: 3x heavier than the isobars, round caps, start and stop in open air, name in small italic at each end. Red, blue, green, black, dashed for a former state. Coast has a darker teal seam about 6x line width"
+  },
+  {
+   "id": "finlande-11",
+   "title": "Surrounding seas: salinity, probable deviation, oxygen, plate 8",
+   "creator": "Société de géographie de Finlande; printed by F. Tilgmann, Helsinki",
+   "year": "1910",
+   "page": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346452~90113922",
+   "image": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346452~90113922",
+   "rights": "Public domain; scan David Rumsey Map Collection (CC BY-NC-SA)",
+   "sha256": "33c203ba42e4f06cb7be8d4b5c2f0645432110a8e979237178dac6d75eb13a09",
+   "size": [
+    2600,
+    1810
+   ],
+   "file": "finlande-11.jpg",
+   "seen": "18 panels, land dark warm grey #8f8c85 printed solid, sea in up to 15 flat colours (red, pink, ochre, cream, green, pale blue, blue). Water where the depth does not exist is left bare greige: no data has its own colour. Panels alternate mean salinity with 'Ecart probable', the probable deviation, in the same drawing. Labels in white boxes knocked out of the land; outline numerals top right; thin red rules separate groups"
+  },
+  {
+   "id": "finlande-12",
+   "title": "Section title page no. 7, station maps in brown",
+   "creator": "Société de géographie de Finlande; printed by F. Tilgmann, Helsinki",
+   "year": "1910",
+   "page": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346449~90113908",
+   "image": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346449~90113908",
+   "rights": "Public domain; scan David Rumsey Map Collection (CC BY-NC-SA)",
+   "sha256": "4a357b77018db42baceeb601c5112d03ef5be8fd47976cdeb40ae3202ebe2185",
+   "size": [
+    1530,
+    2000
+   ],
+   "file": "finlande-12.jpg",
+   "seen": "One brown ink #9c7357 on the paper. Three columns, three languages, each centred in its column. Map as a solid silhouette with sea in reserve, open rings for the stations, big italic numerals floating in the water as day of the month"
+  },
+  {
+   "id": "finlande-13",
+   "title": "Section title page no. 1",
+   "creator": "Société de géographie de Finlande; printed by F. Tilgmann, Helsinki",
+   "year": "1910",
+   "page": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346435~90113895",
+   "image": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346435~90113895",
+   "rights": "Public domain; scan David Rumsey Map Collection (CC BY-NC-SA)",
+   "sha256": "b3288407a1fa05841bf0c95a0899aa28dcade608a9b51a5c8b102dd16152b89e",
+   "size": [
+    1956,
+    2600
+   ],
+   "file": "finlande-13.jpg",
+   "seen": "Section title: 3 words on one line at 38% of the height, cap height about 1/60 of the page, one brown ink, 90% of the sheet bare. Number top right; society bottom right, set in three lines of equal measure"
+  },
+  {
+   "id": "finlande-14",
+   "title": "Lighthouses: range and sectors, plate 40",
+   "creator": "Société de géographie de Finlande; printed by F. Tilgmann, Helsinki",
+   "year": "1910",
+   "page": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346521~90113990",
+   "image": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346521~90113990",
+   "rights": "Public domain; scan David Rumsey Map Collection (CC BY-NC-SA)",
+   "sha256": "e21bb39c587b4a15ed57cc46a70d2bd0f38c5f9be51857be356fc4448f9c9070",
+   "size": [
+    2600,
+    1791
+   ],
+   "file": "finlande-14.jpg",
+   "seen": "Each lighthouse a disc whose radius is the range of its light; yellow or pink, fixed = full disc, flashing = split in rays, others an open ring in hairline. Discs overlap freely and are transparent. Coast has an orange seam. Surveyed sea in ruled blue tint with a stepped outline: what has been surveyed is drawn as an area"
+  },
+  {
+   "id": "finlande-15",
+   "title": "Distribution of languages, plate 46",
+   "creator": "Société de géographie de Finlande; printed by F. Tilgmann, Helsinki",
+   "year": "1910",
+   "page": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346533~90114003",
+   "image": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346533~90114003",
+   "rights": "Public domain; scan David Rumsey Map Collection (CC BY-NC-SA)",
+   "sha256": "e658fe87f5f77817fe03c8ea31678bdc2ffe9d6d9940ab7e3669e6bf45c8d7fd",
+   "size": [
+    2600,
+    1799
+   ],
+   "file": "finlande-15.jpg",
+   "seen": "The strongest sheet: solid vermilion #f36b5f against blue #92b4b5. Where the author's interest ends the red land is cut in a free smooth curve, no frame, no coast. Two maps interlock round the white space, legends stand in the bay of the curve"
+  },
+  {
+   "id": "finlande-16",
+   "title": "Rapids and basins, plate 14",
+   "creator": "Société de géographie de Finlande; lithographic printer of Helsinki",
+   "year": "1910",
+   "page": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346464~90113930",
+   "image": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~346464~90113930",
+   "rights": "Public domain; scan David Rumsey Map Collection (CC BY-NC-SA)",
+   "sha256": "cf3dcdff91c6f20f73d648896fc52b3cd276d8f331fefdd3c4b5dad0d63542b5",
+   "size": [
+    1803,
+    2600
+   ],
+   "file": "finlande-16.jpg",
+   "seen": "Several hundred red dots with red catalogue numbers in rows, on a blue-green river net. Inset cut into the corner by a frame with two 45 degree corners. Densest places become red clots, left so. A display serif for the title, the exception in the atlas"
+  },
+  {
+   "id": "finlande-17",
+   "title": "Persons and tons carried on each stretch of railway, first edition no. 28",
+   "creator": "Société de géographie de Finlande; printed by F. Tilgmann, Helsinki",
+   "year": "1899",
+   "page": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~340763~90109005",
+   "image": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~340763~90109005",
+   "rights": "Public domain; scan David Rumsey Map Collection (CC BY-NC-SA)",
+   "sha256": "16214364a948d1e42f6b2466b7e422db155906171c8b4930424cfa240f580446",
+   "size": [
+    1812,
+    2600
+   ],
+   "file": "finlande-17.jpg",
+   "seen": "Railway drawn as straight strips, pink left (persons), green right (tons), width by quantity, length by km; the St Petersburg end shoots up to half the sheet height as a needle. Station names in lozenges. Text only in the top third"
+  },
+  {
+   "id": "finlande-18",
+   "title": "Isotherms, first edition no. 5",
+   "creator": "Société de géographie de Finlande; printed by F. Tilgmann, Helsinki",
+   "year": "1899",
+   "page": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~340737~90109018",
+   "image": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~340737~90109018",
+   "rights": "Public domain; scan David Rumsey Map Collection (CC BY-NC-SA)",
+   "sha256": "9ac5afa84e64935b3490153a49be2686f6ba6a5aa1aebd15a02492836ef2c8a6",
+   "size": [
+    1816,
+    2600
+   ],
+   "file": "finlande-18.jpg",
+   "seen": "First edition: months also run round the edge, but start at November and the year map is larger in the centre. Rivers printed in black compete with the thin red and blue lines: the weaker version of finlande-03"
+  },
+  {
+   "id": "finlande-19",
+   "title": "Heights of the land, first edition no. 2",
+   "creator": "Société de géographie de Finlande; printed by F. Tilgmann, Helsinki",
+   "year": "1899",
+   "page": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~340734~90109017",
+   "image": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~340734~90109017",
+   "rights": "Public domain; scan David Rumsey Map Collection (CC BY-NC-SA)",
+   "sha256": "104224f1bc0017db3392f9e6ada61c5ef3956828888cad74e0cafa46aa504ecb",
+   "size": [
+    1826,
+    2600
+   ],
+   "file": "finlande-19.jpg",
+   "seen": "Seven steps of one hue, cream to oxblood #854634; interior solid with colour, neighbours blank with rivers only. The north tip breaks the frame. Title box cut flush into the map field, no rule"
+  },
+  {
+   "id": "finlande-20",
+   "title": "Sheet A I, working copy corrected in red ink",
+   "creator": "Cabinet scientifique du prince Albert Ier de Monaco; engraved and printed by Erhard frères, Paris",
+   "year": "1905",
+   "page": "https://portal.iho.int/iho-wms/gebco/edition_1.html",
+   "image": "https://portal.iho.int/iho-wms/gebco/edition_1.html",
+   "rights": "Public domain; scan offered for download by the IHO",
+   "sha256": "b18e893e2b1fa0183ee7d9be42ba05b8e49b72cb00321947d9effbf29a0621e1",
+   "size": [
+    2600,
+    1735
+   ],
+   "file": "finlande-20.jpg",
+   "seen": "A sheet used for revision: hundreds of new soundings in red pen among the printed black numerals, following ship tracks as red seams; pencil contours, a pasted slip with a red redrawing of Puerto Rico. Varnish has yellowed the teal to olive"
+  },
+  {
+   "id": "finlande-21",
+   "title": "Sheet A I, working copy, detail: soundings and red corrections",
+   "creator": "Cabinet scientifique du prince Albert Ier de Monaco; engraved and printed by Erhard frères, Paris",
+   "year": "1905",
+   "page": "https://portal.iho.int/iho-wms/gebco/edition_1.html",
+   "image": "https://portal.iho.int/iho-wms/gebco/edition_1.html",
+   "rights": "Public domain; scan offered for download by the IHO",
+   "sha256": "ed0be91ad851e2eac8bf007b2cabda405eedf2dce5a85f3ed545305ac195d66b",
+   "size": [
+    1800,
+    1201
+   ],
+   "file": "finlande-21.jpg",
+   "seen": "Printed soundings: a dot and an upright-italic numeral in thin mono-line, with bottom letters (V., Gl., Arg.). Red pen repeats exactly that form at slightly larger size. First depth line dotted, later ones solid with the numeral set into the line. Graticule 1 degree, every fifth line heavier, over land and sea alike. Continent names in ruled fat-face capitals, spaced by 1.5 letter widths"
+  },
+  {
+   "id": "finlande-22",
+   "title": "Sheet A I, clean copy with the full scale of teal tints",
+   "creator": "Cabinet scientifique du prince Albert Ier de Monaco; Erhard frères, Paris",
+   "year": "1905",
+   "page": "https://essentiels.bnf.fr/fr/image/78260ed0-bf61-4520-ba0e-6ca57ef631bb-carte-generale-bathymetrique-oceans",
+   "image": "https://essentiels.bnf.fr/fr/image/78260ed0-bf61-4520-ba0e-6ca57ef631bb-carte-generale-bathymetrique-oceans",
+   "rights": "Public domain; BnF",
+   "sha256": "b775fd5106a26450ddc125b679d20bd2f3d41fb8c2c95c53c088038a9c56d5fb",
+   "size": [
+    3000,
+    2013
+   ],
+   "file": "finlande-22.jpg",
+   "seen": "Clean copy. Eight or nine teal steps from white shelf through #3a8580 to #023f42 in the trench; land one apricot #edd4a6, about 25% of the field. Names of the deeps follow the axis of the trough, letters 3 to 5 heights apart, over 1/2 of the sheet. No frame, only degree figures"
+  },
+  {
+   "id": "finlande-23",
+   "title": "Sheet A' I, South America, land tint only",
+   "creator": "Cabinet scientifique du prince Albert Ier de Monaco; engraved and printed by Erhard frères, Paris",
+   "year": "1905",
+   "page": "https://portal.iho.int/iho-wms/gebco/edition_1.html",
+   "image": "https://portal.iho.int/iho-wms/gebco/edition_1.html",
+   "rights": "Public domain; scan offered for download by the IHO",
+   "sha256": "351e929b89bc12101aeacaba3e76f668a1e845cbed3358eb22c8ff26c3572ecb",
+   "size": [
+    2600,
+    1671
+   ],
+   "file": "finlande-23.jpg",
+   "seen": "Only land is tinted, sea is paper with contours and numerals. South America an uninterrupted orange plane from edge to edge with just country names"
+  },
+  {
+   "id": "finlande-24",
+   "title": "Sheet C I, polar quadrant",
+   "creator": "Cabinet scientifique du prince Albert Ier de Monaco; engraved and printed by Erhard frères, Paris",
+   "year": "1905",
+   "page": "https://portal.iho.int/iho-wms/gebco/edition_1.html",
+   "image": "https://portal.iho.int/iho-wms/gebco/edition_1.html",
+   "rights": "Public domain; scan offered for download by the IHO",
+   "sha256": "88f4179d581fa0bf12d861bab69d324c879e73567de1178e86015286e2fdc192",
+   "size": [
+    2600,
+    1659
+   ],
+   "file": "finlande-24.jpg",
+   "seen": "A quarter circle placed off centre on a wide blank sheet; meridians stop short of the pole so they do not clot, and only every tenth goes on; degree figures turn with the arc. The pole is an empty quadrant with 3 arcs"
+  },
+  {
+   "id": "finlande-25",
+   "title": "Sheet A III, western Pacific",
+   "creator": "Cabinet scientifique du prince Albert Ier de Monaco; engraved and printed by Erhard frères, Paris",
+   "year": "1905",
+   "page": "https://portal.iho.int/iho-wms/gebco/edition_1.html",
+   "image": "https://portal.iho.int/iho-wms/gebco/edition_1.html",
+   "rights": "Public domain; scan offered for download by the IHO",
+   "sha256": "bee86f532146186a03f902e14fd826669825ad2f45eea24a2938f2269ddb5f6b",
+   "size": [
+    2600,
+    1693
+   ],
+   "file": "finlande-25.jpg",
+   "seen": "Pacific nearly empty: contours and tracks of soundings, islands as nests of closed rings, 6 to 9 rings each like small poles. BASSIN DU PACIFIQUE at about 7 heights letter space"
+  },
+  {
+   "id": "finlande-26",
+   "title": "Sheet A IV, Africa and Asia",
+   "creator": "Cabinet scientifique du prince Albert Ier de Monaco; engraved and printed by Erhard frères, Paris",
+   "year": "1905",
+   "page": "https://portal.iho.int/iho-wms/gebco/edition_1.html",
+   "image": "https://portal.iho.int/iho-wms/gebco/edition_1.html",
+   "rights": "Public domain; scan offered for download by the IHO",
+   "sha256": "a3db8955322b03ad57115afec33ba58d7652471fc373cd02a4896a33471741fb",
+   "size": [
+    2600,
+    1662
+   ],
+   "file": "finlande-26.jpg",
+   "seen": "Land takes 70% of the field in flat apricot; the seas are white cut-outs full of figures. Shows that the measured part is the crowded part and the tint means: nothing measured here"
+  },
+  {
+   "id": "finlande-27",
+   "title": "Myograph, fig. 264: traces imbricated vertically",
+   "creator": "Étienne-Jules Marey; G. Masson, Paris",
+   "year": "1878",
+   "page": "https://archive.org/details/b21919070/page/n548",
+   "image": "https://archive.org/details/b21919070/page/n548",
+   "rights": "Public domain",
+   "sha256": "dcf3151471c44c2d4a4ddeaadecd215d683ef57ddb6d79261599836357aade37",
+   "size": [
+    1948,
+    3232
+   ],
+   "file": "finlande-27.jpg",
+   "seen": "White traces on soot black, about 75, each lifted by one line pitch over the last; line about 1/4 of the pitch, no occlusion since they do not cross; at the foot a tuning fork trace, 100 double vibrations, is the time scale. The first trace leaves the hump as a black hole"
+  },
+  {
+   "id": "finlande-28",
+   "title": "Fig. 76: notation of the gaits of the horse",
+   "creator": "Étienne-Jules Marey; G. Masson, Paris",
+   "year": "1878",
+   "page": "https://archive.org/details/b21919070/page/n188",
+   "image": "https://archive.org/details/b21919070/page/n188",
+   "rights": "Public domain",
+   "sha256": "8f323a4f3197b948891e4b49f8b86db112e482321a6ca73975e2c3c33ec14326",
+   "size": [
+    1999,
+    3249
+   ],
+   "file": "finlande-28.jpg",
+   "seen": "Black block, 8 systems of four bars, white solid = left, hatched = right, offset grows from system to system. Reads as a score. Caption key in two columns under it"
+  },
+  {
+   "id": "finlande-29",
+   "title": "Figs 87-88: cylinder and curves of accelerated motion",
+   "creator": "Étienne-Jules Marey; G. Masson, Paris",
+   "year": "1878",
+   "page": "https://archive.org/details/b21919070/page/n200",
+   "image": "https://archive.org/details/b21919070/page/n200",
+   "rights": "Public domain",
+   "sha256": "0f33e0ff1cef49f9971bb1783882b71c4680c1e836827eb88275143bbb30b463",
+   "size": [
+    1999,
+    3249
+   ],
+   "file": "finlande-29.jpg",
+   "seen": "Apparatus as a bare outline drawing above, its trace on black below; three curves from one origin labelled at the foot 2, 1, 3; fork trace crosses the whole foot"
+  },
+  {
+   "id": "finlande-30",
+   "title": "Fig. 330: volume of the hand under compression",
+   "creator": "Étienne-Jules Marey; G. Masson, Paris",
+   "year": "1878",
+   "page": "https://archive.org/details/b21919070/page/n656",
+   "image": "https://archive.org/details/b21919070/page/n656",
+   "rights": "Public domain",
+   "sha256": "17f94ea88a654f7fc5314b97fbc0a3f00adf3c8e7f58775541ddf403c7e63de8",
+   "size": [
+    1948,
+    3232
+   ],
+   "file": "finlande-30.jpg",
+   "seen": "Turned 90 degrees to take the full page. Two traces as staircase and saw, straight abscissa line for each; letters C and R mark when the experimenter acted. Specks and scratches of the soot are kept"
+  }
+ ]
+}

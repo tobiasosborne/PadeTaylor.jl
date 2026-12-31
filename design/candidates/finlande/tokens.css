@@ -1,0 +1,24 @@
+@font-face { font-family: "Work Sans"; src: url("fonts/WorkSans.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "League Gothic"; src: url("fonts/LeagueGothic.woff2") format("woff2"); font-stretch: 75% 100%; }
+@font-face { font-family: "Old Standard TT"; src: url("fonts/OldStandard-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Old Standard TT"; src: url("fonts/OldStandard-Italic.woff2") format("woff2"); font-style: italic; }
+@font-face { font-family: "Old Standard TT"; src: url("fonts/OldStandard-Bold.woff2") format("woff2"); font-weight: 700; }
+@font-face { font-family: "Besley"; src: url("fonts/Besley-Italic.woff2") format("woff2"); font-style: italic; font-weight: 400 900; }
+:root {
+  --ground: #f5cf9f;                                   /* R1  land, and the page */
+  --ink: #37322a;                                      /* R9 */
+  --depth-0: #f4f1e2;                                  /* R3  |u| below 1/2 */
+  --depth-1: #d2e2cf;                                  /* R3  1/2 to 1 */
+  --depth-2: #9fc8bc;                                  /* R3  1 to 2 */
+  --depth-3: #63a5a0;                                  /* R3  2 to 4 */
+  --depth-4: #2f8583;                                  /* R3  4 to 8 */
+  --depth-5: #0f5f63;                                  /* R3  8 to 16 */
+  --depth-6: #043b42;                                  /* R3  above 16 */
+  --stylus: #d9302c;                                   /* R4 */
+  --unread: #8f8c85;                                   /* R6  no chart yet */
+  --font-title: "Work Sans", sans-serif;               /* R9 */
+  --font-tight: "League Gothic", sans-serif;           /* R9 */
+  --font-text: "Old Standard TT", serif;               /* R10 */
+  --font-sounding: "Besley", serif;                    /* R5 */
+  --track: 0.085em;                                    /* R9 */
+}
