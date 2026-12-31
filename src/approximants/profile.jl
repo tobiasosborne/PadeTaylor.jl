@@ -99,11 +99,11 @@ end
 
 # A lacunary jet need not lie on a single proper sublattice. Inspect
 # a whole suffix for a resolved term before estimating a slope.
-function _occupied(v, k, b, tol)
+function _occupied(v, k, b, tol, last)
     i = _previous(v, k)
     while i > 0
         level = _amp(v, i, b)
-        peak = maximum(j -> _amp(v, j, b), max(0, i - 3):i)
+        peak = maximum(j -> _amp(v, j, b), max(0, i - 3):min(last, i + 3))
         level > sqrt(tol.rank) * peak && break
         i = _previous(v, i - 1)
     end
@@ -114,11 +114,11 @@ end
 # slope as a safeguard against a disappearing penultimate coefficient.
 function _next(v, k, b, step, tol)
     S = _measuretype(eltype(v))
-    i = _occupied(v, k, b, tol)
+    i = _occupied(v, k, b, tol, k)
     i < step && return zero(S), k + 1
-    j = _occupied(v, i - step, b, tol)
+    j = _occupied(v, i - step, b, tol, k)
     j < 0 && return zero(S), k + 1
-    l = _occupied(v, j - step, b, tol)
+    l = _occupied(v, j - step, b, tol, k)
     gap = i - j
     a, c = _amp(v, i, b), _amp(v, j, b)
     next = i + gap
