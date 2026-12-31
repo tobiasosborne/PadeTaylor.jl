@@ -1,0 +1,25 @@
+@testset "Airy crossings by quadrature" begin
+    # Polynomial exactness on [0,1] and both sides of the degree cutoff.
+    r = AiryRule(12)
+    for k in 0:23
+        @test Arblib.contains_zero(sum(r.nodes.^k .* r.weights.^2) - inv(Arb(k+1)))
+    end
+    @test !Arblib.contains_zero(sum(r.nodes.^24 .* r.weights.^2) - inv(Arb(25)))
+    @test_throws ArgumentError AiryRule(0)
+    @test_throws ArgumentError airy_count(0,-2; endpoint=0)
+    @test_throws ErrorException airy_count(0,-2; n=10)
+    @test airy_count(0,-5.8) == 3
+    @test airy_count(-2,-7) == 3
+    @test airy_count(2,-7) == 5
+    @test count(>(0.5), airy_occupations(-5.8)) == 3
+    z = airy_crossing(0, -1.82; steps=6)
+    c = enclose_crossing(0, z)
+    @test c.level == c.left == 1
+    @test c.right == 0
+    @test BigFloat(airy_crossing(0, -1.8; rule=AiryRule(80), span=19, steps=6)) in c.interval
+    @test ballradius(c.interval) < big"1.01e-32"
+    @test airy_determinant(0, c.interval.lo) < 0
+    @test airy_determinant(0, c.interval.hi) > 0
+    @test_throws ErrorException enclose_crossing(0,-2)
+    @test_throws ArgumentError enclose_crossing(0,-2; radius=0)
+end

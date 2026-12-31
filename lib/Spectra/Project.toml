@@ -1,0 +1,27 @@
+name = "Spectra"
+uuid = "80f84155-be42-466d-8a8e-22683d192af5"
+version = "0.1.0"
+
+[deps]
+Arblib = "fb37089c-8514-4489-9461-98f9c8763369"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+PadeTaylor = "d2ce6000-36c1-4e71-a72f-f9f54751384f"
+Painleve = "7c0e5c5e-6d0b-4f0e-9d55-3b8f0c6f1a21"
+SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
+
+[sources]
+PadeTaylor = {path = "../.."}
+Painleve = {path = "../Painleve"}
+
+[compat]
+Arblib = "1.8"
+LinearAlgebra = "1.11"
+SpecialFunctions = "2"
+Test = "1.11"
+julia = "1.11"
+
+[extras]
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["Test"]
