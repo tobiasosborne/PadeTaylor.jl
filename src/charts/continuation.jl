@@ -41,8 +41,18 @@ radius_at(p::ComponentErrors, tol, args...) = minimum(q -> radius_at(q, tol, arg
 errorprofile(a::ComponentModels) = ComponentErrors(map(errorprofile, a.models))
 
 _model(k, u::Series, z, r) = build(k, LocalJet(u.coefficients, z, r))
-_model(k::PadeKernel, u::Series, z, r) = measured_tail(build(k, LocalJet(u.coefficients, z, r)), u.coefficients)
+_forecast(k::PadeKernel, u) = length(u.coefficients) - 1 - k.m - k.n < FEWEST
+_model(k::PadeKernel, u::Series, z, r) =
+    measured_tail(build(k, LocalJet(u.coefficients, z, r); forecast=_forecast(k, u)), u.coefficients)
 _model(k, u, z, r) = ComponentModels(map(v -> _model(k, v, z, r), u))
+# The same with the arrays of a workspace. The model keeps copies of what it needs.
+_model(k, u, z, r, ::Nothing) = _model(k, u, z, r)
+_model(k, u::Series, z, r, ws::KernelWorkspace) = _model(k, u, z, r)
+function _model(k::PadeKernel, u::Series, z, r, ws::KernelWorkspace)
+    a = _detached(build!(ws, k, LocalJet(u.coefficients, z, r); forecast=_forecast(k, u)))
+    return measured_tail(a, u.coefficients)
+end
+_model(k, u, z, r, ws::KernelWorkspace) = ComponentModels(map(v -> _model(k, v, z, r, ws), u))
 _absmax(x::Number) = abs(x)
 _absmax(x) = maximum(abs, x)
 
@@ -144,7 +154,7 @@ function makechart(m::Continuation, eq::Problem, g::Germ;
     ws = isnothing(workspace) ? _single_jets(eq, g, scale, _jet_order(m)) : workspace
     u, v = _germ_jets(ws, g, scale)
     wide = !isnothing(v) && m.kernel isa PairKernel
-    b = wide ? _model(m.kernel, v, _widen(g.z), _widen(scale)) : _model(m.kernel, u, g.z, scale)
+    b = wide ? _model(m.kernel, v, _widen(g.z), _widen(scale), _kernel_workspace(ws)) : _model(m.kernel, u, g.z, scale)
     a = wide ? _rounded(b) : b
     state, nextjet = wide ? (_wide_state(g), w -> _wide_jet(ws.wide, _widen(g.z), w, _widen(scale))) :
                             (_plain_state(g), w -> _plain_jet(ws, g.z, w, scale))
@@ -152,10 +162,13 @@ function makechart(m::Continuation, eq::Problem, g::Germ;
 end
 
 # Jets in the number type of the chart, and in a wider one for its germs if there is one.
-struct GermWorkspace{V,W}
+struct GermWorkspace{V,W,K}
     plain::V
     wide::W
+    kernel::K
 end
+_kernel_workspace(ws::GermWorkspace) = ws.kernel
+_kernel_workspace(ws) = nothing
 _widen(x::Float64) = Twofold(x)
 _widen(z::ComplexF64) = Complex(Twofold(real(z)), Twofold(imag(z)))
 _widen(x) = x
@@ -183,10 +196,10 @@ end
 function GermWorkspace(eq, g::Germ, ::Type{T}, n) where {T}
     plain = JetWorkspace(eq, T, n)
     W = typeof(_widen(zero(T)))
-    W === T && return GermWorkspace(plain, nothing)
+    W === T && return GermWorkspace(plain, nothing, nothing)
     wide = JetWorkspace(eq, W, n)
     return _supports(() -> jet!(wide, _widen(T(g.z)), _wide_state(g), _widen(one(real(T))))) ?
-           GermWorkspace(plain, wide) : GermWorkspace(plain, nothing)
+           GermWorkspace(plain, wide, KernelWorkspace(W, n)) : GermWorkspace(plain, nothing, nothing)
 end
 function _single_jets(eq, g, R, n)
     T = _germ_type(g)
@@ -246,8 +259,15 @@ function _continued(m, k::PairKernel, eq, g, a, b, state, nextjet; tol, germ_tol
     r > 0 || throw(KernelFailure("The inherited error exhausts the read budget."))
     d = Disc(g.z, r)
     return Chart(Affine(g.z, r), a; domain=d, germ_domain=_germ_domain(eq, b, k, value_scale, g.z, scale, r, tol, germ_tol),
-                 germ=g, profile=_scaled_profile(p, r / scale),
+                 germ=_carried(eq, g, state), profile=_scaled_profile(p, r / scale),
                  provenance=(; maker=m, parent))
+end
+# A germ as `germ_at` gives it, so that the chart of a seed has the type of its descendants.
+function _carried(eq, g, state)
+    eq isa ODE || return g
+    u = Tuple(state)
+    N = typeof(_narrow(zero(eltype(u))))
+    return Germ(g.z, u, convert(Matrix{N}, _error_factor(g.error, length(u))), g.sheet)
 end
 # The other kernels bound the absolute error only.
 function _continued(m, k, eq, g, a, b, state, nextjet; tol, germ_tol, scale, value_scale, parent)
@@ -279,16 +299,18 @@ the read tolerance if that is more. The derivatives are weighted with the
 scale of the jet. The error the chart itself inherited is not counted: no choice of germ
 avoids it, and it reduces the read disc of the child instead.
 """
-struct GermDomain{D<:Disc,P,M,S}
+struct GermDomain{D<:Disc,P,M,O<:Val,S}
     disc::D
     profiles::P # own errors of the models that give the state
     models::M
-    order::Int
+    order::O # Val of the number of values in a state
     scale::S
     tol::S
     floor::S
     poles::Vector{Complex{S}} # zeros of the denominators near the disc
 end
+_state_length(::ODE{D}) where {D} = Val(D)
+_state_length(eq) = Val(1)
 function _germ_domain(eq, b, k, s, z, R, r, read_tol, tol)
     ps = map(_models(b)) do a
         c = _shadow(a)
@@ -307,18 +329,19 @@ function _germ_domain(eq, b, k, s, z, R, r, read_tol, tol)
         q.model.n == 0 && continue
         append!(zs, (z + R * x for x in _simple_roots(q.model.q, q.model.n) if abs(x) * R < 2r))
     end
-    return GermDomain(Disc(z, min(h, r)), ps, _models(b), eq isa ODE ? order(eq) : 1, S(R), S(tol), max(S(tol), S(read_tol) / 20), zs)
+    return GermDomain(Disc(z, min(h, r)), ps, _models(b), _state_length(eq), S(R), S(tol), max(S(tol), S(read_tol) / 20), zs)
 end
 _clearance(d::GermDomain, z) = minimum(p -> abs(z - p), d.poles; init=oftype(d.scale, Inf))
 _clearance(d, z) = Inf
 function Base.in(z::Number, d::GermDomain)
     z in d.disc || return false
     t = (z - d.disc.center) / d.scale
-    return all(d.profiles) do p
-        e, f, _ = state_errors(p, t, Val(d.order))
-        weighted(x) = maximum(ntuple(i -> x[i] * d.scale^(i - 1), d.order))
-        weighted(e) <= d.tol && weighted(f) <= d.floor
-    end
+    return all(p -> _meets(p, t, d.order, d), d.profiles)
+end
+function _meets(p, t, v::Val{D}, d) where {D}
+    e, f, _ = state_errors(p, t, v)
+    weighted(x) = maximum(ntuple(i -> x[i] * d.scale^(i - 1), v))
+    return weighted(e) <= d.tol && weighted(f) <= d.floor
 end
 
 # The state of a germ at z comes from the wide models, and its error is a factor of the
@@ -327,7 +350,7 @@ const PairChart = Chart{<:Affine,<:Approximant,<:ErrorProfile,<:Any,<:Any,<:Any,
 function germ_at(eq, c::PairChart, z; sheet=_sheet_at(c, z))
     d = c.germ_domain
     x = _widen(convert(typeof(d.disc.center), z))
-    v = Val(d.order)
+    v = d.order
     u = eq isa ODE ? derivatives(only(d.models), x, v) : map(m -> m(x), d.models)
     e = map(p -> state_errors(p, _localparameter(p, z), v), d.profiles)
     f = map(p -> state_errors(p, _localparameter(p, z), v)[3], _sphere_profiles(_unscaled(c.profile)))

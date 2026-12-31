@@ -66,9 +66,9 @@ const COVERAGE = 2
 end
 # The absolute estimate counts one unit of rounding for each coefficient, added in the mean square.
 # The last steps of the two Horner rules do not average out: a complex product and a sum
-# cost 1 + √5 units, and the leading coefficient one more, in P as in Q. Over 96,000 reads of
-# rational Painlevé solutions the true error reached 5.6 units.
-const ROUNDINGS = 6
+# cost 1 + √5 units, and the leading coefficient one more, in P as in Q. This is measured and not a bound:
+# over 256,000 reads of rational Painlevé solutions the true error reached 6.6 units.
+const ROUNDINGS = 8
 # The wedge of the model itself in two parts, the omitted terms and the
 # rounding, from the parts of its absolute estimate.
 @inline function _own_wedge(e, (a, b, c, tail, q), x, y)
@@ -202,6 +202,16 @@ function _clear_of_common_zeros(p, tol, r, limit)
     end
     return r
 end
+# A start in Float64, if the coefficients fit, saves nearly all steps in a wider type.
+_start_roots(v::Vector{Complex{Float64}}) = _seeds(v)
+function _start_roots(v::Vector{Complex{S}}) where {S}
+    size = maximum(abs, v)
+    w = ComplexF64[x / size for x in v]
+    any(((x, y),) -> iszero(x) != iszero(y), zip(v, w)) && return _seeds(v)
+    zs = _aberth!(_seeds(w), w, (; refine=1e-9))
+    length(zs) == length(v) - 1 && all(isfinite, zs) || return _seeds(v)
+    return Vector{Complex{S}}(zs)
+end
 function _simple_roots(q::Vector{T}, n, refine=_measuretype(T)(1) / 1000) where {T}
     S = _measuretype(T)
     n = _previous(q, n)
@@ -212,7 +222,7 @@ function _simple_roots(q::Vector{T}, n, refine=_measuretype(T)(1) / 1000) where 
         v[k + 1] = _weight(v[k + 1], b * k)
     end
     all(isfinite, v) || return Complex{S}[]
-    return map(z -> _binary(z, b), _aberth!(_seeds(v), v, (; refine)))
+    return map(z -> _binary(z, b), _aberth!(_start_roots(v), v, (; refine)))
 end
 
 function read_domain(p::SphereProfile, tol)
@@ -261,6 +271,7 @@ function response!(W, a::Model{<:Union{PadeKernel,TaylorKernel}}, V, N=a.order)
     W === V || copyto!(W, V)
     return W
 end
+const FEWEST = 4 # orders beyond m+n from which the omitted terms can be measured
 
 """
     measured_tail(model, u)
@@ -274,7 +285,7 @@ function measured_tail(a::Model{<:PadeKernel}, u)
     N, K = a.order, length(u) - 1 - a.order
     e = a.profile
     S = typeof(e.h)
-    (K < 4 || a.defect > 0) && return a
+    (K < FEWEST || a.defect > 0) && return a
     V = u isa Vector ? copy(u) : collect(u)
     response!(V, a, V, N + K)
     # At the depth where the first terms are read, in units of h.
@@ -292,6 +303,15 @@ function measured_tail(a::Model{<:PadeKernel}, u)
     return _with_tail(a, tail, rate)
 end
 measured_tail(a, u) = a
+# A model on arrays of its own, so that the workspace it was built in can be used again.
+function _detached(a::Model)
+    e = a.profile
+    data, p, q = copy(a.data), copy(a.p), copy(a.q)
+    profile = KernelProfile(data, p, q, e.order, e.m, e.n, e.h, e.base, e.value, e.roundoff, e.loss,
+                            e.tail, e.rate, e.power, e.denominator, e.sound, e.compensate, e.limit)
+    return Model(a.kernel, a.centre, a.scale, data, p, q, a.order, a.m, a.n, a.defect, a.condition,
+                 profile, a.suspect, a.limit)
+end
 function _with_tail(a::Model, tail, rate)
     e = a.profile
     profile = KernelProfile(e.data, e.p, e.q, e.order, e.m, e.n, e.h, e.base, e.value, e.roundoff, e.loss,

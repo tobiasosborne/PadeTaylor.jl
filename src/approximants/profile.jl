@@ -55,7 +55,7 @@ function _table_forecast!(ws::KernelWorkspace{T}, N, size, best, start) where {T
     return a * S(SAFETY) * size * sound, sound
 end
 
-function _profile(ws::KernelWorkspace{T}, k, N, m, n, d, cond, loss, origin, b, R, suspect, limit, tol) where {T}
+function _profile(ws::KernelWorkspace{T}, k, N, m, n, d, cond, loss, origin, b, R, suspect, limit, tol, forecast=true) where {T}
     S = _measuretype(T)
     h = ldexp(one(S), b)
     u, y = ws.data, ws.levels
@@ -91,6 +91,8 @@ function _profile(ws::KernelWorkspace{T}, k, N, m, n, d, cond, loss, origin, b, 
                 v += ws.q[i + 1] * u[power + 1 - i]
             end
             a = ldexp(S(abs(v)), b * power)
+        elseif !forecast
+            a = zero(S)
         else
             best, start, c, L = _record!(ws, k.m, k.n)
             gap = iszero(e) ? e : _disagreement(ws, N, n, b, ws.columns, c, L)

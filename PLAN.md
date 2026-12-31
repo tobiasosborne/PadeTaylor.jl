@@ -9,7 +9,7 @@ What the package is meant to do, and what is on `main`.
 | C3 | Kernels | Taylor, Padé and tau approximants built from a jet | merged |
 | C4 | Geometry | Domains, depth, a spatial index, an exact test that discs cover a target | merged |
 | C5 | Charts and atlas | Charts, the atlas and the calculus of charts | merged; Padé charts contain their poles, tau charts do not yet |
-| C6 | Growth | `cover!`: growing an atlas over a target | merged; one thread |
+| C6 | Growth | `cover!`: growing an atlas over a target | merged; charts are built on all threads, and the atlas does not depend on how many |
 | C7 | Error budgets | Inherited error along lineages; verification of an atlas | merged for Padé and Taylor charts: every read and defect of E1, L2 and L4 within its estimate |
 | C8 | Spines | Boundary-value charts between two germs | not started |
 | C9 | Asymptotic charts | Charts from expansions at infinity | not started |
@@ -17,7 +17,7 @@ What the package is meant to do, and what is on `main`.
 | C11 | Sheets and monodromy | Multivalued solutions | not started |
 | C12 | Algebraic curves | Atlases of algebraic functions | not started |
 | C13 | Validated charts | Error bounds that are theorems | not started |
-| C14 | Performance | Threaded growth, fast reads | not started |
+| C14 | Performance | Threaded growth, fast reads | growth, `poles`, `defects` and reads of many points use all threads; garbage collection takes about a third of growth |
 | C15 | Painlevé library | The six equations and their named solutions | not started |
 
 # Targets

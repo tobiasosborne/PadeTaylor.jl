@@ -203,7 +203,8 @@ three parts are read from it.
   state. Each column is sent through the pair by a difference of jets, and the columns
   add in the mean square. Norm bounds `‖Φ‖ δ` multiply along a lineage and grew
   exponentially even where the solution is stable.
-- *Rounding.* Coefficients add in the mean square, with six units for the last steps of Horner's rule.
+- *Rounding.* Coefficients add in the mean square, with eight units for the last steps of Horner's
+  rule. The largest seen in 256,000 reads was 6.6.
 
 A Float64 chart computes its jet and its pair in `Twofold` (32 digits), is read as that pair rounded to
 Float64, and passes on 32-digit germs. So nothing but the germ tolerance limits what a lineage
@@ -270,6 +271,16 @@ the circle of each disc.
 - **What enters.** A chart that covers the point, or else the one that comes closest to it and extends the
   cover. A chart whose inherited error takes a quarter of the read tolerance does not enter: there another
   maker is needed (§3).
+- **On many cores.** Growth goes in rounds. A round takes up to 1024 exposed points in the order above, more
+  than 1.5 radii apart and with inherited errors within a factor 10 of the least. Their charts are built
+  at the same time against the atlas as it was, and enter one after the other in that order. A chart whose
+  point an earlier chart of the round has covered is dropped. The limit of a round is an argument of
+  `cover!`, and the number of threads is not used, so the atlas is the same on one core and on 32. The
+  charts built and not used were 0.5 % on ℘ over 60 × 60 and 1.4 % over 100,000 poles. The factor
+  10 matters: without it the rational solutions of P IV stalled, since a round then crosses the
+  sectors that Dijkstra's order leaves to the end.
+- **When a point is blocked.** It is tried again after other charts have entered. If a round adds nothing, more
+  germs and closer ones are tried, before growth reports that it has stalled.
 
 ## 5. Architecture
 

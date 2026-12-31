@@ -163,9 +163,12 @@ function finish_all!(tape::Listed, x, b)
     foreach(((i, op),) -> finish_call!(op, i, b), enumerate(tape.ops))
     return
 end
+# The type of `op` is known only at run time. Storing on the far side of the call saves a box for each coefficient.
+@noinline step_store!(op, i, x, b::Ref, k) = (x[k + 1, i] = step_call(op, i, x, b[], k); nothing)
 function step_all!(tape::Listed, x, b, k)
+    bounds = Ref(b)
     for (i, op) in enumerate(tape.ops)
-        op isa Component || (x[k + 1, i] = step_call(op, i, x, b, k))
+        op isa Component || step_store!(op, i, x, bounds, k)
     end
     return
 end

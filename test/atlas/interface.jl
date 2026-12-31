@@ -7,7 +7,7 @@ using Test
     g = Germ(0.0im, (0.0, 1.0); sheet=:sine)
     A = Atlas(eq, g; kernel=TaylorKernel(), order=26, tol=1e-10)
     @test length(A) == 1
-    @test A[1].germ === g
+    @test (A[1].germ.z, A[1].germ.state, A[1].germ.sheet) == (g.z, g.state, g.sheet) # in 32 digits
     @test A[1].sheet === :sine
     @test A[1].profile.germ_tol < A[1].profile.tol
     z = 0.1 + 0.2im

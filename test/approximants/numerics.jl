@@ -108,3 +108,15 @@ end
     @test abs(a(z) - sqrt(1 - big(z))) < 10errorprofile(a)(z)
     @test first(derivatives(a, z, Val(2))) ≈ a(z)
 end
+
+# A failed build must not reach the next one: the blocks of the elimination read past its last column.
+@testset "A workspace with NaN left in it" begin
+    v = [inv(Float64(factorial(big(i)))) for i in 0:26]
+    for n in 4:13
+        k = PadeKernel(n, n)
+        ws = KernelWorkspace(Float64, 26)
+        foreach(x -> fill!(x, NaN), (ws.columns, ws.witness, ws.p, ws.q, ws.data, ws.w, ws.spare, ws.sound, ws.reversed))
+        a, b = build(k, v), build!(ws, k, v)
+        @test (a.n, a.p[1:(a.m + 1)], a.q[1:(a.n + 1)]) == (b.n, b.p[1:(b.m + 1)], b.q[1:(b.n + 1)])
+    end
+end

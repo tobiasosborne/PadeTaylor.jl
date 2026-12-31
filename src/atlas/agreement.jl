@@ -54,22 +54,25 @@ function _check_glue(A, c)
 end
 
 """
-    defects(A)
+    defects(A; tasks=Threads.nthreads())
 
 Sample overlapping charts. Each entry gives chart numbers `i,j`, a witness
 `z`, the `defect`, the summed `error` and `matches`. The defect is absolute between
 holomorphic charts and [`chordal`](@ref) at the value scale otherwise. Sampling is a
 diagnostic, not a proof of equality throughout a component.
 """
-function defects(A::Atlas)
-    out = NamedTuple[]
-    for (j, b) in enumerate(A), i in _neighbours(A, b)
-        i < j || continue
-        a = A[i]
-        z = _witness(a, b)
-        isnothing(z) || push!(out, _defect(a, b, i, j, z))
+function defects(A::Atlas; tasks::Integer=Threads.nthreads())
+    found = _in_tasks(eachindex(A.charts), 1:tasks; chunk=16) do j, _
+        b, out = A[j], NamedTuple[]
+        for i in _neighbours(A, b)
+            i < j || continue
+            a = A[i]
+            z = _witness(a, b)
+            isnothing(z) || push!(out, _defect(a, b, i, j, z))
+        end
+        out
     end
-    return out
+    return reduce(append!, found; init=NamedTuple[])
 end
 
 """The edges `(i,j)` of the glue graph, one per sampled matching overlap."""
@@ -101,21 +104,24 @@ function compare(A::Atlas, B::Atlas)
 end
 
 """
-    poles(A; sheet=nothing)
+    poles(A; sheet=nothing, tasks=Threads.nthreads())
 
 The poles that the charts of the atlas contain and trust, each reported once, by the chart
 in which it lies least deep. Returns features with physical locations and
 multiplicities. The `error` of a location includes the error the chart inherited.
 See [`pole_radius`](@ref) for the disc in which absolute reads fail.
 """
-function poles(A::Atlas; sheet=nothing)
-    seen = [isnothing(sheet) || c.sheet == sheet ? _contained_poles(c) : Feature[] for c in A]
-    out = Feature[]
-    for (i, c) in enumerate(A), p in seen[i]
-        rank = (depth(c, p.location), i)
-        _reported_elsewhere(A, seen, p, c, rank) || push!(out, p)
+function poles(A::Atlas; sheet=nothing, tasks::Integer=Threads.nthreads())
+    charts = eachindex(A.charts)
+    seen = convert(Vector{Vector{Feature}}, _in_tasks(charts, 1:tasks; chunk=4) do i, _
+        c = A[i]
+        isnothing(sheet) || c.sheet == sheet ? _contained_poles(c) : Feature[]
+    end)
+    kept = _in_tasks(charts, 1:tasks; chunk=64) do i, _
+        c = A[i]
+        filter(p -> !_reported_elsewhere(A, seen, p, c, (depth(c, p.location), i)), seen[i])
     end
-    return out
+    return reduce(append!, kept; init=Feature[])
 end
 function _contained_poles(c)
     out = Feature[]

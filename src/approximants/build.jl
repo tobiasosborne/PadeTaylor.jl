@@ -84,13 +84,15 @@ function _balance!(w, v, N, b)
 end
 
 build(k, v::AbstractVector) = build(k, LocalJet(v))
-function build(k, j::LocalJet)
+function build(k, j::LocalJet; forecast=true)
     N = _order(k, length(j.coefficients) - 1)
     extra = k isa TauKernel ? max(0, _height(k.density) - 2) : 0
-    return build!(KernelWorkspace(eltype(j.coefficients), N + extra), k, j)
+    return build!(KernelWorkspace(eltype(j.coefficients), N + extra), k, j; forecast)
 end
 build!(ws::KernelWorkspace, k, v::AbstractVector) = build!(ws, k, LocalJet(v))
-function build!(ws::KernelWorkspace{T}, k, j::LocalJet) where {T}
+# With `forecast=false` the omitted terms of a Padé pair are not estimated, for a caller that
+# measures them.
+function build!(ws::KernelWorkspace{T}, k, j::LocalJet; forecast=true) where {T}
     N = _order(k, length(j.coefficients) - 1)
     length(ws.data) > N || throw(ArgumentError("Increase the workspace to at least the requested order."))
     real(T) <: Union{AbstractFloat, Rational} || throw(ArgumentError("Use rational or floating coefficients."))
@@ -111,7 +113,7 @@ function build!(ws::KernelWorkspace{T}, k, j::LocalJet) where {T}
         isfinite(v[i]) || throw(KernelFailure("Coefficient overflow. Rescale or increase precision."))
     end
     suspect, limit = _decay(ws, k, N, n, b, tol)
-    profile = _profile(ws, k, N, m, n, d, cond, loss, origin, b, j.scale, suspect, limit, tol)
+    profile = _profile(ws, k, N, m, n, d, cond, loss, origin, b, j.scale, suspect, limit, tol, forecast)
     return Model(k, j.centre, j.scale, ws.data, ws.p, ws.q, N, m, n, d, cond, profile, suspect, limit)
 end
 
@@ -192,6 +194,10 @@ function _solve!(ws::KernelWorkspace{T}, q, N, m, n, tol) where {T}
             _store!(A, row + k, _load(t, N - m - i + k + 1))
         end
         A[row + n + 1] = -f[m + i + 1]
+        # The blocks below reach past the last column. A NaN of an earlier build would spread from there.
+        for k in 2:4
+            A[row + n + k] = zero(T)
+        end
     end
     @inbounds for j in 1:n
         l, x = j, _size(A[j, j])

@@ -128,11 +128,34 @@ function owner(A::Atlas, z::Number; sheet=nothing)
 end
 Base.in(z::Number, A::Atlas) = !isnothing(tryowner(A, z))
 (A::Atlas)(z::Number; sheet=nothing) = A[owner(A, z; sheet)](z)
+
+"""
+    read(A, zs; sheet=nothing, tasks=Threads.nthreads())
+
+The values `A(z)` at many points, computed in several tasks.
+"""
+function Base.read(A::Atlas, zs::AbstractArray{<:Number}; sheet=nothing, tasks::Integer=Threads.nthreads())
+    isempty(zs) && return map(z -> A(z; sheet), zs)
+    out = similar(zs, typeof(A(first(zs); sheet)))
+    # The type of the charts is known once they are an argument.
+    _read!(out, A, A.charts, vec(zs), sheet, tasks)
+    return out
+end
+function _read!(out, A, charts, zs, sheet, tasks)
+    index, ids = A.index, A.ids
+    if isnothing(sheet) && isempty(A.other)
+        _run_tasks((k, _) -> (@inbounds out[k] = charts[ids[owner(index, zs[k])]](zs[k]); nothing), length(zs), 1:tasks, 1024)
+    else
+        _run_tasks((k, _) -> (@inbounds out[k] = A(zs[k]; sheet); nothing), length(zs), 1:tasks, 1024)
+    end
+    return
+end
 derivatives(A::Atlas, z, d::Val; sheet=nothing) = derivatives(A[owner(A, z; sheet)], z, d)
 error_at(A::Atlas, z; sheet=nothing) = error_at(A[owner(A, z; sheet)], z)
 chordal_error_at(A::Atlas, z, s=A.scale; sheet=nothing) = chordal_error_at(A[owner(A, z; sheet)], z, s)
 homogeneous(A::Atlas, z; sheet=nothing) = homogeneous(A[owner(A, z; sheet)], z)
 germ_at(A::Atlas, z; sheet=nothing) = germ_at(A.problem, A[owner(A, z; sheet)], z)
 
+include("tasks.jl")
 include("agreement.jl")
 include("calculus.jl")

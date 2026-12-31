@@ -21,6 +21,18 @@ using PadeTaylor: PadeKernel
         @test all(errors .<= chordal_error_at.(Ref(A), zs) .<= 2e-12)
         @test maximum(errors) < 1e-12
         @test all(d -> d.matches, defects(A))
+        # Neither the number of tasks nor that of threads changes anything.
+        for tasks in (1, 3)
+            C = Atlas(A.problem, seed; tol=1e-12, kernel=PadeKernel(18, 18))
+            cover!(C, Box(-8, 8, -8, 8); tasks)
+            @test [c.domain for c in A] == [c.domain for c in C]
+            @test [p.location for p in poles(C; tasks)] == [p.location for p in poles(A)]
+            @test isequal(defects(C; tasks), defects(A))
+            @test read(C, zs; tasks) == A.(zs)
+        end
+        @test read(A, reshape(zs, 20, 20)) == reshape(A.(zs), 20, 20)
+        @test_throws Exception read(A, [100.0 + 0im])
+        @test isconcretetype(eltype(A.charts))
         # Two builds agree through the poles.
         B = Atlas(A.problem, seed; tol=1e-12)
         cover!(B, Box(-4, 4, -4, 4))
