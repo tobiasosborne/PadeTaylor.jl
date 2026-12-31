@@ -54,6 +54,8 @@ include("approximants/radius.jl")
 include("approximants/roots.jl")
 include("approximants/precompile.jl")
 
+include("validated/validated.jl")
+
 include("geometry/geometry.jl")
 include("charts/charts.jl")
 include("charts/from_taylor.jl")

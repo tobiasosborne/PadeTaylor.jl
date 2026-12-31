@@ -33,6 +33,7 @@ include("series/interface.jl")
 include("jets/workspace.jl")
 
 include("approximants/runtests.jl")
+include("validated/runtests.jl")
 include("geometry/runtests.jl")
 
 include("atlas/interface.jl")
