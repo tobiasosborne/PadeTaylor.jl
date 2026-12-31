@@ -19,8 +19,14 @@ fi
 cpu_list=$(IFS=,; echo "${cores[*]}")
 # Many agents share the slice. Lake starts one compiler per task thread, and each may hold 1 to 3 GB.
 export JULIA_NUM_THREADS=6 JULIA_NUM_GC_THREADS=2 OPENBLAS_NUM_THREADS=1 LEAN_NUM_THREADS=6
-# Every worktree has its own precompiled copy. Julia keeps ten and would evict the others in turn.
-export JULIA_MAX_NUM_PRECOMPILE_FILES=200
+# Julia locks the precompilation of a package per depot, whatever the project, so worktrees that share one
+# compile it one at a time. Each worktree gets a depot of its own in front of the user's.
+if [[ -z ${JULIA_DEPOT_PATH:-} ]]; then
+    root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+    depot=$HOME/.cache/pt-quality/depots/$(basename "$root")-$(cksum <<< "$root" | cut -d' ' -f1)
+    mkdir -p "$depot"
+    export JULIA_DEPOT_PATH="$depot:$HOME/.julia:"
+fi
 
 # Nested calls inherit the project's slice and the outer priority.
 case $(cat /proc/self/cgroup) in
