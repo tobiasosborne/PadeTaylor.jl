@@ -28,7 +28,7 @@ the way, do the sensible thing and change this text.
   Others work behind it on the same path: deepening a layer the driver already
   uses, or attacking what has landed.
 - **Everyone merges their own work, often**: whole pieces of a target, straight
-  to `main`, and pushed. The full tests are `Pkg.test()` and `lake build` in
+  to `main`, and pushed. The full tests are `Pkg.test()` (`test_args = ["atlas"]` runs one group) and `lake build` in
   `lean/`. While many agents merge at once, each runs the tests of what it
   touched, and the orchestrator runs the full tests on `main` around the clock.
 - **`main` may be red.** Nobody waits for green. Whoever sees a failure fixes it
