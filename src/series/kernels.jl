@@ -44,12 +44,23 @@ end
     end
 end
 
-"`x y + s`, componentwise fused for complex numbers."
+"""
+`x y + s`, componentwise for complex numbers.
+
+Machine numbers are always fused. `muladd` leaves the choice to the compiler,
+which decides it anew wherever the function is inlined, and then the same jet
+could differ in its last bit between two compiled forms. On a processor without
+the instruction it is done in software: slower, with the same bits. That is why
+this is `fma` and not the intrinsic of LLVM, which calls the C library there. Its
+`fma` returns `s` for `s = 2^m` and a product just over a quarter ulp of the other sign.
+"""
 @inline mac(x, y, s) = muladd(x, y, s)
+@inline mac(x::T, y::T, s::T) where {T <: Union{Float32, Float64}} = fma(x, y, s)
+@inline mac(x::Float16, y::Float16, s::Float16) = Float16(mac(Float32(x), Float32(y), Float32(s)))
 @inline function mac(x::Complex, y::Complex, s::Complex)
     p, q = reim(x)
     u, v = reim(y)
-    return Complex(muladd(p, u, muladd(-q, v, real(s))), muladd(p, v, muladd(q, u, imag(s))))
+    return Complex(mac(p, u, mac(-q, v, real(s))), mac(p, v, mac(q, u, imag(s))))
 end
 
 # Most sums have fewer than 16 terms, where a loop spends more time on its
@@ -222,7 +233,7 @@ Lean: `Series.miller_iff`, `Series.miller_recurrence`, `Series.miller_rational`.
     @inbounds begin
         s = ((r1 * k - k) * a[k + 1]) * p[1]
         for j in (k - 1):-1:1 # the newest coefficient of p comes last
-            s = muladd((r1 * j - k) * a[j + 1], p[k - j + 1], s)
+            s = mac((r1 * j - k) * a[j + 1], p[k - j + 1], s)
         end
         return s / (k * a[1])
     end

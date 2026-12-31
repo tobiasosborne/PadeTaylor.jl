@@ -27,6 +27,7 @@ side_by_side(
     () -> include(joinpath(@__DIR__, "jets/numeric.jl")),
     () -> include(joinpath(@__DIR__, "jets/covariance.jl")),
     () -> include(joinpath(@__DIR__, "jets/failures.jl")),
+    () -> include(joinpath(@__DIR__, "jets/compiled.jl")),
 )
 # These measure allocations and count operations, so nothing else may run.
 include("series/interface.jl")

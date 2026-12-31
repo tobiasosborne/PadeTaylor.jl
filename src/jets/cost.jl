@@ -46,6 +46,11 @@ A jet of order `n` runs orders `1` to `n - d`, so it costs `n²/2` products per
 general product, quotient or chain-rule node, and `n²/4` per square or square
 root. [`jet_cost`](@ref) sums them.
 
+This counts the recurrence as it is specified and as it runs for general number
+types, which is what the suite checks. For machine numbers [`jet!`](@ref) runs
+compiled kernels that need no more products of coefficients, and fewer where a
+factor is a polynomial in `z`.
+
 ```jldoctest
 julia> eq = ODE((z, u, du) -> 6u^2 + z; order = 2)
 ODE of order 2: u″ = z + 6*u^2

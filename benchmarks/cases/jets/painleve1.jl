@@ -5,9 +5,10 @@ struct Painleve1Jet{W}
     workspace::W
 end
 
-# The result feeds the next germ. The factor keeps that germ near 0.7.
+# The result feeds the next germ. The factor keeps that germ near 0.7. The centre
+# and the scale follow it, so nothing about a germ is known before the call.
 @inline function (kernel::Painleve1Jet)(u)
-    jet = jet!(kernel.workspace, 0.3, (u, -0.4), 0.6)
+    jet = jet!(kernel.workspace, u - 0.4, (u, 0.3 - u), u - 0.1)
     return muladd(jet[30], 0x1p-60, 0.7)
 end
 

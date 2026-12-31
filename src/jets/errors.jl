@@ -76,9 +76,9 @@ function Base.showerror(io::IO, err::UndecidedBranch)
     )
 end
 
-@noinline function singular(p, action, node)
-    return throw(SingularGerm(action, expression(p.tape, node), isfixed(p.tape, node), p.centre))
+@noinline function singular(tape::Tape, p, action, node)
+    return throw(SingularGerm(action, expression(tape, node), isfixed(tape, node), p.centre))
 end
-@noinline function out_of_range(p, f, node)
-    return throw(JetOverflow("`$f` of $(expression(p.tape, node)) at z = $(p.centre) is not representable"))
+@noinline function out_of_range(tape::Tape, p, f, node)
+    return throw(JetOverflow("`$f` of $(expression(tape, node)) at z = $(p.centre) is not representable"))
 end

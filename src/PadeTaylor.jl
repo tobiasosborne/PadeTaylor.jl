@@ -32,6 +32,7 @@ include("problems/trace.jl")
 
 include("jets/errors.jl")
 include("jets/units.jl")
+include("jets/push.jl")
 include("jets/jet.jl")
 include("jets/cost.jl")
 include("jets/local.jl")
@@ -66,6 +67,9 @@ module Workload
             compose(b, a)
             rescale(affine(b, R, R), R)
             sprint(show, b)
+        end
+        for f in (rational, (z, u, p) -> z^4 * u^2 - u / p, (z, u, p) -> 6u^2 + z, (z, u, p) -> sqrt(u) + z / (1 + z^2))
+            PadeTaylor.write_all_code(PadeTaylor.tape(ODE(f; order = 2)), Float64)
         end
         return
     end

@@ -161,7 +161,17 @@ const NO_BINADE = -(1 << 40)
 shift(x::Number, e::Int) = x
 @inline function shift(x::T, e::Int) where {T <: Base.IEEEFloat}
     bias = Base.exponent_bias(T)
-    -bias < e <= bias || return iszero(x) ? x : ldexp(x, e)
+    ((e + (bias - 1)) % UInt) <= UInt(2 * bias - 1) || return shift_slow(x, e)
     return x * reinterpret(T, ((e + bias) % Base.uinttype(T)) << Base.significand_bits(T))
+end
+# Not `ldexp(x, e)`, which in Julia 1.10 loses results between a half and one unit
+# of the smallest number. Here `2^q` is exact, and the last product rounds once.
+@noinline function shift_slow(x::T, e::Int) where {T <: Base.IEEEFloat}
+    (iszero(x) || !isfinite(x)) && return x
+    m, p = frexp(x)
+    q, bias = p + e, Base.exponent_bias(T)
+    q < 1 - bias - Base.significand_bits(T) && return copysign(zero(T), x)
+    q > bias && return 2m * ldexp(one(T), min(q - 1, bias + 1))
+    return m * ldexp(one(T), q)
 end
 shift(z::Complex{<:Base.IEEEFloat}, e::Int) = Complex(shift(real(z), e), shift(imag(z), e))
