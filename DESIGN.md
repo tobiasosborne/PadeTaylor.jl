@@ -183,26 +183,50 @@ chordal distance on the Riemann sphere at the problem scale `s`,
 
     e(z) ≥ |u − û| / (s √(1 + |u/s|²) √(1 + |û/s|²)).
 
-It is the absolute error relative to `s` where `|u| ≲ s`. It stays small
+Tolerances and estimates carry the unit of `u`, that is `s` times this distance, so a
+holomorphic problem is the case `s = ∞`. It is the absolute error where `|u| ≲ s`. It stays small
 through a pole, of the order of the error in the pole's position, because the
 exact solution is uniformly continuous in this metric and in no affine one.
 For a holomorphic problem the profile is the absolute error. The absolute and
 relative errors of a read and the error of a pole's position are separate
 read-outs of the same data. The absolute error is large near a pole: a
 tolerance on it holds only outside a small disc about each pole, which the
-chart can report.
+chart can report (`pole_radius`). At the rim of a read disc the absolute error is up to
+`tol · (1 + |u/s|²)`.
+
+**How the parts are estimated.** For a pair the wedge `P Q* − P* Q` is polynomial data, and all
+three parts are read from it.
+
+- *Truncation.* The jet is taken eight orders beyond `m + n`, and the omitted terms are measured from
+  those. Extrapolating the last orders of the pair understated them by up to 10.
+- *Inherited.* A germ carries a factor of a covariance, whose columns are independent errors of the
+  state. Each column is sent through the pair by a difference of jets, and the columns
+  add in the mean square. Norm bounds `‖Φ‖ δ` multiply along a lineage and grew
+  exponentially even where the solution is stable.
+- *Rounding.* Coefficients add in the mean square, with six units for the last steps of Horner's rule.
+
+A Float64 chart computes its jet and its pair in `Twofold` (32 digits), is read as that pair rounded to
+Float64, and passes on 32-digit germs. So nothing but the germ tolerance limits what a lineage
+accumulates. With Float64 germs the noise of a jet beyond the nearest pole is multiplied by
+`(r/ρ)^(m+n)`.
 
 There is **one error profile and two tolerances**. The *read* tolerance is what
 the user asked for. The *germ* tolerance is much tighter, because a germ's error
 is inherited by every descendant. A chart's read domain is the sublevel set of
 the profile at the read tolerance. It is the chart's natural disc and contains
 the poles the chart resolves; cover and ownership use it. The germination
-domain is where the *state* `(u, u′, …)` meets the germ tolerance in absolute
-terms. A germ needs a finite state, so this domain stays clear of poles, and
-growth takes its germs at regular points. Each domain is the part of its
-sublevel set that is star-shaped about the centre, so that the segment from the
-centre to any of its points stays inside it. A child's inherited error is
-`‖Φ‖ δ + e(ρ(w))`.
+domain is where the terms that the chart itself omits from the *state* `(u, u′, …)` meet the germ
+tolerance in absolute terms. The error it inherited is not counted, since a smaller step does not reduce
+it, and rounding is allowed up to a twentieth of the read tolerance. A germ needs a finite state, so this domain stays clear of poles, and
+growth takes its germs at regular points. Both are parts of a
+disc about the centre. A pole may lie on the segment from the centre to a germ, since the pair is
+regular there. A child's inherited error is
+`Φ δ + e(ρ(w))`.
+
+The germ tolerance has to allow for what follows it. Neighbours of the rational solutions of
+P III leave them like `exp(10 |Δζ|)`, so omitted terms of `1e-16` spend a read tolerance of
+`1e-13` within a few charts. `1e-23` covers the boxes with about as many charts, as the
+germ discs of a [20/20] pair shrink only by `(1e-7)^(1/41) = 0.67`.
 
 A problem may supply phase-space coordinates that are regular at a pole. For
 the Painlevé equations these are Okamoto's; `u = 1/q²` in Lean's
@@ -228,16 +252,30 @@ replaces any heuristic detection of "smooth regions".
 
 ## 4. Growth
 
-`cover!(atlas, target)` is to extend the atlas until the target (a point, a path,
-a region, a set of points) is covered. It is to keep a priority queue of proposals: a
-place, a maker, the source chart or charts, the predicted inherited error and
-the predicted gain in cover.
+`cover!(atlas, target)` extends the atlas until the target (a point, a path, a region, a set of points)
+is covered. The exact cover drives it: it names the points of the target that are still exposed on
+the circle of each disc.
+
+- **Where.** The next point lies on the chart with the least inherited error, as in Dijkstra's
+  algorithm. So a region is entered along the lineage in which neighbouring solutions diverge least, and
+  an unstable sector comes last. Breadth first, the rational solutions of P II and P III ended
+  in thousands of charts of radius 0.001.
+- **From which germ.** The nearest one that is clear of the poles, and of the zeros of what the
+  equation divides by: `u` in `u″ = u′²/u + …` is regular at its zeros, but a jet from a germ close to
+  one cancels. Clearance is measured by the largest disc nearby. Measured by the parent, a small
+  chart next to a zero admits a smaller one still closer.
+- **With which degree.** The full one, and lower ones where that does not cover the point. Next to a
+  single pole the last orders of a jet hold only rounding: 0.45 from a pole of P VI, [12/12] has
+  radius 1.3 and [20/20] has 0.38.
+- **What enters.** A chart that covers the point, or else the one that comes closest to it and extends the
+  cover. A chart whose inherited error takes a quarter of the read tolerance does not enter: there another
+  maker is needed (§3).
 
 ## 5. Architecture
 
 Layers, lowest first. All are built. `charts`, `atlas` and `growth` date from
-2026-12-31 and are the thinnest: they do not yet let a chart contain a pole
-(§3). Above the table sit `makers` (spines, the Borel plane), `surfaces`
+2026-12-31 and are the thinnest. Padé charts contain poles (§3); tau quotients still
+carry the absolute profile and stop short of them. Above the table sit `makers` (spines, the Borel plane), `surfaces`
 (lifting, monodromy), `curves` (implicit jets, Puiseux places, theta) and
 `validated` (balls, enclosures).
 

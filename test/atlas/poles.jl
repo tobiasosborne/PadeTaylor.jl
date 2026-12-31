@@ -72,3 +72,10 @@ end
     @test all(p -> p.residue ≈ -1, ps)
 end
 end
+
+@testset "Distance to a zero of what the equation divides by" begin
+    # u = z² solves u″ = u′²/(2u), which divides by u.
+    d = PadeTaylor._divisors(ODE((z, u, du) -> du^2 / (2u); order=2))
+    @test PadeTaylor._divisor_distance(d, 0.3 + 0im, [(0.09 + 0im, 0.6 + 0im)], 1e-6) ≈ 0.15 rtol = 1e-4 # |u/u′|
+    @test isnothing(PadeTaylor._divisors(ODE((z, u, du) -> 6u^2 + z; order=2)))
+end
