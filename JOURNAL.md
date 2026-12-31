@@ -408,3 +408,25 @@ cached Claude reading is 45 minutes stale; last vendor poll 02:13.
 **Measured cost.** C3 on Astra: Codex rose from 3.0 to 4.0 across its 44
 minutes, with Sol's F0 follow-up running for the last five. An Astra
 capability has now twice cost at most 1 to 2 points.
+
+## 2026-12-31 — C5 Lean calculus (Astra, implementation)
+
+The dictionary and the corrections to the gluing, comparison, sheet and
+error laws are in `docs/adr/calculus-of-charts-lean.md`. The logarithm
+example uses actual stalks. Its lifted positive circuit changes the value
+by 2πi. A three-vertex example also distinguishes isotone relaxation from
+greedy settlement when a step can reduce the inherited cost.
+
+F0 was under review on `11c0e22`, absent from `main` at `6a291d7`. In the
+scratch project with Lean 4.37.1 and Mathlib `58f6e1ab`, the command
+`scripts/cap lake build` (absolute wrapper path, `LEAN_NUM_THREADS=6`)
+completed 6,679 jobs with no warnings. In a separate scratch copy of F0,
+with the same C5 files added, `LEAN_NUM_THREADS=3 scripts/gate fast`
+passed in 36.554 s after cache setup. It completed 6,701 jobs and audited
+551 library declarations with `LEAN_METRICS 0 0`. The gate in the rebased
+worktree still needs F0. No Julia implementation or independent C5 review
+was part of this run.
+
+The shared Codex weekly reading from `scripts/quota` moved from 2.0% used,
+margin +7.8 at the start to 3.0% used, margin +7.1 at 01:31. Other tasks
+overlapped. The observed one-point change is a shared-window measurement.
