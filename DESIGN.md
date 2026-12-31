@@ -52,6 +52,25 @@ point `z`.
 **Chart.** Coordinate (the local parameter) + approximant + error profile +
 the germ it was built from + provenance (who made it, from what) + sheet.
 
+A chart is a regular object in suitable coordinates. It contains a singularity
+of the solution exactly when coordinates that are known exactly make the
+solution regular there. There are three places to put them.
+
+- *The target.* A meromorphic solution is a holomorphic map to the Riemann
+  sphere. A Padé pair is that map in homogeneous coordinates, `z ↦ [P : Q]`,
+  and a pole is the regular point `Q = 0`. A tau quotient is the same with `τ`
+  entire. The only singular points of the representation are common zeros of
+  `P` and `Q`, the spurious poles.
+- *The source.* At an algebraic branch point the coordinate is a uniformiser,
+  `z − b = tᵏ`, and the chart is centred on the branch point.
+- *An explicit factor.* At a regular singular point with known exponents the
+  chart holds the regular coefficients of `(z − b)^ρ logᵏ(z − b)`. Over the
+  base its domain is a punctured disc with sheets.
+
+An essential singularity, a natural boundary or a movable logarithmic branch
+point admits no such coordinates. It bounds a chart's domain, is recorded as a
+feature, and is approached in sectors.
+
 **Maker.** A procedure that produces a chart.
 
 - *Interpolation from data*. A finite Taylor record can determine a chart
@@ -103,6 +122,10 @@ The atlas invariant is `δ = 0`. Numerically each chart carries an error profile
 
     |sᵢ(z) − sⱼ(z)| ≤ eᵢ(z) + eⱼ(z)      on every overlap.
 
+The distance is that of the value space (§3): absolute for a holomorphic
+problem, chordal for a meromorphic one, so the inequality is a test through
+poles too.
+
 A violation means one of two things: an error estimate is dishonest, or the two
 charts are on different sheets.
 
@@ -152,13 +175,39 @@ A chart made by continuation is wrong at a read point `z` for three reasons.
    by a profile `e(ρ)` that grows with depth `ρ`.
 3. **Rounding.** Conditioning of the kernel and of the evaluation.
 
+**What the profile measures.** Errors are bounded on the regular data of a
+chart: the coefficients of a polynomial, the cross-multiplied residual
+`Q u − P` of a Padé pair, `τ` itself for a tau quotient. Every read is derived
+from that bound, point by point. For a meromorphic problem the profile is the
+chordal distance on the Riemann sphere at the problem scale `s`,
+
+    e(z) ≥ |u − û| / (s √(1 + |u/s|²) √(1 + |û/s|²)).
+
+It is the absolute error relative to `s` where `|u| ≲ s`. It stays small
+through a pole, of the order of the error in the pole's position, because the
+exact solution is uniformly continuous in this metric and in no affine one.
+For a holomorphic problem the profile is the absolute error. The absolute and
+relative errors of a read and the error of a pole's position are separate
+read-outs of the same data. The absolute error is large near a pole: a
+tolerance on it holds only outside a small disc about each pole, which the
+chart can report.
+
 There is **one error profile and two tolerances**. The *read* tolerance is what
 the user asked for. The *germ* tolerance is much tighter, because a germ's error
-is inherited by every descendant. A chart's read domain and its germination
-domain come from the sublevel sets of the same profile at the two tolerances:
-each is the part of the sublevel set that is star-shaped about the centre, so
-that the segment from the centre to any of its points stays inside it. A child's
-inherited error is `‖Φ‖ δ + e(ρ(w))`.
+is inherited by every descendant. A chart's read domain is the sublevel set of
+the profile at the read tolerance. It is the chart's natural disc and contains
+the poles the chart resolves; cover and ownership use it. The germination
+domain is where the *state* `(u, u′, …)` meets the germ tolerance in absolute
+terms. A germ needs a finite state, so this domain stays clear of poles, and
+growth takes its germs at regular points. Each domain is the part of its
+sublevel set that is star-shaped about the centre, so that the segment from the
+centre to any of its points stays inside it. A child's inherited error is
+`‖Φ‖ δ + e(ρ(w))`.
+
+A problem may supply phase-space coordinates that are regular at a pole. For
+the Painlevé equations these are Okamoto's; `u = 1/q²` in Lean's
+`Validated/PoleCoord` is the case of a double pole. A germ may then be taken at
+the pole itself.
 
 Tolerances are relative to a problem scale for `u`, taken from the seed chart
 unless given.
