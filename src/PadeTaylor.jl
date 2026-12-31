@@ -21,6 +21,7 @@ export LocalJet, TaylorKernel, PadeKernel, TauKernel, KernelTolerance, KernelWor
 export SimplePole, DoublePole, LogDensity, Approximant, ClosedForm, DensityMismatch, densitycheck
 export build, build!, derivatives, evaluation_error, radius, singularities, functionzeros
 export errorprofile, radius_at, read_domain, radial_error, CutFeature, UnboundedTail
+export SphereProfile, chordal, absolute_error, homogeneous
 
 # `scripts/cap` sets PADETAYLOR_WORKLOAD=0: in development the source changes more often than it is loaded,
 # and precompiling everything at every change takes a minute.
@@ -57,6 +58,7 @@ include("approximants/profile.jl")
 include("approximants/domains.jl")
 include("approximants/radius.jl")
 include("approximants/roots.jl")
+include("approximants/sphere.jl")
 include("approximants/precompile.jl")
 
 include("validated/validated.jl")

@@ -1,7 +1,7 @@
-export Atlas, glue!, restrict, pullback, compare, nerve, poles, defects, GlueMismatch
+export Atlas, glue!, restrict, pullback, compare, nerve, poles, defects, GlueMismatch, pole_radius
 
 """
-    Atlas(problem, seed::Germ; tol=1e-10, germ_tol=tol/100, kernel, order, maker)
+    Atlas(problem, seed::Germ; tol=1e-10, germ_tol, kernel, order, maker)
     Atlas(problem, first::Chart; tol, germ_tol, maker=nothing)
     Atlas(problem=nothing; tol, germ_tol, maker=nothing, T=Float64)
 
@@ -17,8 +17,11 @@ charts to that of the seed for type-stable scalar reads. Leave it false
 to allow mixing approximants, coordinates and state types.
 
 `tol` and `germ_tol` are relative to `scale`, the value scale of the problem.
+The default `germ_tol` for a seeded atlas is `tol/10^4`, but not below 128 units of rounding.
 The default scale for continuation is the larger of one and the initial
-value's magnitude. The two budgets passed to makers are absolute.
+value's magnitude. The two budgets passed to makers are absolute. Padé charts are
+read on the Riemann sphere at this scale, so an atlas covers and owns poles:
+see [`poles`](@ref), [`chordal_error_at`](@ref) and [`homogeneous`](@ref).
 """
 mutable struct Atlas{P,M,C,T,D<:Disc,V}
     const problem::P
@@ -52,12 +55,17 @@ Atlas(c::Chart; kwargs...) = Atlas(nothing, c; kwargs...)
 _seedscale(eq, g) = 1
 _seedscale(::ODE, g) = max(1, abs(first(entries(g.state))))
 _seedscale(::System, g) = max(1, _absmax(g.state))
-function Atlas(eq, g::Germ; tol=1e-10, germ_tol=tol/100, scale=_seedscale(eq, g),
+# A lineage adds up the errors of its germs, and a germ a hundred times better costs a seventh
+# of the reach at order 30. So aim well below the read tolerance, down to rounding.
+_germ_tol(tol) = min(tol / 100, max(tol / 10^4, 128 * oftype(float(tol), eps(typeof(float(tol))))))
+function Atlas(eq, g::Germ; tol=1e-10, germ_tol=_germ_tol(tol), scale=_seedscale(eq, g),
                kernel=PadeKernel(15,15), order=_defaultorder(kernel),
                maker=Continuation(kernel; order), homogeneous=false, kwargs...)
-    c = makechart(maker, eq, g; tol=scale*tol, germ_tol=scale*germ_tol, kwargs...)
+    c = makechart(maker, eq, g; tol=scale*tol, germ_tol=scale*germ_tol, _scale_option(maker, scale)..., kwargs...)
     return Atlas(eq, c; maker, tol, germ_tol, scale, homogeneous)
 end
+_scale_option(m, s) = (;)
+_scale_option(m::Continuation, s) = (; value_scale=s)
 Base.length(A::Atlas) = length(A.charts)
 Base.getindex(A::Atlas, i::Integer) = A.charts[i]
 Base.firstindex(A::Atlas) = 1
@@ -122,6 +130,8 @@ Base.in(z::Number, A::Atlas) = !isnothing(tryowner(A, z))
 (A::Atlas)(z::Number; sheet=nothing) = A[owner(A, z; sheet)](z)
 derivatives(A::Atlas, z, d::Val; sheet=nothing) = derivatives(A[owner(A, z; sheet)], z, d)
 error_at(A::Atlas, z; sheet=nothing) = error_at(A[owner(A, z; sheet)], z)
+chordal_error_at(A::Atlas, z, s=A.scale; sheet=nothing) = chordal_error_at(A[owner(A, z; sheet)], z, s)
+homogeneous(A::Atlas, z; sheet=nothing) = homogeneous(A[owner(A, z; sheet)], z)
 germ_at(A::Atlas, z; sheet=nothing) = germ_at(A.problem, A[owner(A, z; sheet)], z)
 
 include("agreement.jl")

@@ -12,13 +12,61 @@ using Test
     @test length(seen) == 1
     @test abs(only(seen).location - 1) < 1e-12
     @test only(seen).multiplicity == 2
-    # Its read disc stops short of the pole, as does every later one: a disc on
-    # which the absolute error meets the tolerance cannot contain an infinite
-    # value. So no chart owns the pole, `poles` reports only owned poles, and
-    # the box is never covered.
+    # Its read disc is measured on the sphere and contains the pole.
+    @test 1.0 + 0im in A[1]
+    @test error_at(A[1], only(seen).location) > 1e10
+    @test chordal_error_at(A[1], 1.0) < 1e-10
+    @test chordal(homogeneous(A[1], 1.0), (1, 0)) < 1e-10
     report = cover!(A, Box(-0.5, 1.5, -0.5, 0.5); maxcharts=600)
-    @test_broken iscovered(report)
-    @test_broken tryowner(A, 1.0 + 0im) !== nothing
-    @test_broken length(poles(A)) == 1
+    @test iscovered(report)
+    @test length(A) < 20
+    @test tryowner(A, 1.0 + 0im) !== nothing
+    p = only(poles(A))
+    @test abs(p.location - 1) <= p.error < 1e-9
+    @test p.multiplicity == 2
+    # Germs are taken at regular points, and the state meets the germ tolerance there.
+    @test all(c -> abs(c.germ.z - 1) > 0.1, A)
+    @test !(1.0 + 0im in germ_domain(A[1]))
+    # Outside the reported disc the absolute error meets an absolute tolerance. A read at the rim of
+    # a chart may be off by tol (1 + |u|²).
+    r = pole_radius(A, p; tol=1e-8)
+    @test 0 < r < 0.5
+    for k in 0:11
+        z = p.location + 1.05r * cispi(k / 6)
+        z in A && @test abs(A(z) - 1 / (z - 1)^2) <= 1e-8
+    end
+    for x in -0.5:0.05:1.5, y in -0.5:0.05:0.5
+        z = complex(x, y)
+        @test chordal(homogeneous(A, z), (1, (z - 1)^2)) <= chordal_error_at(A, z)
+    end
+    @test all(d -> d.matches, defects(A))
+end
+
+# `lean/PadeTaylor/Atlas/PoleExamples.lean`: 1/(1 - z), a solution of u′ = u², read from two
+# discs, one of which contains the pole. They match on the overlap and through the pole.
+@testset "A simple pole read from two charts" begin
+    eq = ODE((z, u) -> u^2; order=1)
+    A = Atlas(eq, Germ(0.0im, (1.0 + 0im,)))
+    @test 1 in A[1]
+    g = germ_at(A, 0.8im)
+    glue!(A, makechart(Continuation(), eq, g; tol=A.tol, germ_tol=A.germ_tol, value_scale=A.scale))
+    @test all(d -> d.matches, defects(A))
+    p = only(poles(A))
+    @test abs(p.location - 1) <= p.error < 1e-10
+    @test p.multiplicity == 1
+    @test p.residue ≈ -1
+    for z in (0.3, 0.999, 1 + 1e-9, 1.1 + 0.2im), c in A
+        z in c && @test chordal(homogeneous(c, z), (1, 1 - z)) <= chordal_error_at(c, z)
+    end
+end
+
+@testset "Two poles in the disc of one chart" begin
+    # u = tan z has poles at ±π/2.
+    A = Atlas(ODE((z, u) -> 1 + u^2; order=1), Germ(0.0im, (0.0im,)))
+    @test abs(A[1].coordinate.scale) > π / 2
+    ps = sort(poles(A); by=p -> real(p.location))
+    @test length(ps) == 2
+    @test all(abs.(getfield.(ps, :location) .- [-π / 2, π / 2]) .<= getfield.(ps, :error) .< 1e-9)
+    @test all(p -> p.residue ≈ -1, ps)
 end
 end

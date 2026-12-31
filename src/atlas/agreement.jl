@@ -31,9 +31,14 @@ function _witness(a, b)
     end
     return nothing
 end
+# The metric is chordal as soon as one of the charts is a map to the sphere.
+_common_scale(a, b) = min(value_scale(a), value_scale(b))
+_distance(a, b, z, s) = isinf(s) ? _absmax(a(z) - b(z)) :
+    maximum(map((u, v) -> chordal(u, v, s), _components(homogeneous(a, z)), _components(homogeneous(b, z))))
 function _defect(a, b, i, j, z)
-    d = _absmax(a(z) - b(z))
-    e = error_at(a, z) + error_at(b, z)
+    s = _common_scale(a, b)
+    d = _distance(a, b, z, s)
+    e = isinf(s) ? error_at(a, z) + error_at(b, z) : chordal_error_at(a, z, s) + chordal_error_at(b, z, s)
     return (; i, j, z, defect=d, error=e, matches=d <= e)
 end
 _same_sheet(a, b, z) = a.sheet == b.sheet
@@ -52,7 +57,8 @@ end
     defects(A)
 
 Sample overlapping charts. Each entry gives chart numbers `i,j`, a witness
-`z`, the absolute `defect`, the summed `error` and `matches`. Sampling is a
+`z`, the `defect`, the summed `error` and `matches`. The defect is absolute between
+holomorphic charts and [`chordal`](@ref) at the value scale otherwise. Sampling is a
 diagnostic, not a proof of equality throughout a component.
 """
 function defects(A::Atlas)
@@ -73,10 +79,14 @@ nerve(A::Atlas) = [(d.i, d.j) for d in defects(A) if d.matches]
     compare(A, B, z; sheet=nothing)
     compare(A, B)
 
-Absolute defect of the two owned reads at z, or a vector of comparisons
-at chart-overlap witnesses on their common support.
+Defect of the two owned reads at z, or a vector of comparisons
+at chart-overlap witnesses on their common support. The metric is that of
+[`defects`](@ref).
 """
-compare(A::Atlas, B::Atlas, z::Number; sheet=nothing) = _absmax(A(z; sheet) - B(z; sheet))
+function compare(A::Atlas, B::Atlas, z::Number; sheet=nothing)
+    a, b = A[owner(A, z; sheet)], B[owner(B, z; sheet)]
+    return _distance(a, b, z, _common_scale(a, b))
+end
 function compare(A::Atlas, B::Atlas)
     out = NamedTuple[]
     for b in B, k in _neighbours(A, b)
@@ -93,17 +103,75 @@ end
 """
     poles(A; sheet=nothing)
 
-Trusted singularities at which the reporting chart owns the point.
-Returns features with physical locations and multiplicities.
+The poles that the charts of the atlas contain and trust, each reported once, by the chart
+in which it lies least deep. Returns features with physical locations and
+multiplicities. The `error` of a location includes the error the chart inherited.
+See [`pole_radius`](@ref) for the disc in which absolute reads fail.
 """
 function poles(A::Atlas; sheet=nothing)
+    seen = [isnothing(sheet) || c.sheet == sheet ? _contained_poles(c) : Feature[] for c in A]
     out = Feature[]
-    for (i, c) in enumerate(A)
-        isnothing(sheet) || c.sheet == sheet || continue
-        for p in singularities(c)
-            p isa Feature && _trusted(p) || continue
-            tryowner(A, p.location; sheet) == i && push!(out, p)
-        end
+    for (i, c) in enumerate(A), p in seen[i]
+        rank = (depth(c, p.location), i)
+        _reported_elsewhere(A, seen, p, c, rank) || push!(out, p)
     end
     return out
+end
+function _contained_poles(c)
+    out = Feature[]
+    for p in singularities(c)
+        p isa Feature && _trusted(p) && p.location in c || continue
+        push!(out, _with_inherited(p, c))
+    end
+    return out
+end
+# Two charts place a pole at slightly different points, so compare the depths at which
+# each of them sees it.
+function _reported_elsewhere(A, seen, p, c, rank)
+    for j in containing(A, p.location)
+        j == rank[2] && continue
+        b = A[j]
+        b.sheet == c.sheet || continue
+        for q in seen[j]
+            abs(p.location - q.location) <= 10 * (p.error + q.error) + 1e-6 * abs(b.coordinate.scale) || continue
+            (depth(b, q.location), j) < rank && return true
+        end
+    end
+    return false
+end
+_with_inherited(p, c) = _inherit(p, c, _unscaled(c.profile))
+_inherit(p, c, _) = p
+# An error w of the wedge moves an l-fold pole by |D^(l-1) w / (l P D^l Q)|, with
+# divided derivatives.
+function _inherit(p::Feature{S}, c, e::SphereProfile{<:Model{<:PadeKernel}}) where {S}
+    isempty(e.response) && return p
+    a, l = e.model, p.multiplicity
+    t = _localparameter(e, p.location)
+    P = first(_horner(a.p, a.m, t, Val(1)))
+    Q = _horner(a.q, a.n, t, Val(l + 1))
+    x = zero(S)
+    for j in axes(e.response, 2)
+        w = _horner(view(e.response, :, j), a.order, t, Val(l))
+        x += abs2(w[l] / (l * P * Q[l + 1]))
+    end
+    return Feature{S}(p.location, l, p.leading, p.residue, p.error + a.scale * sqrt(x), p.small_residue,
+                      p.near_zero, p.extrapolated, p.uncertain, p.supported)
+end
+
+"""
+    pole_radius(A, p; tol=A.tol * A.scale)
+
+Radius of the disc about a pole `p` of [`poles`](@ref) outside which the absolute error of the
+reads of A meets `tol`, sampled in twelve directions. Inside, read the atlas on the sphere, with
+[`homogeneous`](@ref). An error `δ` in the position of an `l`-fold pole makes the absolute error
+`l δ/r^(l+1)` at distance `r`, so the radius falls slowly with the error.
+"""
+function pole_radius(A::Atlas, p; tol=A.tol * A.scale, sheet=nothing)
+    z, R = p.location, abs(A[owner(A, p.location; sheet)].coordinate.scale)
+    r = max(p.error, eps(R))
+    fails(w) = (i = tryowner(A, w; sheet); !isnothing(i) && !(error_at(A[i], w) <= tol))
+    while r < R && any(k -> fails(z + r * _unitroot(typeof(r), 2k)), 0:(RIM ÷ 2 - 1))
+        r *= oftype(r, 1.05)
+    end
+    return r
 end

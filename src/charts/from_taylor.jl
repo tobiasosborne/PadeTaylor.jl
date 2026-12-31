@@ -17,9 +17,10 @@ struct FromTaylor{K} <: Maker
     kernel::K
 end
 function makechart(m::FromTaylor, p::TaylorData, ::Nothing=nothing;
-                   tol=1e-10, germ_tol=0, sheet=1)
+                   tol=1e-10, germ_tol=0, value_scale=max(1, abs(first(p.coefficients))), sheet=1)
     a = build(m.kernel, p)
-    profile = ErrorProfile(errorprofile(a); tol, germ_tol)
+    estimate = m.kernel isa PadeKernel ? SphereProfile(a, value_scale) : errorprofile(a)
+    profile = ErrorProfile(estimate; tol, germ_tol)
     r = _working_radius(profile, tol, p.scale)
     r > 0 || throw(KernelFailure("The Taylor data exhaust the read budget."))
     φ = Affine(p.centre, r)

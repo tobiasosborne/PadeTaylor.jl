@@ -1,5 +1,6 @@
 export Germ, Chart, ErrorProfile, Maker, Continuation, makechart
 export error_at, germ_domain, germ_at, sheet, state
+export chordal_error_at, value_scale
 
 """
     Germ(z, state; error=0, sheet=1)
@@ -57,6 +58,14 @@ function read_domain(p::ErrorProfile, tol=p.tol)
     return read_domain(p.estimate, tol - p.inherited)
 end
 germ_domain(p::ErrorProfile) = read_domain(p, p.germ_tol)
+absolute_error(p::ErrorProfile, t) = _absolute(p.estimate, t) + _estimate(p.flow, t) * p.inherited
+_absolute(p, t) = absolute_error(p, t)
+_absolute(p::Number, t) = p
+# The scale of the values at which a profile measures distances, Inf for the
+# absolute metric, and the profile in the metric of another scale.
+value_scale(p) = Inf
+value_scale(p::SphereProfile) = p.scale
+value_scale(p::ErrorProfile) = value_scale(p.estimate)
 
 """
     Chart(coordinate, approximant; domain=natural_domain(coordinate),
@@ -104,8 +113,49 @@ read_domain(c::Chart) = c.domain
 """The physical region of a chart trusted for seeding children."""
 germ_domain(c::Chart) = c.germ_domain
 errorprofile(c::Chart) = c.profile
-"""Estimated absolute error at a physical point, including inherited error."""
-error_at(c::Chart, z) = _estimate(c.profile, to_local(c.coordinate, z))
+"""
+    error_at(c, z)
+
+Estimated absolute error at a physical point, including inherited error. It is
+infinite at a pole, see [`chordal_error_at`](@ref).
+"""
+error_at(c::Chart, z) = _absolute(c.profile, to_local(c.coordinate, z))
+"""
+    value_scale(c)
+
+The value scale `s` of a chart that measures errors on the Riemann sphere, and
+`Inf` for a chart that measures them absolutely.
+"""
+value_scale(c::Chart) = value_scale(c.profile)
+"""
+    chordal_error_at(c, z, s=value_scale(c))
+
+Estimated error of a read as a [`chordal`](@ref) distance at the value scale `s`.
+Finite at a pole.
+"""
+function chordal_error_at(c::Chart, z, s=value_scale(c))
+    t = to_local(c.coordinate, z)
+    s == value_scale(c) && return _estimate(c.profile, t)
+    return _chordal_error(c.profile, t, s, homogeneous(c, z))
+end
+_chordal_error(p, t, s, u) = _absolute(p, t) / maximum(_flatness(s), _components(u))
+_chordal_error(p::ErrorProfile, t, s, u) =
+    iszero(p.inherited) ? _chordal_error(p.estimate, t, s, u) : _absolute(p, t) / maximum(_flatness(s), _components(u))
+_chordal_error(p::SphereProfile, t, s, u) = rescaled(p, s)(t)
+_flatness(s) = ((p, q),) -> _norm2(p, q, s) / abs2(q)
+_components(u::Tuple{Number,Number}) = (u,)
+_components(u) = u
+"""
+    homogeneous(c, z)
+
+The value at `z` as a pair `(P, Q)` standing for `P/Q`, finite and nonzero also at a
+pole, or a tuple of such pairs for a system.
+"""
+homogeneous(c::Chart, z) = homogeneous(c.approximant, z)
+homogeneous(a, z) = _pairs(a(z))
+_pairs(u::Number) = (u, one(u))
+_pairs(u) = map(_pairs, Tuple(u))
+homogeneous(a::Model{<:PadeKernel}, z) = _pair(a, _parameter(a, z))
 derivatives(c::Chart, z, d::Val) = derivatives(c.approximant, z, d)
 singularities(c::Chart) = singularities(c.approximant)
 functionzeros(c::Chart) = functionzeros(c.approximant)
@@ -117,8 +167,9 @@ Recover a germ, with physical derivatives, for continuation at z. By default
 transport the chart label to z, accounting for any crossed cuts.
 """
 function germ_at(eq, c::Chart, z; sheet=_sheet_at(c, z))
-    return Germ(z, state(eq, c, z); error=error_at(c, z), sheet)
+    return Germ(z, state(eq, c, z); error=germ_error(eq, c, z), sheet)
 end
+germ_error(eq, c::Chart, z) = error_at(c, z)
 state(::ODE{D}, c::Chart, z) where {D} = derivatives(c, z, Val(D))
 state(::System, c::Chart, z) = Tuple(c(z))
 
