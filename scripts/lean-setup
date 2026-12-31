@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # The lock protects publication of a single dependency tree for the pinned graph.
+# It belongs to this script alone: the commands below run with the lock closed
+# (`9>&-`), so that a download left behind by a killed setup cannot hold it.
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root/lean"
@@ -28,11 +30,11 @@ mkdir -p "$packages"
 # Materialize the committed graph, without running update hooks or building Mathlib.
 # The revisions are checked on every call: `lake update` in any one worktree moves
 # the shared checkouts for all of them.
-"$root/scripts/cap" python3 "$root/scripts/lean_packages.py" "$packages"
+"$root/scripts/cap" python3 "$root/scripts/lean_packages.py" "$packages" 9>&-
 if [[ ! -f $cache/ready ]]; then
     # Keep leantar's decompression thread pool small on large hosts.
-    PT_CAP_CORES=4 "$root/scripts/cap" lake exe cache get
-    "$root/scripts/cap" lake --no-build build +Mathlib
+    PT_CAP_CORES=4 "$root/scripts/cap" lake exe cache get 9>&-
+    "$root/scripts/cap" lake --no-build build +Mathlib 9>&-
     touch "$cache/ready"
 fi
 printf 'Shared Lean packages %s\n' "$packages"
