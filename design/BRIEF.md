@@ -1,0 +1,51 @@
+# Brief: the launch design package of PadeTaylor.jl
+
+## The owner's words, verbatim
+
+> ok we gotta launch this baby in style. What we already have is so much better than anything else. I want to create a complete "launch" design package. I just created a design-package skill. Please launch an opus 5.6 subagent to orchestrate the creation of the design package. It needs some initial influences. I would say research the era of painleve, geography, artistic movements, also explore the design direction of clean, beautiful minimal cartography, not black and white, add a third accent colour with stylus thin ink (red?)
+
+> (i mean he came forom a line of lithographic draughtsmen! that is too good!)
+
+## Subject
+
+PadeTaylor.jl computes the Painlevé transcendents in the complex plane. A solution is an **atlas of charts**: overlapping
+discs, each with its own local formula and its own stated error. What is launched is the goal in `PRD.md`: these functions
+as available as Bessel functions.
+
+What the design must be able to draw, whatever its lead: a complex function. Its modulus runs from a zero to a pole. Its
+phase is cyclic. A pole is a point with a residue. Charts are overlapping discs, and each has an error.
+
+Audience (from the project; not confirmed by the owner): people who use special functions, integrable systems and random
+matrices; numerical analysts; Julia users.
+
+Media: landing page and WebGL viewer, README and documentation, announcement as a PDF, figures of pole fields, a short film,
+cards for social media and slides.
+
+## Mockup brief, the same for every candidate
+
+The tritronquée solution of Painlevé I. Data: `web/data/tritronquee.json` and `tritronquee.atlas.bin` of the main checkout
+(read only), read with `web/atlas.js`. Every figure is computed from them.
+
+Two runs are quoted. Do not mix their numbers.
+
+- **The sheet** (the data file): the box [−21, 9] × [−15, 15]. 2234 charts, 10 of them from the series; 124 of 124 poles;
+  160,000 reads within 2.73e-14 of an independent reference; 37,822 overlaps, none above its stated error; tolerance 1e-13.
+- **The large run** (quote only, no data file): 600 × 600, 95,627 poles in 90 s.
+
+Text to use, cut but not invented upon:
+
+> **PadeTaylor.jl.** The tritronquée solution of Painlevé I, from the equation and one condition.
+> u″ = 6u² − z, u ~ −√(z/6)
+>
+> A solution is an atlas of charts. A chart is one local approximant that owns its centre, its scale and its error, and can be
+> evaluated at any point. Solving is growing an atlas until it covers what was asked. Evaluating is reading the chart a
+> point sits deepest inside. Trust comes from charts agreeing where they overlap.
+>
+> In the sector |arg z| < 4π/5 the solution has no poles far out, and one chart holds it out to infinity. The other sector is
+> filled with poles. The first is at z = −2.38416876956882. Each is a double pole.
+
+- **Print**: one page of an announcement, with the field of 124 poles as its figure, the text and the numbers of the sheet.
+- **Screen**: the opening of the landing page, 390 to 1440 px, with one working interaction on the real atlas.
+- **Film**: one frame of the surface, or of the atlas growing, at 1920 × 1080.
+
+The owner's vetoes are in `TASTE.md` of the design library.
