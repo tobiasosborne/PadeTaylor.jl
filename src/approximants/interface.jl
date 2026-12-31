@@ -172,6 +172,7 @@ struct KernelWorkspace{T}
     p::Vector{T}
     q::Vector{T}
     data::Vector{T}
+    projection::Vector{T}
     w::Vector{T}
     columns::Matrix{T}
     witness::Matrix{T}

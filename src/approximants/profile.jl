@@ -2,6 +2,8 @@
 # coefficient is stored at a power-of-two depth h to preserve covariance.
 struct KernelProfile{T, S}
     data::Vector{T}
+    projection::Vector{T}
+    projected::Bool
     p::Vector{T}
     q::Vector{T}
     order::Int
@@ -35,7 +37,7 @@ end
 # Estimate the support lattice before computing a ratio. Relative roundoff
 # at a symmetry zero is set by neighbouring occupied terms. The two end
 # bands refine a secant that may start or end on a roundoff-sized sample.
-function _support!(v, N, b, tol)
+function _support!(v, projection, N, b, tol)
     S = _measuretype(eltype(v))
     exact = _isexact(eltype(v))
     # Two resolved consecutive coefficients disprove a proper sublattice.
@@ -45,7 +47,7 @@ function _support!(v, N, b, tol)
         for k in 0:min(4, N)
             peak = max(peak, _amp(v, k, b))
         end
-        if min(_amp(v, 0, b), _amp(v, 1, b)) > tol.rank * peak
+        if min(_amp(v, 0, b), _amp(v, 1, b)) > sqrt(tol.rank) * peak
             return 1, 0
         end
     end
@@ -73,7 +75,7 @@ function _support!(v, N, b, tol)
             for l in max(0, k - 3):min(N, k + 3)
                 localmax = max(localmax, _amp(v, l, b))
             end
-            level <= tol.rank * localmax && continue
+            level <= sqrt(tol.rank) * localmax && continue
         end
         if start < 0
             start = k
@@ -82,23 +84,41 @@ function _support!(v, N, b, tol)
             g == 1 && return 1, start
         end
     end
+    # A ratio of two uncertain entries loses precision at both ends.
+    # Require half the working digits for lattice detection, then charge
+    # every projected coefficient to the profile at its full magnitude.
     if g > 1 && !exact
         for k in 0:N
-            (k < start || (k - start) % g != 0) && (v[k + 1] = zero(eltype(v)))
+            missed = k < start || (k - start) % g != 0
+            projection[k + 1] = missed ? v[k + 1] : zero(eltype(v))
+            missed && (v[k + 1] = zero(eltype(v)))
         end
     end
     return max(1, g), max(0, start)
+end
+
+# A lacunary jet need not lie on a single proper sublattice. Inspect
+# a whole suffix for a resolved term before estimating a slope.
+function _occupied(v, k, b, tol)
+    i = _previous(v, k)
+    while i > 0
+        level = _amp(v, i, b)
+        peak = maximum(j -> _amp(v, j, b), max(0, i - 3):i)
+        level > sqrt(tol.rank) * peak && break
+        i = _previous(v, i - 1)
+    end
+    return i
 end
 
 # Estimate a log slope over two successive gaps, with the most recent
 # slope as a safeguard against a disappearing penultimate coefficient.
 function _next(v, k, b, step, tol)
     S = _measuretype(eltype(v))
-    i = _previous(v, k)
+    i = _occupied(v, k, b, tol)
     i < step && return zero(S), k + 1
-    j = _previous(v, i - step)
+    j = _occupied(v, i - step, b, tol)
     j < 0 && return zero(S), k + 1
-    l = _previous(v, j - step)
+    l = _occupied(v, j - step, b, tol)
     gap = i - j
     a, c = _amp(v, i, b), _amp(v, j, b)
     next = i + gap
@@ -150,6 +170,18 @@ function _spread_noise(ws, n, N, b, e)
         v += abs(s * ws.data[N + 2 - k])
     end
     return ldexp(e * v, b * (N + 1))
+end
+
+# Two comparable modes can cancel in the last coefficient. Extrapolate
+# the order-two recurrence as an independent alternative to a ratio.
+function _two_mode(v, n, b, step, tol)
+    S = _measuretype(eltype(v))
+    n < 3step && return zero(S)
+    x, y, z, w = ntuple(i -> float(v[n + 1 - (4 - i) * step]), 4)
+    Δ = x * z - y * y
+    abs(Δ) > sqrt(tol.rank) * (abs(x * z) + abs2(y)) || return zero(S)
+    next = ((w * x - y * z) * w + (z * z - y * w) * z) / Δ
+    return ldexp(abs(next), b * (n + step))
 end
 
 function _profile(ws::KernelWorkspace{T}, k, N, m, n, d, spread, b, R, stride, offset, tol, suspect, limit) where {T}
@@ -231,9 +263,12 @@ function _profile(ws::KernelWorkspace{T}, k, N, m, n, d, spread, b, R, stride, o
         end
     else
         a, power = _next(u, N, b, stride, tol)
+        if power == N + stride
+            a = hypot(a, _two_mode(u, N, b, stride, tol))
+        end
     end
     h > 0 && all(isfinite, (h, base, a)) || throw(KernelFailure("Error estimate overflow. Rescale or increase precision."))
-    return KernelProfile(u, ws.p, ws.q, N, m, n, h, base, e, a, power, denom, cut, suspect ? limit : S(Inf))
+    return KernelProfile(u, ws.projection, stride > 1 && !_isexact(T), ws.p, ws.q, N, m, n, h, base, e, a, power, denom, cut, suspect ? limit : S(Inf))
 end
 
 @inline function _normpoly(v, n, r)
@@ -250,6 +285,7 @@ end
     tail = iszero(p.tail) ? zero(p.tail) : p.tail * (r / p.h)^p.power
     e = p.roundoff
     a = p.base
+    p.projected && (a += _normpoly(p.projection, p.order, r))
     if !iszero(e)
         x = zero(a)
         @inbounds for i in (p.order + 1):-1:1

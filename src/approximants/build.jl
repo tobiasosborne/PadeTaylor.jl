@@ -1,7 +1,7 @@
 function KernelWorkspace(::Type{T}, N::Integer) where {T}
     N >= 0 || throw(ArgumentError("Supply a nonnegative order."))
     return KernelWorkspace(
-        zeros(T, N + 3), zeros(T, N + 3), zeros(T, N + 1), zeros(T, N + 2),
+        zeros(T, N + 3), zeros(T, N + 3), zeros(T, N + 1), zeros(T, N + 1), zeros(T, N + 2),
         zeros(T, N + 4, N + 1), zeros(T, N + 1, N + 1), zeros(Int, N + 1)
     )
 end
@@ -58,7 +58,7 @@ function build!(ws::KernelWorkspace{T}, k, j::LocalJet) where {T}
     end
     tol = _settings(k, T)
     b = _balance(ws.data, N)
-    stride, offset = _support!(ws.data, N, b, tol)
+    stride, offset = _support!(ws.data, ws.projection, N, b, tol)
     stride > 1 && (b = _balance(ws.data, N))
     m, n, d, cond, spread = _construct!(ws, k, N, j.scale, tol, b, stride)
     for (v, l) in ((ws.p, m), (ws.q, n)), i in 1:(l + 1)
