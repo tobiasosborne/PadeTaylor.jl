@@ -942,3 +942,38 @@ fixable, `0c06472` stays the merge candidate.
 
 **Measured cost.** The Neon task: Gemini Weekly 15.2 at dispatch to the
 reading above. Neon is not used again tonight.
+
+## 2026-12-31 07:54 — load-proof gate written; the one Codex review spent on it (Claude Fable 5.2, orchestrator)
+
+**Gate fix** (Opus, the F0 reviewer as author, 75 minutes): `cap/f0-gate-3` at
+`49a3954`, on top of the reviewed C1+C2 (`0c06472`) merged with `main`.
+Time is now CPU seconds divided by a calibration job timed beside each test
+file ("reference seconds"); the worker measured a spread across 0, 8, 16 and
+32 burners of 1.11 for the suite against 2.29 for wall time and 1.20 for raw
+CPU time. PLAN's 90 s and 120 s stay, applied to Graham's bound `Σc/8 + ⅞·max
+c` for an idle 8-core machine (ADR 0008). Each test file is its own process,
+eight at a time, with its own limit at 1.4× its largest reading; Julia
+precompiles before the timer. Worker's numbers: unchanged tree under 32
+burners passed 20 of 20; a file made 2× slower failed at every load; selftest
+48/48 in 673 s.
+
+**Orchestrator's run** of `scripts/gate full` on `49a3954` at 07:53, load 9 to
+18: exit 0; 678 assertions; 1,236 Lean declarations, 0 `sorry`;
+`gate_fast_seconds` 37.4 reference seconds (max 90); suite 31.6 (max 120);
+`painleve1_jet30` 8.37×.
+
+**Decision.** Codex is at +5.9: one Sol task. It goes to this branch, not to
+C4 as planned at 06:31, because the branch blocks every merge and carries two
+owed cross-family reviews at once: the gate change (no review yet) and C1+C2
+(Opus reviewed Opus). Sol started at 07:54 on `review/gate3-c1c2`, asked above
+all whether the change of unit loosened PLAN's floors (a test that sleeps, or
+hides its work in child processes, reads low on CPU time). When C4 reports,
+its reviewer will be a fresh Opus with "cross-family review owed", unless
+Codex has recovered to 5 (about 11:30).
+
+**Quota at 07:52** (`scripts/quota`, read 21 minutes earlier): Claude Weekly
+17.0 %, margin +6.1; Fable 12.0 %, +11.1; Codex Weekly 8.0 %, +5.9.
+
+**Measured cost.** Gate fix (Opus, 75 min) with three other Opus tasks
+running: Claude Weekly 16.0 at 06:29, 17.0 at 07:32. Four Opus tasks together
+are costing about 1 point an hour at present, less than earlier in the night.
