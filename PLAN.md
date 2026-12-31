@@ -99,7 +99,15 @@ None has been checked on `main` by running it.
   clamp returns 1.0 instead of 2.0 at exponent 2^41.
 - Jets: a right-hand side with a `Float64` specialisation gives a wrong
   coefficient, and a reused workspace gave a wrong jet.
-- Kernels: the Taylor and tau error profiles gave false reads on nearly
-  symmetric jets. A fix is merged, reported to leave none.
+- ~~Kernels: the Taylor and tau error profiles gave false reads on nearly
+  symmetric jets. A fix is merged, reported to leave none.~~ (stride ≤ 5 cases
+  such as Painlevé I `u(0)=ε`, half-period `℘`, and `tan` verified fixed on `main`)
+- Kernels: Taylor `errorprofile` understates by ~3.6e9 on nearly symmetric jets
+  with stride > `GAP = 5` (e.g. `(1 + 1e-5 z)/(1 - z^6)` at order 35) and by
+  ~248x on conjugate-pole pairs dipping near a node at the end of the jet (e.g.
+  `1/(1 - 2 cos(π/100) z + z^2)` at order 99).
+- Kernels: `_denoise!` in `PadeKernel` drops a faint `1e-14` pole lane
+  (`<= 1024*eps`), leaving `tail = 0`, understating error by ~6.6e5 and admitting
+  points with error `4.9e-6` inside `read_domain(e, 1e-10)`.
 - ~~Geometry: four ways to get a false "covered" were found. They are reported
   fixed in the merged code.~~ (verified fixed on `main` against an independent exact rational oracle)

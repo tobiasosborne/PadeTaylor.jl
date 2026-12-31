@@ -376,3 +376,32 @@ end
     @test all(located .> 250)
     @test all(wrong .<= 0.01 .* located)
 end
+
+# Reproduced open defects in errorprofile / read_domain (recorded as @test_broken).
+@testset "Open kernel tail and denoise defects" begin
+    # Nearly symmetric jet with stride 6 > GAP = 5: bridge fits the weak lane and understates by ~3.6e9.
+    let N = 35, ε = 1.0e-5
+        f = [k % 6 == 0 ? 1.0 : (k % 6 == 1 ? ε : 0.0) for k in 0:N]
+        a = build(TaylorKernel(), f)
+        z = 0.7 * cispi(0.13)
+        @test_broken abs(a(z) - (1 + ε * z) / (1 - z^6)) <= 10 * errorprofile(a)(z)
+    end
+    # Conjugate pole pair dipping near a node at the end of the jet: Taylor profile understates by ~248x.
+    let θ = π / 100, N = 99
+        f = [sin((k + 1) * θ) / sin(θ) for k in 0:N]
+        a = build(TaylorKernel(), f)
+        z = 0.99 * cis(θ)
+        @test_broken abs(a(z) - inv(1 - 2 * cos(θ) * z + z^2)) <= 10 * errorprofile(a)(z)
+    end
+    # _denoise! zeroes a faint 1e-14 pole lane (<= 1024*eps), leaving tail = 0 and a false read inside read_domain.
+    let N = 30
+        f = [(iseven(k) ? 1.0 : 0.0) + (isodd(k) ? 1.0e-14 * 1.01^(k - 1) : 0.0) for k in 0:N]
+        a = build(PadeKernel(15, 15), f)
+        e = errorprofile(a)
+        D = read_domain(e, 1.0e-10)
+        z = 1 / 1.01 - 1.0e-9
+        err = abs(a(z) - (inv(1 - z^2) + 1.0e-14 * z / (1 - (1.01 * z)^2)))
+        @test_broken !(z in D) || err <= 1.0e-9
+        @test_broken err <= 10 * e(z)
+    end
+end
