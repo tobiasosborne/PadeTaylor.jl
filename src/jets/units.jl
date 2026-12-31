@@ -1,3 +1,12 @@
+"""
+Binary exponents by which the unit of a component may be too small. A product of
+`m` factors is off by `m` times as much, so this is a 64th of the range of the
+type, enough for right-hand sides of degree 60.
+"""
+headroom(::Type{T}) where {T <: Base.IEEEFloat} = max(1, exponent(floatmax(T)) ÷ 64)
+headroom(::Type{Complex{T}}) where {T} = headroom(T)
+headroom(::Type{T}) where {T <: Number} = 0
+
 # Units: every row of the workspace is stored divided by a power of two.
 #
 # With `t = (z - c)/R` the coefficients of `u″ = 6u²` near a pole at distance
