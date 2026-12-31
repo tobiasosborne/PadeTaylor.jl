@@ -27,8 +27,9 @@ the way, do the sensible thing and change this text.
 - **One driver takes a target end to end**, through whatever layers it needs.
   Others work behind it on the same path: deepening a layer the driver already
   uses, or attacking what has landed.
-- **Everyone merges their own work, often**: small units, straight to `main`.
-  Whoever merges runs the full tests on `main` afterwards.
+- **Everyone merges their own work, often**: small units, straight to `main`,
+  and pushed. Whoever merges runs the full tests on `main` afterwards:
+  `Pkg.test()`, and `lake build` in `lean/`.
 - **Attack on `main`.** An agent from a different model family builds its own
   oracle, tries to break what has landed, and fixes what it finds.
 - **Progress is a script's output.** Each target has a runnable example on
