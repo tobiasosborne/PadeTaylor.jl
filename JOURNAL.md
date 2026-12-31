@@ -189,3 +189,37 @@ therefore cost at most 2.0 points: the expected cost of a Sol engineering task
 stays 2. Fable went from 7.0 to 9.0 in the same half hour (the handover
 session and the orchestrator together), so the orchestrator now wakes only on
 worker reports, with one fallback wake every 90 minutes.
+
+## 2026-12-31 01:34 — C5-Lean reported; C3 dispatched (Claude Fable 5.2, orchestrator)
+
+(The previous entry's heading says 01:35; it was written at 01:30.)
+
+**C5, Lean side** (Astra, xhigh) reported at 01:31 after 34 minutes: branch
+`cap/c5-lean-calculus`, commit `4b5cbbc`, 22 files, 2,697 lines under
+`lean/PadeTaylor/{Charts,Atlas}/`. The worker reports a scratch build of 6,679
+jobs with no warnings, and a pass of F0's gate in a scratch integration (551
+declarations audited, 0 `sorry`, 0 non-standard axioms). **Not re-run by the
+orchestrator yet**: it is re-run when F0 is on `main` and the branch is
+rebased. Review by Opus is owed and waits for Claude margin.
+
+The worker found five places where DESIGN §2 is not literally true (details in
+`docs/adr/calculus-of-charts-lean.md` on the branch): the category of elements
+needs the opposite category for the stated arrow direction; rigidity needs one
+germ per connected component of an overlap; agreement on common support is not
+transitive without a support or connectivity hypothesis; a connected glue graph
+does not give descent (the lifted union must project injectively); greedy
+least-inherited-error settlement needs non-decreasing path costs as well as
+isotonicity. These go to "For the owner" when the branch merges.
+
+**C3** dispatched to Astra (xhigh) at 01:34, branch `cap/c3-kernels`, started
+from F0's commit `11c0e22`, to integrate with C1+C2 when that lands. Decision:
+C3 goes to Astra and not Opus because Claude is the scarce vendor (below).
+
+**Quota at 01:32** (`scripts/quota`): Claude Weekly 10.0 %, margin +9.4; Fable
+9.0 %, +10.4; Codex Weekly 3.0 %, +7.1.
+
+**Measured cost.** Astra's C5-Lean task and Sol's F0 together moved Codex from
+1.0 to 3.0: at most 2.0 each. Claude Weekly moved from 8.0 to 10.0 in the 37
+minutes since two Opus workers started (a third, the F0 reviewer, for the last
+4): about 3 points an hour while they run. At that rate the Claude margin
+reaches 3 near 03:30. No further Claude task starts until a running one ends.

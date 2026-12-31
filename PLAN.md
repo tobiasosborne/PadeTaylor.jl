@@ -69,7 +69,7 @@ iteration on whole series.
   from `1e-150` to `1e150`; an order-30 Painlevé I jet in `Float64` allocates
   nothing and runs within 3× of a derived operation-count floor.
 
-### C3. Kernels — `open`
+### C3. Kernels — `in progress`
 
 Approximants built from one jet: Taylor polynomial, Padé `[m/n]`, and the tau
 quotient for problems that declare a tau density. Each evaluates the function
