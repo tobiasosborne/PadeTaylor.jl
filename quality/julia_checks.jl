@@ -5,6 +5,7 @@ module GateChecks
 using Pkg
 using Test
 using Markdown
+using TOML
 
 const ROOT, MODE, REPORT, CHANNEL = ARGS
 const JULIA_CHECKS = (
@@ -45,6 +46,11 @@ count_broken(result) = 0
 count_broken(::Test.Broken) = 1
 count_broken(set::Test.DefaultTestSet) = sum(count_broken, set.results; init = 0)
 
+function test_directories()
+    libraries = sort(readdir(joinpath(ROOT, "lib"); join = true))
+    return [joinpath(ROOT, "test"); filter(isdir, joinpath.(libraries, "test"))]
+end
+
 "Run tests and return the numbers of passed, failed and broken assertions."
 function test_results(run, title)
     try
@@ -65,14 +71,20 @@ end
 function suite()
     started = time_ns()
     passed, failed, broken = test_results("Package suite") do
-        cd(joinpath(ROOT, "test")) do
-            Base.include(Main, joinpath(ROOT, "test", "runtests.jl"))
+        for directory in test_directories()
+            sandbox = directory == joinpath(ROOT, "test") ? Main : Module(gensym(:LibraryTests))
+            @testset "$directory" begin
+                cd(directory) do
+                    Base.include(sandbox, joinpath(directory, "runtests.jl"))
+                end
+            end
         end
     end
     record("metric", "julia_test_count", passed)
     record("metric", "julia_tests_broken", broken)
     record("metric", "julia_suite_seconds", (time_ns() - started) / 1.0e9)
     println("Julia ", VERSION, ", ", Threads.nthreads(), " threads, ", passed, " passing tests, ", broken, " broken")
+    println("Julia bounds option ", Base.JLOptions().check_bounds)
     return failed == 0 && broken == 0
 end
 
@@ -187,12 +199,32 @@ function included_files!(found, node, directory)
     return found
 end
 
+macro_reference(node) = false
+macro_reference(node::Symbol) = startswith(String(node), "@test")
+macro_reference(node::QuoteNode) = macro_reference(node.value)
+macro_reference(node::Expr) = node.head == :. && any(macro_reference, node.args)
+
+# An alias can hide the invocation from syntax inspection. Keep direct Test
+# macro calls, including qualified calls, so coverage is visible in the tree.
+function test_aliases(node)
+    node isa Expr || return 0
+    creates_alias = node.head in (:(=), :as) && length(node.args) == 2 &&
+        macro_reference(node.head == :as ? first(node.args) : last(node.args))
+    return Int(creates_alias) + sum(test_aliases, node.args; init = 0)
+end
+
 function oracles_impl()
     count = 0
     includes = Dict{String, Vector{String}}()
-    for path in julia_files(["test"])
+    directories = test_directories()
+    for path in julia_files(directories)
         source = read(path, String)
         tree = JuliaSyntax.parseall(JuliaSyntax.SyntaxNode, source; filename = path)
+        aliases = test_aliases(Meta.parseall(source))
+        if aliases > 0
+            println(relpath(path, ROOT), " aliases Test macros. Use direct test macro calls.")
+            count += aliases
+        end
         includes[path] = included_files!(String[], tree, dirname(path))
         for line in unmarked_tests!(Int[], tree, annotated_lines(source))
             println(relpath(path, ROOT), ":", line, " needs an oracle comment and a falsifiable test. See AGENTS.md.")
@@ -200,7 +232,7 @@ function oracles_impl()
         end
     end
     record("metric", "tests_without_oracle", count)
-    pending = [joinpath(ROOT, "test", "runtests.jl")]
+    pending = joinpath.(directories, "runtests.jl")
     reached = Set{String}()
     while !isempty(pending)
         path = pop!(pending)
@@ -300,7 +332,7 @@ end
 function undocumented_exports!(missing, mod)
     for name in names(mod)
         name == nameof(mod) && continue
-        Base.isexported(mod, name) || continue
+        Base.ispublic(mod, name) || continue
         problem = example_problem(mod, name)
         problem === nothing || push!(missing, string(mod, ".", name, " ", problem))
     end
@@ -334,9 +366,11 @@ function prepare_environment()
     return true
 end
 
-environment_ok = check(prepare_environment, MODE == "oldest" ? "Julia oldest environment" : "Julia environment")
-if MODE == "oldest"
-    label = "Julia oldest tests"
+environment_label = MODE == "oldest" ? "Julia oldest environment" :
+    MODE == "default-bounds" ? "Julia default-bounds environment" : "Julia environment"
+environment_ok = check(prepare_environment, environment_label)
+if MODE in ("oldest", "default-bounds")
+    label = MODE == "oldest" ? "Julia oldest tests" : "Julia default-bounds tests"
     if environment_ok
         check(suite, label)
     else
@@ -345,8 +379,10 @@ if MODE == "oldest"
 elseif MODE == "benchmarks"
     if environment_ok
         check("Benchmarks") do
-            Base.include(Main, joinpath(ROOT, "benchmarks", "run.jl"))
-            return true
+            Base.include(@__MODULE__, joinpath(ROOT, "benchmarks", "run.jl"))
+            metrics = TOML.parsefile(joinpath(ROOT, "quality", "ratchet.toml"))["metrics"]
+            run = Base.invokelatest(getfield, @__MODULE__, :run_benchmarks)
+            return Base.invokelatest(run, joinpath(ROOT, "benchmarks", "cases"), metrics, record)
         end
     else
         record("check", "Benchmarks", "FAIL", 0.0)

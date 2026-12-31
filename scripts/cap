@@ -25,15 +25,28 @@ cpu_list=$(IFS=,; echo "${cores[*]}")
 # Lake starts one compiler per task thread, and each may hold 1 to 3 GB.
 export JULIA_NUM_THREADS=8 JULIA_NUM_GC_THREADS=2 OPENBLAS_NUM_THREADS=1 LEAN_NUM_THREADS=8
 
-# A nested call is already inside the outer call's memory scope and priority.
-if grep -q '/pt-cap-[0-9]*\.scope' /proc/self/cgroup 2>/dev/null; then
+# Nested calls inherit the project's slice and the outer priority.
+case $(cat /proc/self/cgroup) in
+    */ptquality.slice/*) exec taskset -c "$cpu_list" "$@" ;;
+esac
+if [[ ${PT_CAP_SERIAL:-} == 1 ]]; then
     exec taskset -c "$cpu_list" "$@"
 fi
-# The limit is on memory in use. An address-space limit (ulimit -v) hangs Lake:
-# its allocator reserves 1 GB per thread and it maps every imported olean.
-scope=(systemd-run --user --scope --quiet --collect -p MemoryMax=30G -p MemorySwapMax=0)
-if command -v systemd-run >/dev/null && "${scope[@]}" true 2>/dev/null; then
-    exec "${scope[@]}" --unit="pt-cap-$$" taskset -c "$cpu_list" nice -n 5 "$@"
+
+# Set the limit on the parent slice before allowing this scope to run its payload.
+# All worktrees use the same slice. A memory-capped scope per command would allow
+# the total to grow with the number of workers.
+if command -v systemd-run >/dev/null && systemctl --user show-environment >/dev/null 2>&1; then
+    exec systemd-run --user --scope --quiet --collect --slice=ptquality.slice bash -c '
+        set -e
+        systemctl --user set-property --runtime ptquality.slice MemoryMax=30G MemorySwapMax=0
+        exec "$@"
+    ' cap taskset -c "$cpu_list" nice -n 5 "$@"
 fi
-echo "scripts/cap: no systemd user session, so only cores and threads are limited, not memory." >&2
-exec taskset -c "$cpu_list" nice -n 5 "$@"
+
+# Without a delegated cgroup there is no portable resident-memory ceiling.
+# Serialize top-level commands using one per-user lock, including worktrees.
+echo "scripts/cap: no systemd user session. Serializing top-level commands; resident memory has no hard ceiling." >&2
+mkdir -p "$HOME/.cache/pt-quality"
+export PT_CAP_SERIAL=1
+exec flock "$HOME/.cache/pt-quality/cap.lock" taskset -c "$cpu_list" nice -n 5 "$@"

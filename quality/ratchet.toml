@@ -65,3 +65,15 @@ value = 90
 direction = "max"
 unit = "seconds"
 measure = "scripts/gate fast"
+
+[metrics.benchmark_dot64]
+value = 1.25
+direction = "max"
+unit = "ratio to calibrated floor"
+measure = "scripts/gate full"
+
+[metrics.benchmark_horner30]
+value = 1.25
+direction = "max"
+unit = "ratio to calibrated floor"
+measure = "scripts/gate full"

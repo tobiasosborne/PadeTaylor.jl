@@ -583,3 +583,78 @@ changed.
 
 **Measured cost.** C3 review (Opus, high, 30 min): Claude Weekly 11.0 to 12.0
 with two Opus capabilities also running. An Opus review still costs at most 1.
+
+## 2026-12-31 — F0 follow-up (Codex)
+
+**Correction.** The original F0 entry describes a whitelist for
+`native_decide`. The independent review removed that whitelist in `da4e6c5`.
+The native-decide case in `scripts/gate selftest` rejects the generated axiom.
+The gate also refuses to disable admission warnings, which cover anonymous
+examples, and still audits the transitive proof dependencies of declarations.
+
+**Benchmark noise.** With `PT_CAP_CORES=1 PT_BENCHMARK_TRACE=1 scripts/gate benchmarks`,
+four quiet runs and four runs alongside `taskset -c 0 yes >/dev/null` sampled
+both kernels. The loaded Dot64 and Horner30 samples peaked at 4,824.17 ns
+and 6,028.84 ns, respectively. Using a single sample yielded ratios from
+0.524 to 1.190 under load and 0.238 to 5.316 in the quiet runs. Three samples
+still left one quiet Horner estimate at 2.939×. Taking the two minima over
+nine samples reduced the observed loaded ratio ranges to 1.000–1.008× for
+Dot64 and 0.999–1.001× for Horner30. The 25% tightening margin exceeds the
+15.9% overshoot seen with three loaded samples and leaves room below a
+doubled workload. Both kernels reported zero bytes and inferred returns.
+`scripts/gate selftest 'Benchmark'` injected real delays in the first three
+samples. Normal Horner passed at 1.000× and two serial Horner calls failed at
+2.001× with the same delays.
+
+**Memory.** Two simultaneous `scripts/cap` shells read the same
+`ptquality.slice/memory.max`, 32,212,254,720 bytes. `bash quality/cap_memory_probe.sh`
+ran two 80 MiB allocations through a scaled copy of that cap in a separate
+128 MiB slice. The shared slice recorded an OOM kill and exits 0 and 137.
+The probe uses a smaller slice so it can run alongside other worktrees.
+
+**Loaded fast gate.** In a capped shell, sixteen `yes` processes pinned to
+cores 0–15 provided background CPU load for the warm measurements. Main is
+the merged F0 workload with this gate. The C5 checkout adds the Lean tree at
+`db3fb89` and uses the same gate. Each check time is from
+`/usr/bin/time -f 'WALL %e s' scripts/gate fast` and its matching floor is
+from `scripts/gate floor`, under the same load.
+
+| Check | Main (s) | C5 (s) |
+|---|---:|---:|
+| Ratchet configuration | 0.001 | 0.001 |
+| Ratchet history | 0.016 | 0.015 |
+| Lean cache | 0.170 | 0.155 |
+| Julia environment | 0.144 | 0.166 |
+| Julia tests | 2.204 | 1.620 |
+| Aqua | 12.147 | 13.144 |
+| Formatter | 1.694 | 1.999 |
+| Test oracles | 0.768 | 0.763 |
+| Export docstrings | 0.528 | 0.395 |
+| Dependency compat | 0.001 | 0.002 |
+| Lean build | 3.045 | 7.633 |
+| Lean sorry audit | 7.438 | 12.889 |
+| Lean axiom audit | 0.000 | 0.000 |
+| Ratchet | 0.000 | 0.000 |
+| External wall | 33.03 | 48.02 |
+| Floor | 5.988 | 9.161 |
+| Wall divided by floor | 5.52× | 5.24× |
+
+The C5 run audited 551 declarations. The Lean sorry row includes the
+traversal for the axiom audit.
+
+**Ratchet.** `scripts/ratchet tighten` produced these benchmark thresholds.
+
+| Case | Floor (ns) | Actual (ns) | Ratio | Tightened maximum |
+|---|---:|---:|---:|---:|
+| dot64 | 79.180 | 79.131 | 0.999× | 1.25× |
+| horner30 | 37.287 | 37.287 | 1.000× | 1.25× |
+
+**Additional gate evidence.** The focused `scripts/gate selftest` runs checked
+library suite execution, missing dependency bounds (also rejected by Aqua),
+forced bounds checks alongside default bounds, macro aliases, admission
+warning suppression, undocumented Julia public names, and a suite skipped
+on the default-bounds run.
+
+The starting Codex weekly quota reading was 4.0% used and +6.5 points of
+margin (`scripts/quota`). Hosted CI and independent review of this follow-up
+remain pending.

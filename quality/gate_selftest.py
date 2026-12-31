@@ -12,7 +12,7 @@ from time import perf_counter
 
 from gate import ROOT
 
-WORKERS = 6
+WORKERS = 1 if os.environ.get("PT_CAP_SERIAL") == "1" else 6
 # A gate that hangs is a failure too. A full run takes well under a minute alone.
 TIMEOUT = 400
 
@@ -139,6 +139,33 @@ def skip_oldest(root):
     return "test"
 
 
+def skip_default_bounds(root):
+    path = root / "test" / "runtests.jl"
+    (root / "test" / "bounds.jl").write_text(path.read_text())
+    path.write_text('(Base.JLOptions().check_bounds == 1 || VERSION < v"1.11") && include("bounds.jl")\n')
+    return "test"
+
+
+def stress_benchmark_samples(root):
+    line = "        measured = benchmark_sample(kernel, seed, calls) / calls\n"
+    return replace(root, "benchmarks/run.jl", line,
+                   line + "        if sample <= 3\n"
+                   "            start = time_ns()\n"
+                   "            sleep(0.002)\n"
+                   "            measured += (time_ns() - start) / calls\n"
+                   "            println(\"Delayed sample \", sample)\n"
+                   "        end\n")
+
+
+def double_horner(root):
+    stress_benchmark_samples(root)
+    replace(root, "benchmarks/cases/numeric/horner.jl",
+            "@inline function (kernel::Horner30)(x)\n",
+            "@inline (kernel::Horner30)(x) = horner(kernel, horner(kernel, x))\n\n"
+            "@inline function horner(kernel::Horner30, x)\n")
+    return "benchmarks"
+
+
 def run_case(scratch, baseline, case):
     title, mode, check, mutate, evidence = case
     git(scratch, "reset", "--quiet", "--hard", baseline)
@@ -163,7 +190,8 @@ def run_case(scratch, baseline, case):
         good, wanted = process.returncode != 0 and check in failed, f"FAIL {check}"
     missing = [line for line in evidence if not (line in output or re.search(line, output))]
     if good and not missing:
-        return True, f"PASS selftest {title} → {wanted}"
+        benchmarks = re.findall(r"^(?:dot64|horner30) \| .*", output, re.MULTILINE) if title.startswith("Benchmark") else []
+        return True, "\n".join([f"PASS selftest {title} → {wanted}", *benchmarks])
     return False, f"FAIL selftest {title}, expected {wanted} and evidence, missing {missing}\n{output}"
 
 
@@ -260,9 +288,34 @@ def selftest(pattern=""):
                              '\n# oracle: exact\n@test VERSION != v"1.10.0"\n'),
          ("Running Julia +1.10.0 (oldest)", "PASS Julia tests (")),
         ("Benchmark ratio regression", "full", "Benchmarks",
-         lambda root: append(root, "benchmarks/cases/gate_failure.jl",
-                             'report_benchmark("Gate failure probe", 2.0, 1.0, 1.0)\n'),
-         ("A benchmark exceeded its ratio limit",)),
+         double_horner, ("Delayed sample 3", "benchmark_horner30 exceeded its ratchet limit")),
+        ("Benchmark tolerates delayed samples", "full", None, stress_benchmark_samples,
+         ("Delayed sample 3", "PASS Benchmarks", "dot64", "horner30")),
+        ("Library test failure", "fast", "Julia tests",
+         lambda root: append(root, "lib/Probe/test/runtests.jl",
+                             'using Test\n\n# oracle: exact\n@test 1 == 2\n'),
+         ("lib/Probe/test/runtests.jl", "Test Failed")),
+        ("Test dependency compat missing", "fast", "Dependency compat",
+         lambda root: replace(root, "Project.toml", 'SpecialFunctions = "2"\n', ""),
+         ("Project.toml needs a [compat] entry for SpecialFunctions", "FAIL Aqua")),
+        ("Inbounds read with forced checks", "full", "Julia tests",
+         lambda root: append(root, "test/runtests.jl", "\nfunction gate_inbounds(values)\n"
+                             "    @inbounds return values[2]\nend\n\n"
+                             "# oracle: exact\n@test gate_inbounds(view([1, 7], 1:1)) == 7\n"),
+         ("BoundsError", "PASS Julia default-bounds tests", "PASS Julia oldest tests")),
+        ("Tests skipped with default bounds", "full", "Julia default-bounds test count", skip_default_bounds,
+         ("PASS Julia default-bounds tests", "Julia default bounds ran 0 passing assertions")),
+        ("Suppressed anonymous sorry", "fast", "Lean sorry audit",
+         lambda root: lean(root, "set_option warn.«sorry» false in\nexample : True := by sorry\n"),
+         ("controls warn.sorry",)),
+        ("Aliased Test macros", "fast", "Test oracles",
+         lambda root: append(root, "test/runtests.jl",
+                             '\nimport Test: @test as @t\nconst gate_alias = var"@test"\n@t 2 + 2 == 4\n'),
+         ("aliases Test macros", "tests_without_oracle = 2")),
+        ("Public unexported name without docs", "fast", "Export docstrings",
+         lambda root: replace(root, "src/PadeTaylor.jl", "module PadeTaylor\n",
+                              "module PadeTaylor\n\npublic gate_public\n\ngate_public() = 1\n"),
+         ("gate_public needs a docstring",)),
     )
     selected = [case for case in cases if re.search(pattern, case[0])]
     if not selected:

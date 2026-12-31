@@ -2,7 +2,7 @@
 
 julia_version = "1.10.0"
 manifest_format = "2.0"
-project_hash = "d7bab95ee46489b8611ff418d377f928e8547c10"
+project_hash = "10b67a9c4d79aa3fcf023c127243455d2dec6828"
 
 [[deps.Aqua]]
 deps = ["Compat", "Pkg", "Test"]
