@@ -1,0 +1,62 @@
+using Test, PadeTaylor
+include(joinpath(@__DIR__, "../../examples/oracles/tritronquee.jl"))
+
+@testset "Asymptotic maker" begin
+    eq = ODE((z, u, p) -> 6u^2 - z; order = 2)
+    m = Asymptotic(eq, -1 / sqrt(6), 1 // 2)
+    @testset "The series comes from the equation" begin
+        d = TritronqueeOracle.coefficients(10)
+        # In the oracle's variable x = 1/(25t²), and t² = (16/25) √24 z^(5/2)
+        scale = 16sqrt(big(24))
+        got = [m.coefficients[k + 1] / m.coefficients[1] * scale^k for k in 0:10]
+        @test all(k -> abs(got[k] - d[k]) <= 1e-60 * abs(d[k]), 1:11)
+        # P II, u ~ i√(z/2): u = i√(z/2) (1 + z^-3/8 + …) without the constant term of the equation
+        p = Asymptotic(ODE((z, u, p) -> 2u^3 + z * u; order = 2), im / sqrt(2), 1 // 2)
+        @test abs(p.coefficients[2] / p.coefficients[1] - 1 / 8) < 1e-60 && p.b == 6
+        # Along the negative axis the neighbours of -√(z/6) do not oscillate, and √z does not balance at all.
+        @test_throws ArgumentError Asymptotic(eq, 1 / sqrt(6), 1 // 2)
+        @test_throws ArgumentError Asymptotic(eq, 1, 1 // 2)
+    end
+    @testset "The stated remainder" begin
+        ref = TritronqueeOracle.reference(bits = 120, radius = 7)
+        ratios = Float64[]
+        for θ in -0.75:0.1:0.75, ρ in (4.0, 5.5, 6.9)
+            z = ComplexF64(ρ * cispi(θ))
+            b = PadeTaylor._boutroux(m, z)
+            b.r > 3 || continue
+            for n in 1:PadeTaylor._truncation(m, b.r)
+                u = first(PadeTaylor._sum(m, m.coefficients, n, Complex{BigFloat}(z), Val(1)))
+                push!(ratios, abs(u - ref(z)) / PadeTaylor._leading(m, z) / PadeTaylor._omitted(m, n, b.r))
+            end
+        end
+        @test length(ratios) > 50 && maximum(ratios) < 1
+    end
+    @testset "The tritronquée with no values given" begin
+        A = Atlas(m; tol = 1e-12)
+        box = Box(-12, 12, -12, 12)
+        @test iscovered(cover!(A, box))
+        @test all(d -> d.matches, defects(A))
+        ref = TritronqueeOracle.reference(bits = 120, radius = 7)
+        zs = [complex(x, y) for x in -4.8:0.6:4.8 for y in -4.8:0.6:4.8]
+        @test all(z -> chordal(big.(homogeneous(A, z)), ref(z)) <= chordal_error_at(A, z), zs)
+        ps = poles(A)
+        for q in TritronqueeOracle.published_poles()[1:3]
+            p = argmin(p -> abs(p.location - q), ps)
+            @test abs(p.location - q) <= p.error < 1e-13 && p.multiplicity == 2
+        end
+        # A large disc keeps out of the strips about arg t = ±π, however narrow.
+        for w in (300cispi(0.7), 300cispi(-0.72), 3000cispi(0.78), 40.0 + 0im)
+            c = PadeTaylor.makechart(m, eq, w; tol = 1e-12)
+            d = c.domain
+            @test w in d && all(k -> chordal_error_at(c, d.center + 0.999d.radius * cispi(k / 1000)) <= 1.05e-12, 0:1999)
+        end
+        # Far out the chart at infinity answers.
+        z = 1e6 * cispi(0.7)
+        s = TritronqueeOracle.asymptotic(Rational{BigInt}(real(z)) + im * Rational{BigInt}(imag(z)), 4)
+        @test abs(A(z) - s.value) <= error_at(A, z) < 1e-11
+        @test !(-100.0 + 0im in A)
+        B = Atlas(m; tol = 1e-12)
+        cover!(B, box; tasks = 1)
+        @test [c.domain for c in A if c.domain isa Disc] == [c.domain for c in B if c.domain isa Disc]
+    end
+end

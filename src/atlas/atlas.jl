@@ -118,6 +118,17 @@ function tryowner(A::Atlas, z::Number; sheet=nothing)
         k = tryowner(A.index, z)
         return isnothing(k) ? nothing : @inbounds A.ids[k]
     end
+    if isnothing(sheet)
+        k = tryowner(A.index, z)
+        best = isnothing(k) ? nothing : A.ids[k]
+        for i in A.other
+            z in A[i] || continue
+            isnothing(best) && (best = i; continue)
+            x, y = depth(A[i], z), depth(A[best], z)
+            (x < y || x == y && i < best) && (best = i)
+        end
+        return best
+    end
     ids = containing(A, z; sheet)
     return isempty(ids) ? nothing : argmin(i -> depth(A[i], z), ids)
 end

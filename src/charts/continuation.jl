@@ -294,8 +294,8 @@ tolerance, in absolute terms. It is a disc without the neighbourhoods of the pol
 disc is where the model's own error meets the tolerance on the sphere, and `in` tests the
 state point by point. Poles between the centre and a germ do no harm, since the
 chart is regular there (Lean `Painleve/Globalization`). The omitted terms have to meet the germ
-tolerance. No choice of germ takes rounding below its floor, so it may use up to a twentieth of
-the read tolerance if that is more. The derivatives are weighted with the
+tolerance. No choice of germ takes rounding below its floor, so it may be up to a hundred times what it is at the
+centre, but no more than a twentieth of the read tolerance, if that is more. The derivatives are weighted with the
 scale of the jet. The error the chart itself inherited is not counted: no choice of germ
 avoids it, and it reduces the read disc of the child instead.
 """
@@ -329,8 +329,15 @@ function _germ_domain(eq, b, k, s, z, R, r, read_tol, tol)
         q.model.n == 0 && continue
         append!(zs, (z + R * x for x in _simple_roots(q.model.q, q.model.n) if abs(x) * R < 2r))
     end
-    return GermDomain(Disc(z, min(h, r)), ps, _models(b), _state_length(eq), S(R), S(tol), max(S(tol), S(read_tol) / 20), zs)
+    v = _state_length(eq)
+    centre = maximum(p -> _weighted(state_errors(p, zero(S), v)[2], S(R)), ps)
+    floor = max(S(tol), min(GERM_ROUNDING * centre, S(read_tol) / 20))
+    return GermDomain(Disc(z, min(h, r)), ps, _models(b), v, S(R), S(tol), floor, zs)
 end
+# Rounding at a germ, in units of the rounding at the centre of its chart. Without this limit a chart that is good to
+# 1e-30 at its centre gave germs with 1e-17, which matters where neighbouring solutions diverge.
+const GERM_ROUNDING = 100
+_weighted(x::Tuple, R) = maximum(ntuple(i -> x[i] * R^(i - 1), Val(length(x))))
 _clearance(d::GermDomain, z) = minimum(p -> abs(z - p), d.poles; init=oftype(d.scale, Inf))
 _clearance(d, z) = Inf
 function Base.in(z::Number, d::GermDomain)
@@ -340,8 +347,7 @@ function Base.in(z::Number, d::GermDomain)
 end
 function _meets(p, t, v::Val{D}, d) where {D}
     e, f, _ = state_errors(p, t, v)
-    weighted(x) = maximum(ntuple(i -> x[i] * d.scale^(i - 1), v))
-    return weighted(e) <= d.tol && weighted(f) <= d.floor
+    return _weighted(e, d.scale) <= d.tol && _weighted(f, d.scale) <= d.floor
 end
 
 # The state of a germ at z comes from the wide models, and its error is a factor of the

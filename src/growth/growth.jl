@@ -49,7 +49,8 @@ function _target(::Type{T}, d::Domain) where {T}
 end
 _target(::Type{T}, zs::AbstractVector{<:Number}) where {T} = UnionDomain([_target(T, z) for z in zs])
 function _disc_cover(A, target)
-    isempty(A.other) || throw(ArgumentError("A disc cover requires affine charts on their natural discs."))
+    # Charts on other domains do not count, so the test is sufficient with them.
+    isempty(A.ids) && throw(ArgumentError("A disc cover requires affine charts on their natural discs."))
     D = eltype(A.index.discs)
     return Cover(_target(numbertype_of(D), target), A.index.discs)
 end
@@ -67,12 +68,11 @@ _anchor(t::Domain) = center(t)
 function _corridor!(parts, A, target)
     z = _anchor(target)
     z in A && return
-    nearest = argmin(c -> abs(center(c) - z), A)
-    w = center(nearest)
+    w = argmin(c -> abs(c - z), d.center for d in A.index.discs)
     w == z || push!(parts, Segment(w, z))
 end
 function _connect(A, target::Domain{T}) where {T}
-    any(c -> center(c) in target, A) && return target
+    any(d -> d.center in target, A.index.discs) && return target
     parts = Domain{T}[target]
     _corridor!(parts, A, target)
     return length(parts) == 1 ? target : UnionDomain(parts)
@@ -140,6 +140,9 @@ struct Frontier
 end
 Frontier() = Frontier(Tuple{Float64,Int}[])
 _inherited(c) = c.germ isa Germ ? Float64(_total(c.germ.error)) : 0.0
+# A chart that comes from no germ has its whole error at the edge.
+_priority(A, c) = _from_germ(c) ? _inherited(c) : Float64(A.tol * A.scale)
+_from_germ(c) = c.germ isa Germ
 function Base.push!(f::Frontier, x::Tuple{Float64,Int})
     h = f.heap
     push!(h, x)
@@ -188,7 +191,7 @@ end
 # and `n` only.
 const ERROR_SPREAD = 10
 const SPACING = 1.5 # in radii of the discs
-function _round(cover, frontier, blocked, n)
+function _round(cover, frontier, blocked, n, small)
     out, places, seen = Vertex[], Tuple{ComplexF64,Float64}[], Tuple{Float64,Int}[]
     least = -1.0
     while !isempty(frontier) && length(out) < n && length(seen) < 8n
@@ -198,7 +201,8 @@ function _round(cover, frontier, blocked, n)
         isempty(out) && (least = first(x))
         k = last(x)
         at, open = cover.heads[k], false
-        R = Float64(cover.index.discs[k].radius)
+        # Discs from a series are far larger than the charts that will lie next to them.
+        R = small(k) ? Float64(cover.index.discs[k].radius) : 0.0
         for crossing in (true, false) # a pocket between two discs before a point on one of them
             at = cover.heads[k]
             while at != 0 && length(out) < n
@@ -265,6 +269,7 @@ end
 # rational, the last orders of a jet hold nothing but rounding, and a smaller pair has
 # a larger disc.
 _degrees(m) = (m,)
+_continuation(m) = m
 function _degrees(m::Continuation{<:PadeKernel})
     k = m.kernel
     lower = [PadeKernel((f * k.m) ÷ 5, (f * k.n) ÷ 5, k.tolerance) for f in (4, 3)]
@@ -290,10 +295,24 @@ _exhausted(A, c) = !(chordal_error_at(c, center(c)) <= A.tol * A.scale / 4)
 # the one nearest to w. This only reads the atlas, so that several tasks can do it at once.
 const ATTEMPTS = 4 # for each clearance, times the effort
 const SEPARATION = 1 / 20
-function _chart_towards(A, makers, w, step, divisors, effort=1)
+function _chart_towards(A, maker, makers, w, step, divisors, effort=1)
+    a = _series_chart(maker, A, w, HANDOVER)
+    isnothing(a) || return a, Tuple{typeof(A.tol),Chart}[], 1
+    a, others, built = _continued_towards(A, makers, w, step, divisors, effort)
+    # Series discs shrink to nothing at the edge of their region, so wait until no germ helps.
+    isnothing(a) && effort > 1 || return a, others, built
+    a = _series_chart(maker, A, w, HANDOVER / 8)
+    return a, others, built + !isnothing(a)
+end
+function _continued_towards(A, makers, w, step, divisors, effort)
     T = numbertype_of(eltype(A.index.discs))
-    gap, radius = _nearest_disc(A.index, w)
-    near(ρ) = touching(A.index, Disc(w, max(gap, zero(T)) + ρ))
+    first_gap, first_radius = _nearest_disc(A.index, w)
+    within(ρ) = filter!(k -> _from_germ(A[A.ids[k]]), touching(A.index, Disc(w, ρ)))
+    # The nearest disc may come from a series, which has no germs here.
+    from = within(max(first_gap, zero(T)) + first_radius / 2)
+    isempty(from) && return nothing, Tuple{T,Chart}[], 0
+    gap, radius = minimum(k -> (abs(A.index.discs[k].center - w) - T(A.index.discs[k].radius), T(A.index.discs[k].radius)), from)
+    near(ρ) = within(max(gap, zero(T)) + ρ)
     # Measure clearance by the largest disc nearby. Measured by a small chart next to a pole or a
     # divisor it would admit a smaller one still closer, and so on.
     R = maximum(k -> T(A.index.discs[k].radius), near(radius / 2))
@@ -358,24 +377,25 @@ function cover!(A::Atlas, target; maxcharts::Integer=10000, step=0.95, maker=A.m
     isnothing(maker) && throw(ArgumentError("Supply a maker to extend this atlas."))
     connected = _connect(A, region)
     cover = connected === region ? target_cover : _disc_cover(A, connected)
-    workspaces = [[(m, _growth_workspace(m, A, T)) for m in _degrees(maker)] for _ in 1:min(tasks, round)]
+    workspaces = [[(m, _growth_workspace(m, A, T)) for m in _degrees(_continuation(maker))] for _ in 1:min(tasks, round)]
     divisors = _divisors(A.problem)
     blocked = Set{Vertex}()
     frontier = Frontier()
     refill!() = for (k, i) in enumerate(A.ids)
-        push!(frontier, (_inherited(A[i]), k))
+        push!(frontier, (_priority(A, A[i]), k))
     end
     refill!()
+    small(k) = k > length(A.ids) || _from_germ(A[A.ids[k]])
     added, built, since, effort = 0, 0, 0, 1
     function enter!(a)
         glue!(A, a; check=false)
         push!(cover, a.domain)
-        push!(frontier, (_inherited(a), length(cover.heads)))
+        push!(frontier, (_priority(A, a), length(cover.heads)))
         cover === target_cover || push!(target_cover, a.domain)
         added += 1
     end
     while added < maxcharts && !iscovered(target_cover)
-        vs = _round(cover, frontier, blocked, min(round, maxcharts - added))
+        vs = _round(cover, frontier, blocked, min(round, maxcharts - added), small)
         if isempty(vs)
             # Charts that came later may reach what no germ reached before.
             # Otherwise try more germs at the points that are left.
@@ -390,7 +410,7 @@ function cover!(A::Atlas, target; maxcharts::Integer=10000, step=0.95, maker=A.m
         old = length(cover.heads)
         results = _in_tasks(vs, workspaces) do v, makers
             w = _location(cover, v)
-            w, _chart_towards(A, makers, w, T(step), divisors, effort)...
+            w, _chart_towards(A, maker, makers, w, T(step), divisors, effort)...
         end
         for (v, (w, a, others, n)) in zip(vs, results)
             built += n
