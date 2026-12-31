@@ -115,6 +115,15 @@ function fma!(s::BigFloat, x::BigFloat, y::BigFloat) # s ← xy + s
     return s
 end
 
+function neg!(out::BigFloat, x::BigFloat)
+    ccall(
+        (:mpfr_neg, Base.MPFR.libmpfr), Int32,
+        (Ref{BigFloat}, Ref{BigFloat}, Base.MPFR.MPFRRoundingMode),
+        out, x, Base.MPFR.MPFRRoundNearest
+    )
+    return out
+end
+
 @inline function conv(a::AbstractVector{BigFloat}, i::Int, b::AbstractVector{BigFloat}, j::Int, n::Int)
     s = a[i] * b[j] # a new number, safe to mutate
     @inbounds for l in 1:(n - 1)
@@ -123,16 +132,17 @@ end
     return s
 end
 @inline function conv(a::AbstractVector{Complex{BigFloat}}, i::Int, b::AbstractVector{Complex{BigFloat}}, j::Int, n::Int)
-    x, y, w = BigFloat(0), BigFloat(0), BigFloat(0)
+    x, y, nq = BigFloat(0), BigFloat(0), BigFloat(0)
     @inbounds for l in 0:(n - 1)
         p, q = reim(a[i + l])
         u, v = reim(b[j - l])
         fma!(x, p, u)
-        fma!(w, q, v)
+        neg!(nq, q)
+        fma!(x, nq, v)
         fma!(y, p, v)
         fma!(y, q, u)
     end
-    return Complex(x - w, y)
+    return Complex(x, y)
 end
 
 """

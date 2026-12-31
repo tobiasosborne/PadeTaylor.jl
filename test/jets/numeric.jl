@@ -135,4 +135,51 @@ end
     @test result.newton <= 32
 end
 
+@testset "High-degree units, extreme balancing and Opaque edge cases" begin
+    # u^64 * v^63 at (2.0, 0.5) must not trigger false overflow via unit feedback.
+    eq_pow = ODE((z, u, du) -> u^64 * du^63; order = 2)
+    for R in (1.0, 0.1, 1.0e-10, 1.0e-20)
+        u = jet(eq_pow, 0.0, (2.0, 0.5), R, 10)
+        @test u[0] == 2.0 && u[1] ≈ 0.5 * R && u[2] ≈ R^2
+    end
+    sys_pow = System((z, u) -> (u[1]^64 * u[2]^63, zero(u[1])), 2)
+    js_pow = jet(sys_pow, 0.0, (2.0, 0.5), 1.0e10, 10)
+    @test js_pow[1][0] == 2.0 && js_pow[1][1] ≈ 2.0e10
+
+    # Unit exponents past 2^40 stay exact, and exponents past MAX_UNIT throw JetOverflow.
+    p41 = Int64(1) << 41
+    u41 = jet(ODE((z, u) -> (u^p41) / (u^(p41 - 1)); order = 1), 0.0, 2.0, 1.0, 5)
+    @test u41[0] == 2.0 && u41[1] == 2.0 && u41[2] == 1.0
+    p60 = Int64(1) << 60
+    @test_throws JetOverflow jet(ODE((z, u) -> (u^p60) / (u^(p60 - 1)); order = 1), 0.0, 2.0, 1.0, 3)
+
+    # Extreme-scale balancing does not flush initial conditions or trigger false SingularGerm/JetOverflow.
+    @test jet(ODE((z, u) -> u^3 + z; order = 1), 0.0, -0.0, 1.0e100, 3)[2] ≈ 5.0e199
+    @test jet(ODE((z, u) -> u * log(u^4); order = 1), 1.0e-150, 1.0, 1.0e100, 3) == Series([1.0, 0.0, 0.0, 0.0])
+    js_nl = jet(System((z, u) -> (u[2], u[1]^2), 2), 0.0, (1.0, 1.0e-50), 1.0e100, 3)
+    @test js_nl[1][3] ≈ 1.0e250 / 3 && js_nl[2][3] ≈ 1.0e300 / 3
+    js_zero = jet(System((z, u) -> (u[1] * u[2], u[2] / u[1]), 2), 0.0, (5.0e-324, 0.0), -1.0, 10)
+    @test js_zero[1][0] == 5.0e-324 && all(iszero, js_zero[2])
+    # Open extreme-range false JetOverflow cases (no longer silent wrong answers):
+    @test_broken try
+        jet(ODE((z, u, du) -> u + du; order = 2), 0.0, (0.0, 1.0e-200), 1.0e200, 2) ≈ Series([0.0, 1.0, 5.0e199])
+    catch
+        false
+    end
+    @test_broken try
+        js_lin = jet(System((z, u) -> (u[2], -u[1]), 2), 1.0e-150, (1.0e-300, 1.0e-300), 1.0e200, 3)
+        js_lin[1][3] ≈ -1.0e300 / 6 && js_lin[2][3] ≈ 1.0e300 / 6
+    catch
+        false
+    end
+    # Ensure the harmonic oscillator above throws JetOverflow instead of returning a silent zero jet.
+    @test_throws JetOverflow jet(System((z, u) -> (u[2], -u[1]), 2), 1.0e-150, (1.0e-300, 1.0e-300), 1.0e200, 3)
+
+    # Opaque zero-coupled system and out-of-range logarithm argument.
+    j_op_zero = jet(System(Opaque((z, u) -> (u[2], z)), 2), 0.0, (0.0, 0.0), 1.0, 5)
+    @test j_op_zero[1] ≈ Series([0.0, 0.0, 0.0, 1 / 6, 0.0, 0.0])
+    j_op_log = jet(ODE(Opaque((z, u) -> u * log(u^3)); order = 1), 0.0, 1.0e-150, 1.0e-3, 10)
+    @test isapprox(j_op_log, jet(ODE((z, u) -> u * log(u^3); order = 1), 0.0, 1.0e-150, 1.0e-3, 10); rtol = 1.0e-12)
+end
+
 end

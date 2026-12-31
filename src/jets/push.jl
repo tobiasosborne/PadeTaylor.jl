@@ -815,7 +815,7 @@ function emit_reg_order!(
             end
         elseif m === :deriv
             if is_tile0
-                f_val = Float64(prod(kr + l for l in 1:op.j))
+                f_val = Float64(prod(big(kr + l) for l in 1:op.j))
                 push!(stmts, :($vi = $(w_of(op.w)) * ($f_val * unsafe_load($(col_p(op.c)), $(kr + op.j + 1)))))
             else
                 f_expr = op.j == 1 ? :(Float64($k_expr + 1)) :
@@ -827,9 +827,9 @@ function emit_reg_order!(
                 record_hist!(i, kr, vi)
             end
         elseif m === :theta
-            if !is_tile0 || kr <= plan.deg[i]
+            if is_tile0 ? (kr <= plan.deg[i]) : (plan.deg[i] >= INF_DEG)
                 kf = is_tile0 ? Float64(kr) : :(Float64($k_expr))
-                push!(stmts, :($vi = $kf * $(val_sym(op.a))))
+                push!(stmts, :($vi = $kf * $(val_of(op.a))))
                 if plan.needs_col[i]
                     push!(stmts, :(unsafe_store!($(col_p(i)), $vi, $k_expr + 1)))
                     record_hist!(i, kr, vi)
@@ -1520,7 +1520,8 @@ function run_buf_push_code(ops::Vector{Operation}, outs::Vector{Int}, N::Int, D:
             push!(step_stmts, :($vi = k == 1 ? (@inbounds b.weights[$(op.w + 1)]) : zero($T)))
             push!(step_stmts, :(k == 1 && (@inbounds x[$(pad) + 2, $i] = $vi)))
         elseif md === :deriv
-            f_expr = op.j == 1 ? :(k + 1) : Expr(:call, :*, [:(k + $l) for l in 1:op.j]...)
+            S = scalartype(T)
+            f_expr = op.j == 1 ? :($S(k + 1)) : Expr(:call, :*, [:($S(k + $l)) for l in 1:op.j]...)
             push!(step_stmts, :($vi = (@inbounds b.weights[$(op.w)]) * ($f_expr * (@inbounds x[$(pad) + k + $(op.j + 1), $(op.c)]))))
             plan.needs_col[i] && push!(step_stmts, :(@inbounds x[$(pad) + k + 1, $i] = $vi))
         elseif md === :theta
@@ -1832,10 +1833,7 @@ function run_listed_push!(
                 vals[i] = v
                 k == 1 && (x[pad + 2, i] = v)
             elseif md === :deriv
-                f = 1
-                for l in 1:op.j
-                    f *= k + l
-                end
+                f = rising_weight(S, k, op.j)
                 v = b.weights[op.w] * (f * x[pad + k + op.j + 1, op.c])
                 vals[i] = v
                 plan.needs_col[i] && (x[pad + k + 1, i] = v)
@@ -2109,15 +2107,17 @@ function emit_place_and_start!(
             write_bound && push!(stmts, :(@inbounds units[$i] = $ui; @inbounds weights[$(op.w)] = $w0s; @inbounds weights[$(op.w + 1)] = $w1s))
             need_x0(i) && push!(stmts, :(@inbounds x[5, $i] = $w0s))
         elseif op isa Derivative
-            f_val = Float64(factorial(op.j))
+            f_val = Float64(factorial(big(op.j)))
             w_expr = op.j == 1 ? :(inv(p.mantissa)) : :(inv(p.mantissa^$(op.j)))
             x_src = (N == 1 && D == 2 && op.c == 1 && op.j == 1) ? :(x1_1) : :(@inbounds x[$(5 + op.j), $(op.c)])
             wsym = Symbol(:wt_, op.w)
+            slack_d = headroom(Float64)
             push!(
                 stmts, quote
                     $ui = $(Symbol(:u_, op.c)) - $(op.j) * p.exponent
                     $wsym = $w_expr
                     $xi = $wsym * ($f_val * $x_src)
+                    (p.exponent < 0 && binade($xi) < -$slack_d) && return false
                 end
             )
             write_bound && push!(stmts, :(@inbounds units[$i] = $ui; @inbounds weights[$(op.w)] = $wsym))

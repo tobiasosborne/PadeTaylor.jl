@@ -87,6 +87,30 @@ function newton_step(@nospecialize(problem::Problem), c::T, R, y::Vector{Scaled{
     # units of the components, chosen from the iterate and from R F
     rhs = map(v -> multiply(ρ, v.value), f)
     μ = map((a, b) -> max(size_of(a), size_of(b)), y, rhs)
+    # Propagate units for identically-zero components through the Jacobian so μ[i] is never NO_BINADE when coupled.
+    for _ in 1:M
+        changed = false
+        for i in 1:M
+            μ[i] != NO_BINADE && continue
+            e = NO_BINADE
+            if !isempty(f[i].partials)
+                for j in 1:M
+                    if !is_nothing(f[i].partials[j]) && μ[j] != NO_BINADE
+                        ej = size_of(multiply(ρ, f[i].partials[j]))
+                        ej != NO_BINADE && (e = max(e, unit_add(ej, μ[j])))
+                    end
+                end
+            end
+            if e != NO_BINADE
+                μ[i] = e
+                changed = true
+            end
+        end
+        changed || break
+    end
+    for i in 1:M
+        μ[i] == NO_BINADE && (μ[i] = 0)
+    end
     residual = map(1:M) do i
         r = pad_series(rhs[i], n, μ[i])
         q = pad_series(y[i], n + 1, μ[i])
@@ -134,6 +158,39 @@ function check_solution(@nospecialize(problem::Problem), c::T, R, y::Vector{Scal
             throw(InconsistentRHS("at z = $c the right-hand side gives $(plain_values[i - M + N]) for numbers of type $T, but $(at_germ(f[i])) for series"))
         solved || throw(InconsistentRHS("Newton's iteration did not converge to a solution of the equation at z = $c, so repeated evaluations of the right-hand side disagree"))
     end
+    check_nearby_opaque(problem, c, R, y)
+    return
+end
+# Also check plain-number vs Local evaluation at a nearby point, to catch
+# type specialisations (e.g. on Float64) that agree at the germ itself.
+function check_nearby_opaque(@nospecialize(problem::Problem), c::T, R, y::Vector{Scaled{T}}) where {T}
+    S = scalartype(T)
+    u0 = map(at_germ, y)
+    all(is_finite, u0) || return
+    step_z = (S <: AbstractFloat && abs(R) < S(1e-3)) ? one(S) : R
+    for θ in (one(S) * 3 / 8, -one(S) * 5 / 16, one(S) / 16, -one(S) / 32)
+        dz = θ * (θ == one(S) * 3 / 8 ? step_z : R)
+        qc = c + dz
+        qu = map(eachindex(u0)) do i
+            u0[i] + shift(one(T) * θ / i, y[i].e == NO_BINADE ? 0 : y[i].e)
+        end
+        all(is_finite, qu) || continue
+        plain_vals = values_at_germ(problem, qc, qu)
+        isempty(plain_vals) && continue
+        L = Local{T}
+        local_vals = try
+            vals = evaluate_rhs(problem, problem.rhs.f, L(qc), map(L, Tuple(qu)))
+            map(v -> v isa Observed ? entered(v) : convert(L, v), vals)
+        catch err
+            err isa OutsideDomain ? continue : rethrow()
+        end
+        for l in eachindex(plain_vals)
+            agrees_with_numbers(local_vals[l].value, plain_vals[l]) || throw(
+                InconsistentRHS("at z = $qc the right-hand side gives $(plain_vals[l]) for numbers of type $T, but $(at_germ(local_vals[l])) for series")
+            )
+        end
+        return
+    end
     return
 end
 # The right-hand side on plain numbers, or nothing to compare where it has no value.
@@ -155,6 +212,7 @@ abs_or_one(x) = true
 abs_or_one(x::Floating) = abs(x)
 
 function assemble_jets(n::Int, y::Vector{Scaled{T}}, state, R, D::Int) where {T}
+    S = scalartype(T)
     return map(1:(length(y) ÷ D)) do c
         u = Vector{T}(undef, n + 1)
         if D == 1
@@ -163,9 +221,34 @@ function assemble_jets(n::Int, y::Vector{Scaled{T}}, state, R, D::Int) where {T}
             # u⁽ᴰ⁻¹⁾ determines the rest: U_k = R^{D-1} (y_D)_{k-D+1} / ((k-D+2)⋯k)
             initial_coefficients!(u, y, R, D)
             e = binade(R)
-            m = shift(R, -e)^(D - 1)
+            m1 = shift(R, -e)
+            pm, pe = one(S), 0
+            for _ in 1:(D - 1)
+                pm *= m1
+                r = binade(pm)
+                if r != 0 && r != NO_BINADE
+                    pm = shift(pm, -r)
+                    pe += r
+                end
+            end
             for k in D:n
-                u[k + 1] = shift(y[D].s[k - D + 1] * m / prod((k - D + 2):k), y[D].e + (D - 1) * e)
+                coeff = y[D].s[k - D + 1] * pm
+                ek = y[D].e + (D - 1) * e + pe
+                if S <: AbstractFloat
+                    dm, de = one(S), 0
+                    for l in (k - D + 2):k
+                        dm *= l
+                        r = binade(dm)
+                        if r != 0 && r != NO_BINADE
+                            dm = shift(dm, -r)
+                            de += r
+                        end
+                    end
+                    u[k + 1] = shift(coeff / dm, ek - de)
+                else
+                    denom = prod(big(l) for l in (k - D + 2):k)
+                    u[k + 1] = shift(coeff / denom, ek)
+                end
             end
         end
         all(is_finite, u) || throw(JetOverflow("a coefficient of the jet with scale $R is not representable"))
@@ -173,10 +256,21 @@ function assemble_jets(n::Int, y::Vector{Scaled{T}}, state, R, D::Int) where {T}
     end
 end
 function initial_coefficients!(u, y, R, D::Int)
+    S = scalartype(eltype(u))
     e = binade(R)
     m = shift(R, -e)
+    fm, fe = one(S), 0
     for j in 0:(D - 1)
-        u[j + 1] = shift(y[j + 1].s[0] * m^j / factorial(j), y[j + 1].e + j * e)
+        if j > 0
+            fm *= m
+            fm /= j
+            r = binade(fm)
+            if r != 0 && r != NO_BINADE
+                fm = shift(fm, -r)
+                fe += r
+            end
+        end
+        u[j + 1] = shift(y[j + 1].s[0] * fm, y[j + 1].e + j * e + fe)
     end
     return u
 end

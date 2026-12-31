@@ -101,4 +101,28 @@ end
     @test ((1 + i * t)^(1 // 2))^2 == 1 + i * t
 end
 
+@testset "Exponent, scaling and cancellation edge cases" begin
+    # Complex exponents on real series throw NotRepresentable, non-finite throw DomainError.
+    @test_throws PadeTaylor.NotRepresentable Series([1.0, 2.0])^(0.5 + 1.0im)
+    @test_throws PadeTaylor.NotRepresentable Series([big(1) // 1, big(2) // 1])^(1 + 1im)
+    @test_throws DomainError Series([1.0, 1.0])^Inf
+    @test_throws DomainError Series([1.0, 1.0])^NaN
+    # Large float integers and large-numerator rational exponents do not overflow Int64.
+    s_big = Series([1.0, 1.0e-25, 0.0])^(1.0e20)
+    @test s_big[0] == 1.0 && isapprox(s_big[1], 1.0e-5; rtol = 1.0e-10)
+    r = (typemax(Int64) - 5) // 3
+    s_r = Series([big(1) // 1, big(1) // 1, big(0) // 1])^r
+    @test s_r[1] == Rational{BigInt}(r) && s_r[2] == Rational{BigInt}(r) * (Rational{BigInt}(r) - 1) // 2
+    # Complex{BigFloat} convolution cancels per term without losing small real parts.
+    a = [Complex(big(1.0e100), big(1.0e100)), Complex(big(1.0), big(0.0))]
+    b = [Complex(big(1.0), big(0.0)), Complex(big(1.0e100), big(1.0e100))]
+    @test real(PadeTaylor.mulcoeff(a, b, 1)) == big(1.0)
+    # Rescaling preserves subnormal accuracy and avoids overflow near floatmax.
+    @test rescale(Series([1.0, 2.0^-1074]), 1.5 * 2.0^100)[1] ≈ Float64(big(2.0)^-1074 * big(1.5) * big(2.0)^100)
+    @test rescale(Series([1.0 + 0im, 1.5e308 + 1.5e308im]), 1.0e-10 * (1.0 + 1.0im))[1] ≈ 3.0e298im
+    # Reversion scales out tiny leading coefficients instead of overflowing r^k.
+    rev = reversion(Series([0.0, 1.0e-100, 1.0e-250, 0.0, 0.0, 0.0]))
+    @test all(isfinite, rev) && rev[4] ≈ -5.0e-50
+end
+
 end

@@ -82,4 +82,17 @@ end
     @test constant(x^2 + y^2) && constant(x^2 + 3w^2) && !constant(x)
 end
 
+# Orders above 20 exceed typemax(Int64) in D! and falling factorials.
+@testset "High-order integer weights do not overflow" begin
+    z0, r1 = Rational{BigInt}(0), Rational{BigInt}(1)
+    st21 = ntuple(_ -> z0, 21)
+    for rhs in ((z, args...) -> one(z), Opaque((z, args...) -> one(z)))
+        u = jet(ODE(rhs; order = 21), z0, st21, r1, 22)
+        @test u[21] == 1 // factorial(big(21)) && u[22] == 0
+    end
+    st22 = ntuple(i -> i == 22 ? r1 : z0, 22)
+    u22 = jet(ODE((z, args...) -> args[22]; order = 22), z0, st22, r1, 23)
+    @test u22[22] == 1 // factorial(big(22)) && u22[23] == 1 // factorial(big(23))
+end
+
 end

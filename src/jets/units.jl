@@ -49,7 +49,34 @@ end
 bind_exponent(::Type{S}, r::ExactConstant) where {S} = in_field(S, real(r.value))
 bind_exponent(::Type{S}, r::Constant) where {S} = evaluate(S, r)
 
-@inline clamp_unit(e::Int) = clamp(e, NO_BINADE, -NO_BINADE)
+@noinline unit_overflow(e) = throw(JetOverflow("intermediate scale 2^$e is outside the supported exponent range"))
+@inline function check_unit(e::Int)
+    abs(e) <= MAX_UNIT || unit_overflow(e)
+    return e
+end
+@inline function unit_add(a::Int, b::Int)
+    (a == NO_BINADE || b == NO_BINADE) && return NO_BINADE
+    s, ov = Base.add_with_overflow(a, b)
+    (ov || abs(s) > MAX_UNIT) && unit_overflow(s)
+    return s
+end
+@inline function unit_sub(a::Int, b::Int)
+    a == NO_BINADE && return NO_BINADE
+    b == NO_BINADE && unit_overflow(b)
+    s, ov = Base.sub_with_overflow(a, b)
+    (ov || abs(s) > MAX_UNIT) && unit_overflow(s)
+    return s
+end
+@inline function unit_double(a::Int)
+    a == NO_BINADE && return NO_BINADE
+    s, ov = Base.add_with_overflow(a, a)
+    (ov || abs(s) > MAX_UNIT) && unit_overflow(s)
+    return s
+end
+@inline function unit_neg(a::Int)
+    a == NO_BINADE && return NO_BINADE
+    return check_unit(-a)
+end
 "The size of a unit as a weight, `2^e`."
 @inline unit(::Type{T}, e::Int) where {T} = shift(one(T), e)
 
@@ -99,33 +126,51 @@ Base.@propagate_inbounds function start!(op::Component, i, x, b, p, tape)
     return x[table_pad(eltype(x)) + 1, i] # stored by the caller, with its unit
 end
 Base.@propagate_inbounds function start!(op::Derivative, i, x, b::Bound{T}, p, tape) where {T}
-    b.units[i] = clamp_unit(b.units[op.c] - op.j * p.exponent)
+    u_c = b.units[op.c]
+    if u_c == NO_BINADE
+        b.units[i] = NO_BINADE
+        b.weights[op.w] = zero(T)
+        return zero(T)
+    end
+    e_base = unit_sub(u_c, op.j * p.exponent)
+    b.units[i] = e_base
     b.weights[op.w] = convert(T, inv(p.mantissa^op.j))
-    return derivcoeff(x, op, b, 0)
+    v = derivcoeff(x, op, b, 0)
+    if T <: MachineNumber && p.exponent < 0
+        d0 = binade(v)
+        if d0 != NO_BINADE && d0 < -headroom(T)
+            max_sh = exponent(floatmax(scalartype(T))) - 16
+            Δ = min(-d0, -op.j * p.exponent, max_sh)
+            b.units[i] = unit_sub(e_base, Δ)
+            b.weights[op.w] = shift(b.weights[op.w], Δ)
+            v = shift(v, Δ)
+        end
+    end
+    return v
 end
 Base.@propagate_inbounds function start!(op::Lin{N}, i, x, b::Bound{T}, p, tape) where {N, T}
     e0 = b.binades[op.w] # `NO_BINADE` for a zero constant
     e = e0
     for l in 1:N
-        e = max(e, b.binades[op.w + l] + b.units[op.args[l]])
+        e = max(e, unit_add(b.binades[op.w + l], b.units[op.args[l]]))
     end
-    e = clamp_unit(e)
     b.units[i] = e
     w0 = shift_const(b.constants[op.w], e0, e)
     b.weights[op.w] = w0
     for l in 1:N
-        b.weights[op.w + l] = shift_const(b.constants[op.w + l], b.binades[op.w + l] + b.units[op.args[l]], e)
+        el = unit_add(b.binades[op.w + l], b.units[op.args[l]])
+        b.weights[op.w + l] = shift_const(b.constants[op.w + l], el, e)
     end
     return w0 + lincoeff(x, op, b, 0)
 end
 Base.@propagate_inbounds function start!(op::Mul, i, x, b, p, tape)
     pad = table_pad(eltype(x))
-    b.units[i] = clamp_unit(b.units[op.a] + b.units[op.b])
+    b.units[i] = unit_add(b.units[op.a], b.units[op.b])
     return x[pad + 1, op.a] * x[pad + 1, op.b]
 end
 Base.@propagate_inbounds function start!(op::Sqr, i, x, b, p, tape)
     pad = table_pad(eltype(x))
-    b.units[i] = clamp_unit(2 * b.units[op.a])
+    b.units[i] = unit_double(b.units[op.a])
     v = x[pad + 1, op.a]
     return v * v
 end
@@ -133,7 +178,7 @@ Base.@propagate_inbounds function start!(op::Div, i, x, b::Bound{T}, p, tape) wh
     pad = table_pad(eltype(x))
     d = x[pad + 1, op.b]
     iszero(d) && singular(tape, p, "divides by", op.b)
-    b.units[i] = clamp_unit(b.units[op.a] - b.units[op.b])
+    b.units[i] = unit_sub(b.units[op.a], b.units[op.b])
     b.inv_lead[i] = inv(d)
     return x[pad + 1, op.a] / d
 end
@@ -141,7 +186,7 @@ Base.@propagate_inbounds function start!(op::Inv, i, x, b::Bound{T}, p, tape) wh
     pad = table_pad(eltype(x))
     d = x[pad + 1, op.b]
     iszero(d) && singular(tape, p, "divides by", op.b)
-    b.units[i] = clamp_unit(-b.units[op.b])
+    b.units[i] = unit_neg(b.units[op.b])
     q0 = inv(d)
     b.inv_lead[i] = -q0
     return q0
@@ -173,7 +218,8 @@ Base.@propagate_inbounds function start!(op::Integ, i, x, b::Bound{T}, p, tape) 
     y = leading_of(op.f, a0, b.units[op.a], op.a, p, tape)
     e = max(binade(y), b.units[op.e])
     b.units[i] = e
-    b.weights[op.w] = branch_sign(op.f, y, x[pad + 1, op.y]) * unit(T, b.units[op.e] - e)
+    b.weights[op.w] = b.units[op.e] == NO_BINADE ? zero(T) :
+        branch_sign(op.f, y, x[pad + 1, op.y]) * unit(T, b.units[op.e] - e)
     return shift(y, -e)
 end
 Base.@propagate_inbounds function start!(op::Pow, i, x, b, p, tape)
@@ -203,6 +249,10 @@ end
 # only after the pass.
 @inline finish!(op::Operation, i, b) = nothing
 @inline function finish!(op::Chain, i, b::Bound{T}) where {T}
+    if b.units[op.e] == NO_BINADE || b.units[op.y] == NO_BINADE || b.units[i] == NO_BINADE
+        b.weights[op.w] = zero(T)
+        return nothing
+    end
     σ = shift(b.constants[op.w], b.binades[op.w])
     b.weights[op.w] = shift(σ, b.units[op.e] + b.units[op.y] - b.units[i])
     return nothing
@@ -223,12 +273,31 @@ end
         return s
     end
 end
-@inline function derivcoeff(x, op::Derivative, b, k::Int)
-    pad = table_pad(eltype(x))
-    f = 1
-    for l in 1:op.j
+@inline function rising_weight(::Type{S}, k::Int, j::Int) where {S <: AbstractFloat}
+    f = one(S)
+    for l in 1:j
         f *= k + l
     end
+    return f
+end
+@inline function rising_weight(::Type{S}, k::Int, j::Int) where {S}
+    f = 1
+    for l in 1:j
+        f, ov = Base.mul_with_overflow(f, k + l)
+        ov && return rising_weight_big(k, j)
+    end
+    return f
+end
+@noinline function rising_weight_big(k::Int, j::Int)
+    f = big(1)
+    for l in 1:j
+        f *= k + l
+    end
+    return f
+end
+@inline function derivcoeff(x, op::Derivative, b, k::Int)
+    pad = table_pad(eltype(x))
+    f = rising_weight(scalartype(eltype(x)), k, op.j)
     return @inbounds b.weights[op.w] * (f * x[pad + k + op.j + 1, op.c])
 end
 

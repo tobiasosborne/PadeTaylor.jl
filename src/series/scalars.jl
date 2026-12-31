@@ -29,11 +29,14 @@ types stay exact, floating-point coefficients get `r` rounded once.
 """
 exponent_in(::Type{T}, r::Integer) where {T <: Number} = r
 exponent_in(::Type{T}, r::Rational) where {T <: Number} = r
+exponent_in(::Type{T}, r::Rational) where {T <: Exactly} = convert(scalartype(T), r)
 exponent_in(::Type{T}, r::Real) where {T <: Number} = rationalize_exactly(r)
 exponent_in(::Type{T}, r::Integer) where {T <: Floating} = r
 exponent_in(::Type{T}, r::Real) where {T <: Floating} = convert(scalartype(T), r)
 exponent_in(::Type{T}, r::Rational) where {T <: Floating} = convert(scalartype(T), r)
 exponent_in(::Type{T}, r::AbstractIrrational) where {T <: Exactly} = throw(NotRepresentable("the exponent $r: the power", r, T))
+exponent_in(::Type{T}, r::Complex) where {T <: Real} =
+    isreal(r) ? exponent_in(T, real(r)) : throw(NotRepresentable("the power $r", r, T))
 exponent_in(::Type{T}, r::Complex) where {T <: Number} = convert(T, r)
 
 rationalize_exactly(r::AbstractFloat) = Rational{BigInt}(r)
@@ -60,7 +63,7 @@ function leading(f::F, x::T) where {F, T <: Number}
 end
 
 in_domain(f, x) = true
-in_domain(::typeof(log), x::Real) = x >= 0
+in_domain(::typeof(log), x::Real) = x > 0
 in_domain(::typeof(sqrt), x::Real) = x >= 0
 in_domain(::typeof(asin), x::Real) = abs(x) <= 1
 
@@ -155,7 +158,9 @@ end
 binade(z::Complex{<:Base.IEEEFloat}) = max(binade(real(z)), binade(imag(z)))
 
 "The binade of zero: below everything, and far from the edge of `Int`."
-const NO_BINADE = -(1 << 40)
+const NO_BINADE = -(1 << 60)
+"Largest finite unit exponent allowed before reporting overflow."
+const MAX_UNIT = 1 << 58
 
 "Exact multiplication by `2^e` (rounding only into the subnormal range)."
 shift(x::Number, e::Int) = x

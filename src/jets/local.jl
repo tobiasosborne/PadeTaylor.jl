@@ -11,7 +11,7 @@ end
 function normalised(s::Series{T}, e::Int = 0) where {T}
     m = maximum(binade, s.coefficients)
     (m == NO_BINADE || m == 0) && return Scaled{T}(s, m == 0 ? e : 0)
-    return Scaled{T}(map(x -> shift(x, -m), s), clamp_unit(e + m))
+    return Scaled{T}(map(x -> shift(x, -m), s), unit_add(e, m))
 end
 "The series itself; throws when it does not fit the number type."
 function plain(x::Scaled, what = "a coefficient of the right-hand side")
@@ -117,7 +117,8 @@ Base.literal_pow(::typeof(^), x::Local, ::Val{p}) where {p} = x^p
 Base.:^(x::Local, r::Rational) = fractional(x, r)
 Base.:^(x::Local, r::AbstractFloat) = fractional(x, r)
 function fractional(x::Local{T}, r) where {T}
-    isinteger(r) && return x^Integer(r)
+    r isa Floating && !isfinite(r) && throw(DomainError(r, "The exponent must be finite."))
+    isinteger(r) && return x^exact_integer(r)
     r == 1 // 2 && return sqrt(x)
     v = apply(a -> a^r, x.value)
     slope = multiply(Scaled(Series([convert(T, exponent_in(T, r))]), 0), divide(v, x.value))
@@ -136,7 +137,14 @@ function Base.exp(x::Local)
     v = apply(exp, x.value)
     return through(x, v, v)
 end
-Base.log(x::Local{T}) where {T} = through(x, apply(log, x.value), divide(Scaled(Series([one(T)]), 0), x.value))
+function apply_log(a::Scaled{T}) where {T}
+    if T <: MachineNumber && a.e != 0
+        s = log(a.s)
+        return normalised(s + a.e * log(scalartype(T)(2)))
+    end
+    return apply(log, a)
+end
+Base.log(x::Local{T}) where {T} = through(x, apply_log(x.value), divide(Scaled(Series([one(T)]), 0), x.value))
 function Base.sincos(x::Local)
     s, c = apply(sin, x.value), apply(cos, x.value)
     return through(x, s, c), through(x, c, negate(s))

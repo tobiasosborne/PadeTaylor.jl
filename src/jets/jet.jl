@@ -76,11 +76,29 @@ function make_workspace(problem::P, rhs::Traced, ::Type{T}, n::Int) where {N, D,
     res = shaped(problem, buf.jets)
     return TapeWorkspace{T, S, P, typeof(res)}(problem, buf, Ref(false), res)
 end
+function inv_rising(::Type{S}, k::Int, D::Int) where {S}
+    p = one(S)
+    for l in 1:D
+        p *= k + l
+    end
+    if S <: AbstractFloat && !isfinite(p)
+        return inv_rising_exact(S, k, D)
+    end
+    return inv(p)
+end
+@noinline function inv_rising_exact(::Type{S}, k::Int, D::Int) where {S <: AbstractFloat}
+    p = big(1)
+    for l in 1:D
+        p *= k + l
+    end
+    return convert(S, inv(Rational{BigInt}(p)))
+end
+
 function Buffers{T, S}(@nospecialize(tape::Tape), n::Int) where {T, S}
     N, D = Tuple(shape(tape))::NTuple{2, Int}
     m = length(tape)
     stride = table_stride(T, n)
-    rising = S[inv(one(S) * prod(k + l for l in 1:D)) for k in 0:(n - D)]
+    rising = S[inv_rising(S, k, D) for k in 0:(n - D)]
     inv_k = S[inv(one(S) * k) for k in 1:max(1, n - D)]
     acc = T <: MachineNumber ? fill(zero(T), stride, m) : Matrix{T}(undef, 0, 0)
     return Buffers{T, S}(
@@ -313,11 +331,11 @@ end
         v1 = @inbounds u[2]
         e1 = binade(v1)
         m1 = e1 == NO_BINADE ? v1 : (scaled ? shift(v1, -e1) : shift(v1, -e1) * p.mantissa)
-        e1s = (e1 == NO_BINADE || scaled) ? e1 : clamp_unit(e1 + p.exponent)
+        e1s = (e1 == NO_BINADE || scaled) ? e1 : unit_add(e1, p.exponent)
         eu = max(e0, e1s)
         @inbounds w.bound.units[1] = eu
-        @inbounds w.table[pad + 1, 1] = shift(m0, e0 - eu)
-        @inbounds w.table[pad + 2, 1] = shift(m1, e1s - eu)
+        @inbounds w.table[pad + 1, 1] = e0 == NO_BINADE ? m0 : shift(m0, e0 - eu)
+        @inbounds w.table[pad + 2, 1] = e1s == NO_BINADE ? m1 : shift(m1, e1s - eu)
     elseif N == 1
         s = shape(tape)
         set_lead!(w, s, u, scaled, p)
@@ -341,12 +359,26 @@ end
     return nothing
 end
 
-@inline function needs_raise(w::Buffers{T}, s::Shape{N, D}, outs, p::JetPoint) where {N, D, T}
+@inline function target_unit(w::Buffers{T}, c::Int, out_c::Int, D::Int, p::JetPoint) where {T}
+    pad = table_pad(T)
+    u_out = @inbounds w.bound.units[out_c]
+    u_out == NO_BINADE && return NO_BINADE
+    f0 = @inbounds w.table[pad + 1, out_c]
+    ef = binade(f0)
+    if ef == NO_BINADE
+        (@inbounds w.bound.units[c]) == NO_BINADE || return NO_BINADE
+        return unit_add(u_out, D * p.exponent)
+    end
+    return unit_add(unit_add(u_out, ef), D * p.exponent)
+end
+
+@inline function needs_raise(w::Buffers{T}, s, outs, p::JetPoint) where {T}
     units, slack = w.bound.units, headroom(T)
     slack == 0 && return false
-    @inbounds for c in 1:N
-        e = clamp_unit(units[outs[c]] + D * p.exponent)
-        e > units[c] + slack && return true
+    D = lowest(s)
+    @inbounds for c in 1:components(s)
+        e = target_unit(w, c, outs[c], D, p)
+        e != NO_BINADE && e > units[c] + slack && return true
     end
     return false
 end
@@ -359,11 +391,17 @@ end
 
 # Turn the initial values into mantissas and binades of Taylor coefficients.
 function set_lead!(w::Buffers{T, S}, s, u, scaled::Bool, p::JetPoint) where {T, S}
-    factor = one(S) # R^{j-1} / (j-1)!, without its power of two
+    factor = one(S) # R^{j-1} / (j-1)!, with binary exponent `fe`
+    fe = 0
     @inbounds for j in 1:lowest(s)
         if j > 1 && !scaled
             factor *= p.mantissa
             j > 2 && (factor /= j - 1)
+            rf = binade(factor)
+            if rf != 0 && rf != NO_BINADE
+                factor = shift(factor, -rf)
+                fe += rf
+            end
         end
         for c in 1:components(s)
             v = u[max(j, c)]
@@ -372,7 +410,7 @@ function set_lead!(w::Buffers{T, S}, s, u, scaled::Bool, p::JetPoint) where {T, 
                 w.lead[j, c] = v
             else
                 w.lead[j, c] = shift(v, -e) * factor
-                scaled || (e = clamp_unit(e + (j - 1) * p.exponent))
+                scaled || (e = unit_add(e, (j - 1) * p.exponent + fe))
             end
             w.lead_binade[j, c] = e
         end
@@ -380,19 +418,101 @@ function set_lead!(w::Buffers{T, S}, s, u, scaled::Bool, p::JetPoint) where {T, 
     return
 end
 
+@inline function unit_gap(units::Vector{Int}, out_c::Int, c::Int, D::Int, p::JetPoint)
+    uo, uc = (@inbounds units[out_c]), (@inbounds units[c])
+    (uo == NO_BINADE || uc == NO_BINADE) && return 0
+    return uo + D * p.exponent - uc
+end
+
 # Choose the unit of each component from its first D + 1 coefficients, and with it
 # all other units. A component that starts at zero gets its unit from its
 # derivative, which may take one sweep per component.
-function balance!(w::Buffers, tape, p::JetPoint)
+function balance!(w::Buffers{T}, tape, p::JetPoint) where {T}
     s = shape(tape)
+    N, D = components(s), lowest(s)
+    outs = outputs(tape)
     first_units!(w, s)
-    for sweep in 0:components(s)
-        place_lead!(w, s)
-        start_all!(tape, w.table, w.bound, p)
-        sweep == components(s) && break # the units must not change after the last sweep
-        raise_units!(w, s, outputs(tape), p) || break
+    place_lead!(w, s)
+    start_all!(tape, w.table, w.bound, p)
+    if needs_raise(w, s, outs, p)
+        balance_raise!(w, tape, s, outs, N, D, p)
     end
     return finish_all!(tape, w.table, w.bound)
+end
+@noinline function balance_raise!(w::Buffers{T}, tape, s, outs, N::Int, D::Int, p::JetPoint) where {T}
+    units, slack = w.bound.units, headroom(T)
+    pad = table_pad(T)
+    max_exp = T <: MachineNumber ? exponent(floatmax(scalartype(T))) : 0
+    max_drop = max(0, max_exp - 12)
+    old_u = Vector{Int}(undef, N)
+    old_gap = Vector{Int}(undef, N)
+    old_nz = Vector{Bool}(undef, N)
+    raised_mask = Vector{Bool}(undef, N)
+    for sweep in 1:N
+        any_raised = false
+        @inbounds for c in 1:N
+            old_u[c] = units[c]
+            old_gap[c] = unit_gap(units, outs[c], c, D, p)
+            old_nz[c] = !iszero(w.table[pad + 1, outs[c]])
+            raised_mask[c] = false
+            e = target_unit(w, c, outs[c], D, p)
+            if e != NO_BINADE && e > units[c] + slack
+                if units[c] != NO_BINADE
+                    # Never flush any nonzero initial condition of component c into underflow.
+                    min_lb = typemax(Int)
+                    for j in 1:D
+                        lb = w.lead_binade[j, c]
+                        lb != NO_BINADE && (min_lb = min(min_lb, lb))
+                    end
+                    if min_lb != typemax(Int) && e - min_lb > max_drop
+                        e = min_lb + max_drop
+                    end
+                end
+                if e > units[c] + slack
+                    units[c] = e
+                    raised_mask[c] = true
+                    any_raised = true
+                end
+            end
+        end
+        any_raised || break
+        place_lead!(w, s)
+        threw = false
+        try
+            start_all!(tape, w.table, w.bound, p)
+        catch err
+            if err isa SingularGerm
+                threw = true
+            else
+                rethrow()
+            end
+        end
+        rolled_back = false
+        @inbounds for c in 1:N
+            raised_mask[c] || continue
+            if old_u[c] != NO_BINADE
+                new_gap = unit_gap(units, outs[c], c, D, p)
+                new_nz = !threw && !iszero(w.table[pad + 1, outs[c]])
+                if threw || (old_nz[c] && !new_nz) || new_gap > old_gap[c]
+                    units[c] = old_u[c]
+                    rolled_back = true
+                end
+            else
+                # Component started at zero (NO_BINADE); if raising it pushed `gains` out of range, use neutral unit 0.
+                new_gap = unit_gap(units, outs[c], c, D, p)
+                if threw || new_gap > max_exp - 16
+                    units[c] = 0
+                    rolled_back = true
+                end
+            end
+        end
+        if rolled_back
+            place_lead!(w, s)
+            start_all!(tape, w.table, w.bound, p)
+            break
+        end
+    end
+    return
 end
 function first_units!(w::Buffers, s)
     @inbounds for c in 1:components(s)
@@ -407,21 +527,10 @@ end
 function place_lead!(w::Buffers{T}, s) where {T}
     pad = table_pad(T)
     @inbounds for c in 1:components(s), j in 1:lowest(s)
-        w.table[pad + j, c] = shift(w.lead[j, c], w.lead_binade[j, c] - w.bound.units[c])
+        lb = w.lead_binade[j, c]
+        w.table[pad + j, c] = lb == NO_BINADE ? w.lead[j, c] : shift(w.lead[j, c], lb - w.bound.units[c])
     end
     return
-end
-function raise_units!(w::Buffers{T}, s, outs, p::JetPoint) where {T}
-    units, slack, raised = w.bound.units, headroom(T), false
-    slack == 0 && return false
-    @inbounds for c in 1:components(s)
-        e = clamp_unit(units[outs[c]] + lowest(s) * p.exponent)
-        if e > units[c] + slack
-            units[c] = e
-            raised = true
-        end
-    end
-    return raised
 end
 
 # --- Order sweep (`run!`) --------------------------------------------------
@@ -454,9 +563,13 @@ function run!(w::Buffers, tape::Listed, p::JetPoint)
 end
 
 "`R^D` in the units of each component and of its right-hand side."
-@inline function rates(w::Buffers, s, outs, p::JetPoint)
+@inline function rates(w::Buffers{T, S}, s, outs, p::JetPoint) where {T, S}
     m, units = repeated_product(p.mantissa, lowest(s)), w.bound.units
-    return for_each_component(c -> shift(m, lowest(s) * p.exponent + (@inbounds units[outs[c]]) - (@inbounds units[c])), s)
+    return for_each_component(s) do c
+        uo = @inbounds units[outs[c]]
+        uc = @inbounds units[c]
+        (uo == NO_BINADE || uc == NO_BINADE) ? zero(S) : shift(m, lowest(s) * p.exponent + uo - uc)
+    end
 end
 @inline for_each_component(f::F, ::Shape{N}) where {F, N} = ntuple(f, Val(N))
 for_each_component(f::F, s::NTuple{2, Int}) where {F} = map(f, 1:components(s))
@@ -574,10 +687,10 @@ the next germ.
     values = evaluate_rhs(problem, problem.rhs.f, p.centre, Tuple(v))::Tuple
     comparable = all(is_finite, values)
     comparable && compare(w, ops, p, values)
-    compare_nearby!(w, ops, problem, p, v)
+    nearby_ok = compare_nearby!(w, ops, problem, p, v)
     set_lead!(w, shape(ops), u, scaled, p) # back to the germ
     balance!(w, ops, p)
-    return comparable
+    return comparable && nearby_ok
 end
 
 # The second point is off by a fraction of the scale in `z`, and of the unit of
@@ -585,8 +698,11 @@ end
 # of a function, which says nothing about the trace. Then another one is tried.
 function compare_nearby!(w::Buffers{T, S}, ops::Listed, @nospecialize(problem::Problem), p::JetPoint, v::Vector{T}) where {T, S}
     units, D = w.bound.units[1:length(w.jets)], lowest(shape(ops))
-    for θ in (one(S) * 3 / 8, -one(S) * 5 / 16)
-        q = JetPoint{T, S}(p.centre + θ * shift(p.mantissa, p.exponent), p.mantissa, p.exponent)
+    R = shift(p.mantissa, p.exponent)
+    step_z = (S <: AbstractFloat && abs(R) < S(1e-3)) ? one(S) : R
+    for θ in (one(S) * 3 / 8, -one(S) * 5 / 16, one(S) / 16, -one(S) / 32)
+        dz = θ * (θ == one(S) * 3 / 8 ? step_z : R)
+        q = JetPoint{T, S}(p.centre + dz, p.mantissa, p.exponent)
         x = map(eachindex(v)) do i
             c, j = D == 1 ? (i, 0) : (1, i - 1)
             v[i] + shift(one(T) * θ / i, units[c] == NO_BINADE ? 0 : units[c] - j * p.exponent)
@@ -600,9 +716,10 @@ function compare_nearby!(w::Buffers{T, S}, ops::Listed, @nospecialize(problem::P
             err isa OutsideDomain ? continue : rethrow()
         end
         all(is_finite, values) || continue
-        return compare(w, ops, q, values)
+        compare(w, ops, q, values)
+        return true
     end
-    return
+    return false
 end
 "What a function throws where it has no value."
 const OutsideDomain = Union{AnalysisError, DomainError, DivideError, OverflowError, InexactError, ArgumentError}
@@ -633,7 +750,7 @@ magnitude(w::Buffers, i, value) = nothing
 
 # Exact, unless a constant of the author made the right-hand side a float.
 agree(x::Number, y::Number, ::Nothing) = y isa Floating ? isapprox(x, y; rtol = sqrt(eps())) : x == y
-agree(x::T, y::Number, size::Real) where {T <: Floating} = abs(x - y) <= sqrt(eps(scalartype(T))) * size
+agree(x::T, y::Number, size::Real) where {T <: Floating} = abs(x - y) <= min(sqrt(eps(scalartype(T))), 4096 * eps(scalartype(T))) * size
 
 """
     jet(problem, centre, state, scale, n)

@@ -93,12 +93,18 @@ which local laws can be inferred from the singularities we observe?
 
 None has been checked on `main` by running it.
 
-- Jets: integer weights overflow before entering the number field
-  (`u⁽²¹⁾ = 1` over `Rational{BigInt}` is wrong at degree 21).
-- Jets: `u^64 * v^63` at state `(2.0, 0.5)` throws a false overflow, and a unit
-  clamp returns 1.0 instead of 2.0 at exponent 2^41.
-- Jets: a right-hand side with a `Float64` specialisation gives a wrong
-  coefficient, and a reused workspace gave a wrong jet.
+- ~~Jets: integer weights overflow before entering the number field
+  (`u⁽²¹⁾ = 1` over `Rational{BigInt}` is wrong at degree 21).~~ (reproduced and
+  fixed in `rising`, `derivcoeff`, `push.jl`, `doubling.jl`, and `powcoeff`)
+- ~~Jets: `u^64 * v^63` at state `(2.0, 0.5)` throws a false overflow, and a unit
+  clamp returns 1.0 instead of 2.0 at exponent 2^41.~~ (reproduced and fixed via
+  actual-output unit balancing with rollback, derivative scale adjustment, and
+  checked `MAX_UNIT = 2^58` unit arithmetic)
+- ~~Jets: a right-hand side with a `Float64` specialisation gives a wrong
+  coefficient, and a reused workspace gave a wrong jet.~~ (`Float64`
+  specialisations in `Opaque`, small-diff, and tiny-`R` traced cases reproduced
+  and fixed; pure workspace reuse without a type specialisation did not reproduce
+  on `main`, while missed `compare_nearby!` checks no longer mark `ws.checked[]`)
 - ~~Kernels: the Taylor and tau error profiles gave false reads on nearly
   symmetric jets. A fix is merged, reported to leave none.~~ (stride ≤ 5 cases
   such as Painlevé I `u(0)=ε`, half-period `℘`, and `tan` verified fixed on `main`)

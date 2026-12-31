@@ -186,4 +186,13 @@ end
     @test outcome(() -> jet!(JetWorkspace(p, Float64, n), 0.0, 1.3, 0.5)) == InconsistentRHS
 end
 
+# Register-resident Tile N with a bounded-degree Theta(Var) node (e.g. log(z)).
+@testset "Bounded-degree Theta on register Tile N" begin
+    p = first_order((z, u) -> log(z) + u^2)
+    ws = JetWorkspace(p, Float64, 40)
+    jc = jet!(ws, 1.0, 0.5, 0.25)
+    jw = jet(p, 1.0, 0.5, 0.25, 40)
+    @test all(jc[k] === jw[k] for k in 0:40)
+end
+
 end

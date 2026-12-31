@@ -71,6 +71,17 @@ end
     ws = JetWorkspace(eq, Float64, 5)
     @test jet!(ws, 0.0, 1.0e-200, 1.0)[1] == 1.0e-200
     @test says(() -> jet!(ws, 0.0, 1.0, 1.0), InconsistentRHS)
+    # Float64 specialisations that agree at the germ, differ slightly, or hide behind a tiny scale
+    f_spec_z(z, u) = u + z
+    f_spec_z(z::Float64, u::Float64) = u + 2z
+    @test says(() -> jet(first_order(f_spec_z), 0.0, 1.0, 1.0, 5), InconsistentRHS)
+    @test says(() -> jet(first_order(Opaque(f_spec_z)), 0.0, 1.0, 1.0, 5), InconsistentRHS)
+    f_spec_small(z, u) = u
+    f_spec_small(z::Float64, u::Float64) = u + 1.0e-10
+    @test says(() -> jet(first_order(f_spec_small), 0.0, 1.0, 1.0, 5), InconsistentRHS)
+    f_spec_tinyR(z, u) = u + z^2
+    f_spec_tinyR(z::Float64, u::Float64) = u + 2z^2
+    @test says(() -> jet(first_order(f_spec_tinyR), 0.0, 1.0, 1.0e-10, 5), InconsistentRHS)
 end
 
 # `Tape.solves_unique`: on its branch the equation is an ordinary one.

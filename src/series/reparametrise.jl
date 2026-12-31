@@ -61,14 +61,20 @@ function rescale!(b::AbstractVector, a::AbstractVector, λ::Number)
     e = binade(c)
     m = shift(c, -e)
     p, q = m, e # λ^k = p 2^q with p of size one
-    b[2] = shift(a[2] * p, q)
+    b[2] = scaled_product(a[2], p, q)
     for k in 2:(length(b) - 1)
         p *= m
         r = binade(p)
         p, q = shift(p, -r), q + r + e
-        b[k + 1] = shift(a[k + 1] * p, q)
+        b[k + 1] = scaled_product(a[k + 1], p, q)
     end
     return b
+end
+@inline function scaled_product(x, p, q::Int)
+    ea = binade(x)
+    ea == NO_BINADE && return x * p
+    ea == 0 && return shift(x * p, q)
+    return shift(shift(x, -ea) * p, q + ea)
 end
 rescale!(a::AbstractVector, λ::Number) = rescale!(a, a, λ)
 
@@ -184,7 +190,17 @@ function reversion(a::Series{T}) where {T}
     )
     F = fieldtype_of(T)
     n = order(a)
-    h = Vector{F}(a[1:n]) # a / t
+    e = binade(convert(F, a[1]))
+    h = Vector{F}(undef, n)
+    if e != 0 && e != NO_BINADE
+        for j in 1:n
+            h[j] = shift(convert(F, a[j]), -j * e)
+        end
+    else
+        for j in 1:n
+            h[j] = a[j]
+        end
+    end
     p = similar(h)
     b = fresh_vector(F, n)
     b[1] = zero(F)
@@ -196,7 +212,8 @@ function reversion(a::Series{T}) where {T}
         for j in 1:(k - 1)
             p[j + 1] = powcoeff(h, p, -k, j)
         end
-        b[k + 1] = p[k] / k
+        bk = p[k] / k
+        b[k + 1] = (e != 0 && e != NO_BINADE) ? shift(bk, -e) : bk
     end
     return Series(b)
 end

@@ -327,8 +327,14 @@ function Base.:^(a::Series, m::Integer)
     return result
 end
 
+exact_integer(x::Integer) = x
+exact_integer(x::Rational) = Integer(x)
+exact_integer(x::AbstractFloat) = abs(x) < Float64(1 << 62) ? Int(x) : BigInt(x)
+exact_integer(x::Real) = Integer(x)
+
 function Base.:^(a::Series{T}, r::Number) where {T}
-    isreal(r) && isinteger(real(r)) && return infield(a)^Integer(real(r))
+    r isa Floating && !isfinite(r) && throw(DomainError(r, "The exponent must be finite."))
+    isreal(r) && isinteger(real(r)) && return infield(a)^exact_integer(real(r))
     r == 1 // 2 && return sqrt(a)
     return root_series("power $r", a, r) do b
         c = infield(b)
