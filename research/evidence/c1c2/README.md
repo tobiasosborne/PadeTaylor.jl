@@ -126,6 +126,10 @@ is **not met**. ADR 0007 has the derivation.
 | loads of the square, two per cycle | 52 |
 | jet, `ComplexF64` | 448 |
 
+`straight_line.jl` printed, at a load average of 13, 54 and 56 ns for the same
+recurrence written out for order 30, against 127 and 128 ns for `run!`. The
+recurrence loses its time to control flow, not to its dependency chain.
+
 In the gate each jet starts from the result of the one before, which rules out an
 overlap between two calls: there the same jet takes 214 to 254 ns.
 
