@@ -44,18 +44,22 @@ Base.show(io::IO, ws::JetWorkspace{T}) where {T} = print(io, "JetWorkspace{", T,
 # that works on it is compiled once per number type.
 struct Buffers{T, S}
     order::Int
-    table::Matrix{T}            # one column per node; columns 1:N hold the solution
+    stride::Int
+    table::Matrix{T}            # one column per node (padded for Float64); columns 1:N hold the solution
+    acc::Matrix{T}              # PUSH accumulators for buffer-backed convolutions
     bound::Bound{T, S}
     rising::Vector{S}           # 1 / ((k+1)⋯(k+D)) at index k + 1
+    inv_k::Vector{S}            # 1 / k at index k
     lead::Matrix{T}             # mantissas of the initial coefficients (j, component) …
     lead_binade::Matrix{Int}    # … and their binary exponents
     jets::Vector{Vector{T}}
 end
 
-struct TapeWorkspace{T, S, P <: Problem} <: JetWorkspace{T}
+struct TapeWorkspace{T, S, P <: Problem, R} <: JetWorkspace{T}
     problem::P
     buffers::Buffers{T, S}
     checked::Base.RefValue{Bool}
+    result::R
 end
 
 function JetWorkspace(problem::Problem{N, D}, ::Type{T}, n::Integer) where {N, D, T <: Number}
@@ -68,45 +72,46 @@ end
 
 function make_workspace(problem::P, rhs::Traced, ::Type{T}, n::Int) where {N, D, P <: Problem{N, D}, T}
     S = scalartype(T)
-    return TapeWorkspace{T, S, P}(problem, Buffers{T, S}(rhs.tape, n), Ref(false))
+    buf = Buffers{T, S}(rhs.tape, n)
+    res = shaped(problem, buf.jets)
+    return TapeWorkspace{T, S, P, typeof(res)}(problem, buf, Ref(false), res)
 end
 function Buffers{T, S}(@nospecialize(tape::Tape), n::Int) where {T, S}
     N, D = Tuple(shape(tape))::NTuple{2, Int}
+    m = length(tape)
+    stride = table_stride(T, n)
     rising = S[inv(one(S) * prod(k + l for l in 1:D)) for k in 0:(n - D)]
+    inv_k = S[inv(one(S) * k) for k in 1:max(1, n - D)]
+    acc = T <: MachineNumber ? fill(zero(T), stride, m) : Matrix{T}(undef, 0, 0)
     return Buffers{T, S}(
-        n, fill(zero(T), n + 1, length(tape)), Bound{T}(tape), rising,
+        n, stride, fill(zero(T), stride, m), acc, Bound{T}(tape), rising, inv_k,
         zeros(T, D, N), zeros(Int, D, N), [zeros(T, n + 1) for _ in 1:N]
     )
 end
 order(ws::TapeWorkspace) = ws.buffers.order
 
 # Straight-line code over the tape: one call per node, with its operands constant.
-#
-# Inlining the kernels saves a call per node and order, which is a quarter of
-# the time for Painlevé I, but compiles all of them anew for every equation:
-# seconds for Painlevé VI. So only the steps of short tapes over machine numbers
-# are inlined.
-# Longer ones call kernels that are compiled once per operation and number type.
-const INLINED_NODES = 4
-inlined(ops, x) = length(ops) <= INLINED_NODES && eltype(x) <: MachineNumber # `x` is a type here
+# Short/medium tapes inline `start!`; long tapes call shared kernels compiled
+# once per operation and number type.
+const INLINED_START_NODES = 16
 
-Base.@constprop :none @noinline start_call!(op, i, x, b, p) = @inbounds start!(op, i, x, b, p)
+Base.@constprop :none @noinline start_call!(op, i, x, b, p, tape) = @inbounds start!(op, i, x, b, p, tape)
 Base.@constprop :none @noinline finish_call!(op, i, b) = finish!(op, i, b)
 Base.@constprop :none @noinline step_call(op, i, x, b, k) = step(op, i, x, b, k)
 
-@generated function start_all!(::Tape{N, D, Ops}, x, b, p) where {N, D, Ops}
-    calls = [:(@inbounds x[1, $i] = start_call!($op, $i, x, b, p)) for (i, op) in enumerate(Ops)]
+@generated function start_all!(tape::Tape{N, D, Ops}, x, b, p) where {N, D, Ops}
+    f = length(Ops) <= INLINED_START_NODES && eltype(x) <: MachineNumber ? start! : start_call!
+    pad = table_pad(eltype(x))
+    calls = [
+        op isa Component ? nothing : :(@inbounds x[$(pad + 1), $i] = $f($op, $i, x, b, p, tape))
+            for (i, op) in enumerate(Ops)
+    ]
+    filter!(!isnothing, calls)
     return Expr(:block, Expr(:meta, :inline), calls..., nothing)
 end
 @generated function finish_all!(::Tape{N, D, Ops}, x, b) where {N, D, Ops}
-    return Expr(:block, Expr(:meta, :inline), [:(finish_call!($op, $i, b)) for (i, op) in enumerate(Ops)]..., nothing)
-end
-@generated function step_all!(::Tape{N, D, Ops}, x, b, k) where {N, D, Ops}
-    f = inlined(Ops, x) ? step : step_call
-    calls = [
-        :(y = $f($op, $i, x, b, k); @inbounds x[k + 1, $i] = y)
-            for (i, op) in enumerate(Ops) if !(op isa Component)
-    ]
+    calls = [:(finish!($op, $i, b)) for (i, op) in enumerate(Ops) if op isa Chain]
+    isempty(calls) && return Expr(:block, Expr(:meta, :inline), nothing)
     return Expr(:block, Expr(:meta, :inline), calls..., nothing)
 end
 
@@ -116,14 +121,22 @@ struct Listed
     ops::Vector{Operation}
     outputs::Vector{Int}
     shape::NTuple{2, Int}
+    tape::Tape
+    plan::TapePlan
 end
-Listed(@nospecialize(tape::Tape)) = Listed(collect(Operation, operations(tape)), collect(Int, outputs(tape)), Tuple(shape(tape)))
+function Listed(@nospecialize(tape::Tape))
+    ops = collect(Operation, operations(tape))
+    outs = collect(Int, outputs(tape))
+    s = Tuple(shape(tape))::NTuple{2, Int}
+    return Listed(ops, outs, s, tape, analyze_tape(ops, outs, s[1]))
+end
 shape(tape::Listed) = tape.shape
 outputs(tape::Listed) = tape.outputs
 
 function start_all!(tape::Listed, x, b, p)
+    pad = table_pad(eltype(x))
     for (i, op) in enumerate(tape.ops)
-        x[1, i] = start_call!(op, i, x, b, p)
+        x[pad + 1, i] = start_call!(op, i, x, b, p, tape.tape)
     end
     return
 end
@@ -186,20 +199,38 @@ julia> U[3] ≈ 4 * 0.5^3
 true
 ```
 """
+function jet!(ws::TapeWorkspace{Float64, Float64}, centre::Float64, state::NTuple{M, Float64}, scale::Float64) where {M}
+    w, tape = ws.buffers, ws.problem.rhs.tape
+    if ws.checked[] && jet_try_fast!(w.table, w.bound, w.rising, w.stride, w.order, ws.result, tape, centre, state, false, scale)
+        return ws.result
+    end
+    return jet_general!(ws, centre, state, scale)
+end
+
+function jet!(ws::TapeWorkspace{T, S}, centre::Number, state, scale::Number) where {T <: MachineNumber, S}
+    return jet_general!(ws, centre, state, scale)
+end
+
+@noinline function jet_general!(ws::TapeWorkspace{T, S}, centre::Number, state, scale::Number) where {T <: MachineNumber, S}
+    w, tape = ws.buffers, ws.problem.rhs.tape
+    p = locate(w, tape, centre, scale)
+    u = initial_values(T, state, shape(tape))
+    place_and_balance!(w, tape, u, state isa TaylorState, p)
+    ws.checked[] || check_first_germ!(ws, p, state)
+    run!(w, tape, p)
+    output_fast!(w, ws.result, p)
+    return ws.result
+end
+
 function jet!(ws::TapeWorkspace, centre::Number, state, scale::Number)
     w, tape = ws.buffers, ws.problem.rhs.tape
     p = locate(w, tape, centre, scale)
     set_lead!(w, shape(tape), initial_values(eltype(w.table), state, shape(tape)), state isa TaylorState, p)
     follow!(w, tape, p, ws, state)
     output!(w, shape(tape), p)
-    return shaped(ws.problem, w.jets)
+    return ws.result
 end
 
-function follow!(w::Buffers{<:MachineNumber}, tape::Tape, p, ws, state)
-    balance!(w, tape, p)
-    ws.checked[] || check_first_germ!(ws, p, state)
-    return run!(w, tape, p)
-end
 @noinline function follow!(w::Buffers, @nospecialize(tape::Tape), p, @nospecialize(ws), state)
     ops = Listed(tape)
     balance!(w, ops, p)
@@ -214,15 +245,29 @@ end
     return
 end
 
-@noinline function locate(::Buffers{T, S}, @nospecialize(tape::Tape), centre, scale) where {T, S}
+@inline function locate(::Buffers{Float64, Float64}, @nospecialize(tape::Tape), centre::Float64, scale::Float64)
+    check_germ(centre, scale)
+    e, m, ok = split_normal(scale)
+    ok || return locate_slow(centre, scale)
+    return Point{Float64, Float64}(centre, m, e)
+end
+@noinline function locate_slow(c::Float64, R::Float64)
+    e = binade(R)
+    return Point{Float64, Float64}(c, shift(R, -e), e)
+end
+@inline function locate(::Buffers{T, S}, @nospecialize(tape::Tape), centre, scale) where {T, S}
     c, R = convert(T, centre), convert(S, scale)
     check_germ(c, R)
     e = binade(R)
-    return Point{T, S}(c, shift(R, -e), e, tape)
+    return Point{T, S}(c, shift(R, -e), e)
 end
-function check_germ(c, R)
+@inline function check_germ(c, R)
+    (is_finite(c) & is_finite(R) & !iszero(R)) || bad_germ(c, R)
+    return nothing
+end
+@noinline function bad_germ(c, R)
     is_finite(c) || throw(ArgumentError("The centre $c is not finite."))
-    return (is_finite(R) && !iszero(R)) || throw(ArgumentError("The scale must be finite and nonzero, got $R."))
+    return throw(ArgumentError("The scale must be finite and nonzero, got $R."))
 end
 
 """
@@ -232,7 +277,7 @@ number, and otherwise a vector.
 @inline function initial_values(::Type{T}, state, s::Shape) where {T}
     u, M = entries(state), max(components(s), lowest(s)) # one of the two is 1
     length(u) == M || wrong_state(length(u), M)
-    return all_finite(ntuple(i -> convert(T, u[i])::T, Val(M)))
+    return all_finite(ntuple(i -> convert(T, (@inbounds u[i]))::T, Val(M)))
 end
 function initial_values(::Type{T}, state, s::NTuple{2, Int}) where {T}
     length(entries(state)) == max(s...) || wrong_state(length(entries(state)), max(s...))
@@ -242,8 +287,73 @@ end
 @noinline not_finite(u) = throw(ArgumentError("The initial values $u are not finite."))
 @noinline wrong_state(n, m) = throw(DimensionMismatch("The state has $n entries but the problem needs $m."))
 
+# Fast register-based placement + first sweep of `balance!` for compiled machine
+# tapes: avoids writing and reading back `w.lead` / `w.lead_binade` unless
+# `raise_units!` actually triggers a second sweep (cold path).
+@inline function place_and_balance!(w::Buffers{Float64, Float64}, tape::Tape{N, D}, u::NTuple{M, Float64}, scaled::Bool, p::Point{Float64, Float64}) where {N, D, M}
+    place_and_start_fast!(w.table, w.bound, tape, u, scaled, p) || rebalance!(w, tape, u, scaled, p)
+    return nothing
+end
+@inline function place_and_balance!(w::Buffers{T, S}, tape::Tape{N, D}, u::NTuple{M, T}, scaled::Bool, p::Point{T, S}) where {N, D, M, T <: MachineNumber, S}
+    pad = table_pad(T)
+    if N == 1 && D == 1
+        v0 = @inbounds u[1]
+        e0 = binade(v0)
+        @inbounds w.bound.units[1] = e0
+        @inbounds w.table[pad + 1, 1] = e0 == NO_BINADE ? v0 : shift(v0, -e0)
+    elseif N == 1 && D == 2
+        v0 = @inbounds u[1]
+        e0 = binade(v0)
+        m0 = e0 == NO_BINADE ? v0 : shift(v0, -e0)
+        v1 = @inbounds u[2]
+        e1 = binade(v1)
+        m1 = e1 == NO_BINADE ? v1 : (scaled ? shift(v1, -e1) : shift(v1, -e1) * p.mantissa)
+        e1s = (e1 == NO_BINADE || scaled) ? e1 : clamp_unit(e1 + p.exponent)
+        eu = max(e0, e1s)
+        @inbounds w.bound.units[1] = eu
+        @inbounds w.table[pad + 1, 1] = shift(m0, e0 - eu)
+        @inbounds w.table[pad + 2, 1] = shift(m1, e1s - eu)
+    elseif N == 1
+        s = shape(tape)
+        set_lead!(w, s, u, scaled, p)
+        first_units!(w, s)
+        place_lead!(w, s)
+    else
+        # First-order system of N components (D == 1)
+        @inbounds for c in 1:N
+            v = u[c]
+            e = binade(v)
+            w.bound.units[c] = e
+            w.table[pad + 1, c] = e == NO_BINADE ? v : shift(v, -e)
+        end
+    end
+    start_all!(tape, w.table, w.bound, p)
+    if needs_raise(w, shape(tape), outputs(tape), p)
+        rebalance!(w, tape, u, scaled, p)
+    else
+        finish_all!(tape, w.table, w.bound)
+    end
+    return nothing
+end
+
+@inline function needs_raise(w::Buffers{T}, s::Shape{N, D}, outs, p::Point) where {N, D, T}
+    units, slack = w.bound.units, headroom(T)
+    slack == 0 && return false
+    @inbounds for c in 1:N
+        e = clamp_unit(units[outs[c]] + D * p.exponent)
+        e > units[c] + slack && return true
+    end
+    return false
+end
+
+@noinline function rebalance!(w::Buffers, tape::Tape, u, scaled::Bool, p::Point)
+    s = shape(tape)
+    set_lead!(w, s, u, scaled, p)
+    return balance!(w, tape, p)
+end
+
 # Turn the initial values into mantissas and binades of Taylor coefficients.
-@noinline function set_lead!(w::Buffers{T, S}, s, u, scaled::Bool, p::Point) where {T, S}
+function set_lead!(w::Buffers{T, S}, s, u, scaled::Bool, p::Point) where {T, S}
     factor = one(S) # R^{j-1} / (j-1)!, without its power of two
     @inbounds for j in 1:lowest(s)
         if j > 1 && !scaled
@@ -279,7 +389,7 @@ function balance!(w::Buffers, tape, p::Point)
     end
     return finish_all!(tape, w.table, w.bound)
 end
-@noinline function first_units!(w::Buffers, s)
+function first_units!(w::Buffers, s)
     @inbounds for c in 1:components(s)
         e = NO_BINADE
         for j in 1:lowest(s)
@@ -289,13 +399,14 @@ end
     end
     return
 end
-@noinline function place_lead!(w::Buffers, s)
+function place_lead!(w::Buffers{T}, s) where {T}
+    pad = table_pad(T)
     @inbounds for c in 1:components(s), j in 1:lowest(s)
-        w.table[j, c] = shift(w.lead[j, c], w.lead_binade[j, c] - w.bound.units[c])
+        w.table[pad + j, c] = shift(w.lead[j, c], w.lead_binade[j, c] - w.bound.units[c])
     end
     return
 end
-@noinline function raise_units!(w::Buffers{T}, s, outs, p::Point) where {T}
+function raise_units!(w::Buffers{T}, s, outs, p::Point) where {T}
     units, slack, raised = w.bound.units, headroom(T), false
     slack == 0 && return false
     @inbounds for c in 1:components(s)
@@ -308,7 +419,24 @@ end
     return raised
 end
 
-function run!(w::Buffers, tape, p::Point)
+# --- Order sweep (`run!`) --------------------------------------------------
+
+@inline function run!(w::Buffers{T, S}, tape::Tape, p::Point{T, S}) where {T <: MachineNumber, S}
+    s, outs = shape(tape), outputs(tape)
+    gains = rates(w, s, outs, p)
+    return run_machine!(tape, w.table, w.acc, w.bound, gains, w.rising, w.inv_k, w.stride, w.order)
+end
+
+function run!(w::Buffers{T, S}, tape::Listed, p::Point{T, S}) where {T <: MachineNumber, S}
+    s, outs = shape(tape), outputs(tape)
+    gains = rates(w, s, outs, p)
+    return run_listed_push!(
+        tape.ops, outs, tape.plan, w.table, w.acc, w.bound,
+        gains, w.rising, w.inv_k, w.stride, w.order, s[1], s[2]
+    )
+end
+
+function run!(w::Buffers, tape::Listed, p::Point)
     b, x, rising = w.bound, w.table, w.rising
     s, outs = shape(tape), outputs(tape)
     gains = rates(w, s, outs, p)
@@ -319,14 +447,17 @@ function run!(w::Buffers, tape, p::Point)
     end
     return
 end
+
 "`R^D` in the units of each component and of its right-hand side."
-@noinline function rates(w::Buffers, s, outs, p::Point)
+@inline function rates(w::Buffers, s, outs, p::Point)
     m, units = repeated_product(p.mantissa, lowest(s)), w.bound.units
-    return for_each_component(c -> shift(m, lowest(s) * p.exponent + units[outs[c]] - units[c]), s)
+    return for_each_component(c -> shift(m, lowest(s) * p.exponent + (@inbounds units[outs[c]]) - (@inbounds units[c])), s)
 end
-for_each_component(f::F, ::Shape{N}) where {F, N} = ntuple(f, Val(N))
+@inline for_each_component(f::F, ::Shape{N}) where {F, N} = ntuple(f, Val(N))
 for_each_component(f::F, s::NTuple{2, Int}) where {F} = map(f, 1:components(s))
-function repeated_product(x, n)
+@inline function repeated_product(x, n)
+    n == 1 && return x
+    n == 2 && return x * x
     y = x
     for _ in 2:n
         y *= x
@@ -343,10 +474,46 @@ end
     return
 end
 
-@noinline function output!(w::Buffers, s, p::Point)
+# --- Output restoration ----------------------------------------------------
+
+@inline function output_fast!(w::Buffers{Float64, Float64}, res::Series{Float64}, p::Point)
+    u = res.coefficients
+    restore_fast!(u, w.table, 1, w.stride, w.order, (@inbounds w.bound.units[1])) || overflowed(u, p)
+    return nothing
+end
+@inline function output_fast!(w::Buffers{Float64, Float64}, res::SVector{N, Series{Float64}}, p::Point) where {N}
+    @inbounds for c in 1:N
+        u = res[c].coefficients
+        restore_fast!(u, w.table, c, w.stride, w.order, w.bound.units[c]) || overflowed(u, p)
+    end
+    return nothing
+end
+@inline function output_fast!(w::Buffers{T}, res::Series{T}, p::Point) where {T}
+    u = res.coefficients
+    restore!(u, padded_col(w.table, table_pad(T), 1, w.order), (@inbounds w.bound.units[1])) || overflowed(u, p)
+    return nothing
+end
+@inline function output_fast!(w::Buffers{T}, res::SVector{N, Series{T}}, p::Point) where {N, T}
+    pad = table_pad(T)
+    @inbounds for c in 1:N
+        u = res[c].coefficients
+        restore!(u, padded_col(w.table, pad, c, w.order), w.bound.units[c]) || overflowed(u, p)
+    end
+    return nothing
+end
+
+function output!(w::Buffers{Float64, Float64}, s, p::Point)
+    @inbounds for c in 1:components(s)
+        u = w.jets[c]
+        restore_fast!(u, w.table, c, w.stride, w.order, w.bound.units[c]) || overflowed(u, p)
+    end
+    return
+end
+function output!(w::Buffers, s, p::Point)
+    pad = table_pad(eltype(w.table))
     for c in 1:components(s)
         u = w.jets[c]
-        restore!(u, column(w.table, c), w.bound.units[c]) || overflowed(u, p)
+        restore!(u, padded_col(w.table, pad, c, w.order), w.bound.units[c]) || overflowed(u, p)
     end
     return
 end
@@ -389,7 +556,9 @@ tape does not. Then there is nothing to compare, and the check waits for the
 next germ.
 """
 @noinline function check_trace(w::Buffers{T}, @nospecialize(problem::Problem), p::Point, u::Vector{T}, scaled::Bool) where {T}
+    tape = problem.rhs.tape
     b, c, R = w.bound, p.centre, shift(p.mantissa, p.exponent)
+    pad = table_pad(T)
     in_range(T, b.units) && in_range(T, b.binades) || return false
     if scaled
         for i in 2:size(w.lead, 1), l in 1:(i - 1)
@@ -398,8 +567,8 @@ next germ.
     end
     values = evaluate_rhs(problem, problem.rhs.f, c, Tuple(u))::Tuple
     for l in eachindex(w.jets)
-        i = outputs(p.tape)[l]::Int
-        recorded = shift(w.table[1, i], b.units[i])
+        i = outputs(tape)[l]::Int
+        recorded = shift(w.table[pad + 1, i], b.units[i])
         agree(recorded, values[l], magnitude(w, i)) || throw(
             InconsistentRHS("at z = $c the right-hand side gives $(values[l]) for component $l, but its trace gives $recorded")
         )
@@ -414,7 +583,7 @@ in_range(::Type{T}, exponents) where {T <: Number} = true
 # The size of the terms that make up node `i`, which its own value may hide by
 # cancellation. Types without units have the node values themselves.
 magnitude(w::Buffers{T}, i) where {T <: MachineNumber} = unit(scalartype(T), w.bound.units[i])
-magnitude(w::Buffers{T}, i) where {T <: Floating} = maximum(abs, view(w.table, 1, :))
+magnitude(w::Buffers{T}, i) where {T <: Floating} = maximum(abs, view(w.table, table_pad(T) + 1, :))
 magnitude(w::Buffers, i) = nothing
 
 agree(x::T, y::T, ::Nothing) where {T <: Number} = x == y

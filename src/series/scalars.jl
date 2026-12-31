@@ -158,7 +158,8 @@ const NO_BINADE = -(1 << 40)
 shift(x::Number, e::Int) = x
 @inline function shift(x::T, e::Int) where {T <: Base.IEEEFloat}
     bias = Base.exponent_bias(T)
-    -bias < e <= bias || return iszero(x) ? x : ldexp(x, e)
+    ((e + (bias - 1)) % UInt) <= UInt(2 * bias - 1) || return shift_slow(x, e)
     return x * reinterpret(T, ((e + bias) % Base.uinttype(T)) << Base.significand_bits(T))
 end
+@noinline shift_slow(x::T, e::Int) where {T <: Base.IEEEFloat} = iszero(x) ? x : ldexp(x, e)
 shift(z::Complex{<:Base.IEEEFloat}, e::Int) = Complex(shift(real(z), e), shift(imag(z), e))

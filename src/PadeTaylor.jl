@@ -32,6 +32,7 @@ include("problems/trace.jl")
 
 include("jets/errors.jl")
 include("jets/units.jl")
+include("jets/push.jl")
 include("jets/jet.jl")
 include("jets/cost.jl")
 include("jets/local.jl")
