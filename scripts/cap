@@ -1,30 +1,24 @@
 #!/usr/bin/env bash
-# Keep the entire process tree on at most half of the machine: the first half of
-# the available cores, and 30 GB of memory shared by every
-# command run through this script, from any worktree.
+# Keep the entire process tree on this project's share of the machine: the CPUs
+# in PT_CAP_CPUS and 35 GB of memory, shared by every command run through this
+# script, from any worktree. The share is weather (see AGENTS.md). Another
+# project owns the other CPUs, so the list names them and is not a count.
 set -euo pipefail
 
-machine_half=$(( $(nproc --all) / 2 ))
-(( machine_half > 0 )) || machine_half=1
-(( machine_half <= 32 )) || machine_half=32
-if [[ -n ${PT_CAP_CORES:-} ]]; then
-    [[ $PT_CAP_CORES =~ ^[1-9][0-9]?$ ]] || { echo "PT_CAP_CORES must be a positive core count." >&2; exit 2; }
-    (( PT_CAP_CORES >= machine_half )) || machine_half=$PT_CAP_CORES
-fi
-affinity=$(taskset -pc "$$")
-affinity=${affinity##*: }
-IFS=, read -ra ranges <<< "$affinity"
+IFS=, read -ra ranges <<< "${PT_CAP_CPUS:-18-31,50-55}"
 cores=()
 for range in "${ranges[@]}"; do
-    first=${range%-*}
-    last=${range#*-}
-    for ((cpu = first; cpu <= last && ${#cores[@]} < machine_half; cpu++)); do
+    for ((cpu = ${range%-*}; cpu <= ${range#*-}; cpu++)); do
         cores+=("$cpu")
     done
 done
+if [[ -n ${PT_CAP_CORES:-} ]]; then
+    [[ $PT_CAP_CORES =~ ^[1-9][0-9]?$ ]] || { echo "PT_CAP_CORES must be a positive core count." >&2; exit 2; }
+    cores=("${cores[@]:0:PT_CAP_CORES}")
+fi
 cpu_list=$(IFS=,; echo "${cores[*]}")
-# Lake starts one compiler per task thread, and each may hold 1 to 3 GB.
-export JULIA_NUM_THREADS=8 JULIA_NUM_GC_THREADS=2 OPENBLAS_NUM_THREADS=1 LEAN_NUM_THREADS=8
+# Many agents share the slice. Lake starts one compiler per task thread, and each may hold 1 to 3 GB.
+export JULIA_NUM_THREADS=6 JULIA_NUM_GC_THREADS=2 OPENBLAS_NUM_THREADS=1 LEAN_NUM_THREADS=6
 
 # Nested calls inherit the project's slice and the outer priority.
 case $(cat /proc/self/cgroup) in
@@ -34,9 +28,12 @@ esac
 # All worktrees use the same slice. A memory-capped scope per command would allow
 # the total to grow with the number of workers.
 if command -v systemd-run >/dev/null && systemctl --user show-environment >/dev/null 2>&1; then
-    exec systemd-run --user --scope --quiet --collect --slice=ptquality.slice bash -c '
+    # systemd 259 expands $VAR in a scope's command line unless told not to, which
+    # empties the variables of the script below and of the payload.
+    exec systemd-run --user --scope --quiet --collect --expand-environment=no --slice=ptquality.slice bash -c '
         set -e
-        systemctl --user set-property --runtime ptquality.slice MemoryMax=30G MemorySwapMax=0
+        # Above MemoryHigh the kernel reclaims and slows the slice; at MemoryMax it kills (exit 137).
+        systemctl --user set-property --runtime ptquality.slice MemoryHigh=32G MemoryMax=35G MemorySwapMax=0
         # systemd accepts the property even where the memory controller is not delegated.
         group=$(cut -d: -f3- /proc/self/cgroup)
         limit=$(cat "/sys/fs/cgroup${group%/*}/memory.max" 2>/dev/null || echo missing)

@@ -20,6 +20,63 @@ What the package is meant to do, and what is on `main`.
 | C14 | Performance | Threaded growth, fast reads | not started |
 | C15 | Painlevé library | The six equations and their named solutions | not started |
 
+# Targets
+
+Each is "`main` computes X, checked against Y", with a script in `examples/`
+that prints the comparison. Whoever lands one writes the measured numbers in
+its row. A track has one driver, who takes its targets end to end and then
+makes them harder.
+
+## E: the engine (C5, C6, C7, C14)
+
+| | `main` computes | checked against | State |
+|---|---|---|---|
+| E1 | An atlas of ℘ (`u″ = 6u²`) on a 60 × 60 box, about 560 poles: every pole to `1e-13`, every read to `1e-12`. Then the same in 256-bit arithmetic to `1e-60`. | the closed form by lattice reduction | open |
+| E2 | Painlevé I, `u(0) = 0`, `u′(0) = 1.8518`, on `[−100, 100]²`, tens of thousands of poles. Whether the front beats a fine random path network in accuracy per chart (`DESIGN.md` §6). | a 256-bit reference built another way, and a second atlas built differently | open |
+| E3 | The predicted error of every chart and every read of E1 and E2: never below a tenth of the true error, with lineages chosen for least inherited error. | the closed form; Lean `optimal_of_relaxed` | open |
+| E4 | Every law of `DESIGN.md` §2 (`restrict`, `pullback`, `map`, `glue!`, `merge`, `compare`, `nerve`) as a property test with tolerances. | the Lean theorem of each law | open |
+| E5 | An atlas of ℘ over 100,000 poles in under a minute on the capped machine, and ten million reads a second. | E1's accuracy, unchanged | open |
+
+## M: makers that need no good germ (C8, C9, C10)
+
+| | `main` computes | checked against | State |
+|---|---|---|---|
+| M1 | The Hastings–McLeod solution of Painlevé II on the real line and in the plane, where continuation from a germ is hopeless. | Tracy–Widom `F₂` from a Fredholm determinant of the Airy kernel | open |
+| M2 | The tritronquée solution of Painlevé I on the whole plane with no hints: asymptotic charts in the pole-free sector, continuation in the pole field, dispatch between them. | its asymptotic series with a remainder bound; a 256-bit reference; the first poles in the literature | open |
+| M3 | An atlas on the Borel plane of the formal series of Painlevé I: the singularities and the Stokes constant. | the closed forms | open |
+
+## R: Riemann surfaces (C11, C12)
+
+| | `main` computes | checked against | State |
+|---|---|---|---|
+| R1 | The monodromy of `log`, `z^α` and Gauss's hypergeometric equation from the nerve of an atlas. | the closed forms in Gamma functions | open |
+| R2 | An algebraic solution of Painlevé VI as an atlas with sheets: its branches and the permutations around 0, 1, ∞. | the explicit parametrisation and the classified orbit | open |
+| R3 | For a plane algebraic curve: Puiseux charts at the branch points, the monodromy group, the genus and the period matrix. The Klein quartic and Fermat curves to 50 digits. | Riemann–Hurwitz; Beta-function periods; the closed-form period matrix | open |
+
+## V: validated charts (C13)
+
+| | `main` computes | checked against | State |
+|---|---|---|---|
+| V1 | Charts whose error bound is a theorem: ball arithmetic through series and jets, and an enclosure of the true solution on a disc that contains poles. | the closed form of ℘ lies in every enclosure, and the enclosures are tight to `1e-10` | open |
+| V2 | A theorem checked by Lean's kernel: digits of a Painlevé I solution at a point beyond several poles, and the number of poles in a box, from a certificate that Julia writes. | Lean | open |
+| V3 | In Lean: every solution of Painlevé I, II and IV is meromorphic on ℂ, and its τ function is entire. De Montessus de Ballore's theorem for rows of the Padé table. The error bounds behind Padé and tau charts. | Lean | open |
+
+## L: the Painlevé library (C15)
+
+| | `main` computes | checked against | State |
+|---|---|---|---|
+| L1 | All six equations with their τ densities, named solutions and Bäcklund transformations as `map`. | the items below | open |
+| L2 | The pole fields of the rational solutions of P II to P VI. | the roots of the Yablonskii–Vorob'ev, Umemura and Okamoto polynomials, to `1e-12` | open |
+| L3 | A Bäcklund transformation applied to an atlas agrees with the atlas of the transformed equation built directly. | `compare`, within the stated errors | open |
+| L4 | The classical solutions: Airy for P II, Bessel for P III, parabolic cylinder for P IV, Kummer for P V, hypergeometric for P VI. | `SpecialFunctions` and 256-bit series | open |
+
+## A: attack
+
+| | Task | State |
+|---|---|---|
+| A1 | Reproduce on `main` each defect listed below, and fix it or strike it. | open |
+| A2 | For everything that lands: an agent of another model family builds its own oracle and tries to break it. | running |
+
 ## Defects reported on what is merged
 
 None has been checked on `main` by running it.
