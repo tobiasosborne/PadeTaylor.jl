@@ -129,3 +129,87 @@ end
     g = errorprofile(build(PadeKernel(3, 3), ones(7)))
     @test g(0.95) > 100g(-0.95)
 end
+
+# The last coefficients sit just inside the exponent range.
+# oracle: law f(λt)λᴴ has the profile E(λt)λᴴ. H is 2 for a double pole density and 0 without one.
+@testset "Profiles of steep jets" begin
+    v = [Float64(k + 1) * (1 + inv(Float64(k + 2))) for k in 0:30]
+    t = 0.4 + 0.3im
+    for (k, H, c) in ((TaylorKernel(), 0, 33), (PadeKernel(15, 15), 0, 33), (TauKernel(DoublePole()), 2, 26))
+        e = errorprofile(build(k, v))(t)
+        for b in (-c, 20, c)
+            f = errorprofile(build(k, [ldexp(v[i + 1], b * (i + H)) for i in 0:30]))
+            @test f(ldexp(1.0, -b) * t) ≈ ldexp(e, b * H) rtol = 1.0e-9
+        end
+    end
+    # From 2⁻⁶⁶⁰ to 2⁶⁶⁵, the coefficients of q² exceed the range of the data.
+    e = errorprofile(build(PadeKernel(15, 15), v))(t)
+    f = errorprofile(build(PadeKernel(15, 15), [ldexp(v[i + 1], 44 * (i - 15)) for i in 0:30]))
+    @test f(ldexp(1.0, -44) * t) ≈ ldexp(e, -660) rtol = 1.0e-9
+end
+
+# The allocation-free sweep over 10⁵ points takes under 0.1 s. The former bound needed over 3·10⁵
+# subdivisions per ray here, where the bound below allows 2·10³ evaluations of the profile.
+# oracle: independent The endpoint of a ray is compared with a dense sweep of the pointwise profile.
+@testset "Rays of a steep denominator" begin
+    v = [Float64(inv(factorial(big(k)))) for k in 0:30]
+    e = errorprofile(build(TauKernel(SimplePole(1)), v))
+    evaluation = minimum(@elapsed(foreach(i -> e(1.0e-5cispi(i / 50)), 1:2000)) for _ in 1:5)
+    for w in (1, im, cispi(0.3))
+        r = radius_at(e, 1.0e-10, w)
+        x = findfirst(i -> e(i * 1.0e-5 * r * w) > 1.0e-10, 1:200_000)
+        @test x !== nothing && abs(x - 100_000) <= 1
+        @test minimum(@elapsed(radius_at(e, 1.0e-10, w)) for _ in 1:5) <= evaluation
+    end
+end
+
+# oracle: exact Closed forms with known poles, cuts and lattice, each chosen so that one term of the estimate decides.
+@testset "Terms of the estimate that decide" begin
+    # exp(t³) with noise off the lattice. The approximant keeps only the powers of t³.
+    u = zeros(31)
+    u[1:3:31] .= [1 / Float64(factorial(k)) for k in 0:10]
+    noisy = [u[i + 1] + (iszero(i) ? 0.0 : eps() * u[3div(i, 3) + 1]) for i in 0:30]
+    a = build(PadeKernel(15, 15), noisy)
+    @test all(i -> i % 3 == 0 || iszero(a.q[i + 1]), 0:a.n)
+    # 1/(1 - 2t cos θ + t²) has a pole pair at angle θ from the ray. q is 1 at both t=0 and t=2.
+    θ = 0.01
+    e = errorprofile(build(PadeKernel(3, 3), [sin(k * θ) / sin(θ) for k in 1:7]))
+    @test e(2.0) <= 1.0e-11 && 2.0 ∉ read_domain(e, 1.0e-11)
+    @test radius_at(e, 1.0e-11, 1) < cos(θ)
+    # Σ cos(kφ) tᵏ with cos(30φ) = 1e-4: the last ratio understates the next term 5·10⁶ times.
+    φ = (big(π) / 2 - big"1e-4") / 30
+    b = build(TaylorKernel(), [Float64(cos(k * φ)) for k in 0:30])
+    t = big"0.5"
+    @test abs(b(0.5) - (1 - t * cos(φ)) / (1 - 2t * cos(φ) + t^2)) <= 10errorprofile(b)(0.5)
+    # exp(10t) grows by e¹⁰ before its coefficients decay.
+    c = build(TauKernel(SimplePole(1)), [Float64(big(10)^k / factorial(big(k))) for k in 0:30])
+    @test all(x -> abs(c(x) - exp(10big(x))) <= 10errorprofile(c)(x), (0.9, 1.2, 1.5))
+    lac = [ispow2(i) ? 1.0 : 0.0 for i in 0:30]
+    unresolved(R) = radius(build(TaylorKernel(), LocalJet(lac, 0.0, R)))
+    @test unresolved(4.0).distance == 4unresolved(1.0).distance
+end
+
+# oracle: exact The poles and branch points are those of the closed forms.
+@testset "What a feature may claim" begin
+    # Double poles at 1 and -1.5 plus exp(t). The jet's own radius test cannot see past the first.
+    v = [Float64((k + 1) * (1 + big"-1.5"^-(k + 2)) + 1 / factorial(big(k))) for k in 0:30]
+    near, far = filter(p -> !p.spurious && abs(p.location) < 1.6, singularities(build(PadeKernel(15, 15), v)))
+    @test !near.unresolved && far.unresolved
+    @test abs(near.location - 1) <= near.error && abs(far.location + 1.5) <= far.error
+    # Two simple poles closer than one resolution element of the jet, at 1 and 1.02.
+    pair = [Float64(1 + big"1.02"^-(k + 1) + 1 / factorial(big(k))) for k in 0:30]
+    s = filter(p -> abs(p.location - 1.01) < 0.05, singularities(build(PadeKernel(15, 15), pair)))
+    @test length(s) == 2 && all(p -> p.unresolved, s)
+    f, g = ones(31), ones(31)
+    for k in 1:30
+        f[k + 1] = (k - 1.5) * f[k] / k
+        g[k + 1] = (k - 4 / 3) * g[k] / k
+    end
+    # √(1-t), and √(1-t) + ∛(1+t/1.3), where one endpoint of the two is reported.
+    two = f .+ [(-1.3)^-k * g[k + 1] for k in 0:30]
+    for (jet, ends) in ((f, (1.0,)), (two, (1.0, -1.3)))
+        cuts = filter(p -> p isa CutFeature, singularities(build(PadeKernel(15, 15), jet)))
+        @test !isempty(cuts)
+        @test all(p -> 0 < p.error < 0.25 && minimum(x -> abs(p.location - x), ends) <= p.error, cuts)
+    end
+end

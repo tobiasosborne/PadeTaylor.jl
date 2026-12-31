@@ -178,17 +178,23 @@ end
 # Linearise qf=p with fixed contact. The error in p/q has numerator
 # trunc_N(q² δf). The first term lost by truncation is an uncertainty
 # in the neighbour spread even when both fitted entries nearly coincide.
+# The products can overflow when the data do not, so balance every
+# factor. The witness columns are free once the entry is known.
 function _spread_noise(ws, n, N, b, e)
     v = zero(e)
     n == 0 && return v
-    @inbounds for k in 1:min(2n, N + 1)
-        s = zero(eltype(ws.q))
-        @simd for j in max(0, k - n):min(k, n)
-            s += ws.q[j + 1] * ws.q[k - j + 1]
-        end
-        v += abs(s * ws.data[N + 2 - k])
+    q = ws.witness
+    @inbounds for j in 0:n
+        q[j + 1, 1] = _weight(ws.q[j + 1], b * j)
     end
-    return ldexp(e * v, b * (N + 1))
+    @inbounds for k in 1:min(2n, N + 1)
+        s = zero(eltype(q))
+        @simd for j in max(0, k - n):min(k, n)
+            s += q[j + 1, 1] * q[k - j + 1, 1]
+        end
+        v += abs(s * _weight(ws.data[N + 2 - k], b * (N + 1 - k)))
+    end
+    return e * v
 end
 
 # Two comparable modes can cancel in the last coefficient. Extrapolate
@@ -196,11 +202,14 @@ end
 function _two_mode(v, n, b, step, tol)
     S = _measuretype(eltype(v))
     n < 3step && return zero(S)
-    x, y, z, w = ntuple(i -> float(v[n + 1 - (4 - i) * step]), 4)
+    x, y, z, w = ntuple(4) do i
+        k = n - (4 - i) * step
+        _weight(float(v[k + 1]), b * k)
+    end
     Δ = x * z - y * y
     abs(Δ) > sqrt(tol.rank) * (abs(x * z) + abs2(y)) || return zero(S)
     next = ((w * x - y * z) * w + (z * z - y * w) * z) / Δ
-    return ldexp(abs(next), b * (n + step))
+    return S(abs(next))
 end
 
 function _profile(ws::KernelWorkspace{T}, k, N, m, n, d, spread, b, R, stride, offset, tol, suspect, limit) where {T}

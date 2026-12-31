@@ -1,0 +1,22 @@
+Float64 law median 2.69e-10 p90 1.91e-7 max 5.06e-6; rank correlation with the measured error 0.983
+  centres with law ≥ 1.0e-10: 32, measured/law from 0.986 to 2.23
+  centres with law ≥ 1.0e-12: 42, measured/law from 0.986 to 2.23
+  centres with law ≥ 0.0: 60, measured/law from 0.985 to 1.7299999999999998e33
+  largest excess over 2·law 1.35e-10
+  sound: at R 2.85e-10 / 1.9e-7 / 5.06e-6; location 3.55e-11 / 5.23e-8 / 1.77e-5; quantile floors pass and pass; centres above 2·law + allowance 0
+  [14/14]: at R 2.42e-9 / 2.2e-6 / 0.000157; location 8.93e-10 / 2.06e-7 / 0.000194; quantile floors FAIL and FAIL; centres above 2·law + allowance 30
+  [15/14]: at R 1.48e-9 / 8.05e-7 / 3.7e-5; location 2.45e-10 / 8.49e-8 / 8.2e-5; quantile floors FAIL and FAIL; centres above 2·law + allowance 21
+  last coefficient dropped: at R 2.33e-9 / 2.2e-6 / 0.000157; location 7.84e-10 / 1.7e-5 / 0.000194; quantile floors FAIL and FAIL; centres above 2·law + allowance 30
+  last coefficient ×(1+1e-6): at R 2.33e-9 / 2.2e-6 / 0.000157; location 7.84e-10 / 1.7e-5 / 0.000195; quantile floors FAIL and FAIL; centres above 2·law + allowance 31
+  last coefficient ×(1+1e-3): at R 2.33e-9 / 2.2e-6 / 0.000157; location 7.84e-10 / 1.7e-5 / 0.000194; quantile floors FAIL and FAIL; centres above 2·law + allowance 31
+BigFloat law median 2.69e-10 p90 1.91e-7 max 5.06e-6; rank correlation with the measured error 1.0
+  centres with law ≥ 1.0e-10: 32, measured/law from 0.986 to 1.0
+  centres with law ≥ 1.0e-12: 42, measured/law from 0.982 to 1.0
+  centres with law ≥ 0.0: 60, measured/law from 0.975 to 1.19
+  largest excess over 2·law 0.0
+  sound: at R 2.69e-10 / 1.9e-7 / 5.06e-6; location 3.98e-11 / 6.35e-8 / 1.77e-5; quantile floors pass and pass; centres above 2·law + allowance 0
+  [14/14]: at R 2.33e-9 / 2.2e-6 / 0.000157; location 8.93e-10 / 2.06e-7 / 0.000194; quantile floors FAIL and FAIL; centres above 2·law + allowance 49
+  [15/14]: at R 1.48e-9 / 8.05e-7 / 3.7e-5; location 2.45e-10 / 8.49e-8 / 8.2e-5; quantile floors FAIL and FAIL; centres above 2·law + allowance 40
+  last coefficient dropped: at R 2.33e-9 / 2.2e-6 / 0.000157; location 2.3e-9 / 1.7e-5 / 0.000194; quantile floors FAIL and FAIL; centres above 2·law + allowance 49
+  last coefficient ×(1+1e-6): at R 2.33e-9 / 2.2e-6 / 0.000157; location 2.3e-9 / 1.7e-5 / 0.000195; quantile floors FAIL and FAIL; centres above 2·law + allowance 49
+  last coefficient ×(1+1e-3): at R 2.33e-9 / 2.2e-6 / 0.000157; location 2.3e-9 / 1.7e-5 / 0.000194; quantile floors FAIL and FAIL; centres above 2·law + allowance 49

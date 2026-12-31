@@ -125,25 +125,33 @@ function radius_at(p::KernelProfile{T, S}, tol) where {T, S}
     return
 end
 
+# Second derivative of q along a ray, bounded over [0, r].
+function _bend(p, r)
+    rem = zero(r)
+    for i in p.n:-1:2
+        rem = rem * r + i * (i - 1) * abs(float(p.q[i + 1]))
+    end
+    return rem
+end
+
 # Search left first. The pointwise estimate can dip back below tolerance
 # after a pole, so a bisection on endpoint values alone would be unsound.
-function _visible(p, tol, dir, lo, hi, x, y, remainder)
+# The curvature bound is taken over [0, hi] and not over the whole ray.
+# A denominator with large high coefficients otherwise forces an
+# enormous subdivision close to the centre.
+function _visible(p, tol, dir, lo, hi, x, y)
     parts = _parts(p, hi)
-    lower = _chord(x, y) - remainder
+    lower = _chord(x, y) - _bend(p, hi) * (hi - lo)^2 / 8
     lower > 0 && _assemble(parts, lower) <= tol && return hi
     mid = (lo + hi) / 2
     (mid == lo || mid == hi) && return lo
     z = _den(p, dir * mid)
-    left = _visible(p, tol, dir, lo, mid, x, z, remainder / 4)
+    left = _visible(p, tol, dir, lo, mid, x, z)
     left < mid && return left
-    return _visible(p, tol, dir, mid, hi, z, y, remainder / 4)
+    return _visible(p, tol, dir, mid, hi, z, y)
 end
 function _segment(p, tol, dir, r)
-    rem = zero(r)
-    for i in p.n:-1:2
-        rem = r * (rem + i * (i - 1) * abs(float(p.q[i + 1])))
-    end
-    return _visible(p, tol, dir, zero(r), r, one(dir), _den(p, dir * r), r * rem / 8)
+    return _visible(p, tol, dir, zero(r), r, one(dir), _den(p, dir * r))
 end
 function Base.in(t::Number, d::ReadDomain{<:KernelProfile})
     p = d.profile

@@ -35,13 +35,13 @@ mutate() {
         { head -14 "$tmp/log"; exit 1; }
 }
 mutate build 'abs2(q[n + 1]) / abs(invcorner)' 'zero(S)' 'Bordered solve and noise' 'drop right border'
-mutate build 'abs2(A[n + 2, n + 1]) / abs(schur)' 'zero(S)' 'Bordered solve and noise' 'drop left border'
+mutate build 'left * (left / abs(schur))' 'zero(S)' 'Bordered solve and noise' 'drop left border'
 mutate build 'A[n + 2, i] = -f[k + 1]' 'A[n + 2, i] = f[k + 1]' 'Bordered solve and noise' 'reverse LU right hand side'
 mutate profile 'g = gcd(g, k - start)' 'g = 1' 'Occupied powers' 'ignore lattice'
 mutate profile 'power = N + gap' 'power = N + 1' 'Occupied powers' 'miss first occupied power'
 mutate profile 'p.projected && (a +=' 'false && (a +=' 'Gaps and their uncertainty' 'ignore projection discrepancy'
 mutate profile 'min(last, i + 3)' 'i' 'Gaps and their uncertainty' 'one-sided tail window'
-mutate profile 'v += abs(s * ws.data[N + 2 - k])' 'v += zero(e)' 'Bordered solve and noise' 'delete spread noise'
+mutate profile 'v += abs(s * _weight(ws.data[N + 2 - k], b * (N + 1 - k)))' 'v += zero(e)' 'Bordered solve and noise' 'delete spread noise'
 mutate profile 'base = max(base, e * _amp(u, 1, b), e * _amp(u, 2, b))' 'base = e * _amp(u, 0, b)' 'Bordered solve and noise' 'delete centre sensitivity'
 mutate profile 'w[2] + w[3] / q' 'w[2] + w[3]' 'Gaps and their uncertainty' 'drop second reciprocal'
 mutate profile 'stationary || mismatch' 'stationary && mismatch' 'Resolved and unresolved features' 'require both density alarms'

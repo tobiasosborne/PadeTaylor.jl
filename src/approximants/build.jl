@@ -186,7 +186,9 @@ function _border!(ws::KernelWorkspace{T}, m, n, tol) where {T}
     if iszero(invcorner) || iszero(schur) || !isfinite(peak / small)
         return false, one(S), zero(S)
     end
-    c = abs2(q[n + 1]) / abs(invcorner) + abs2(A[n + 2, n + 1]) / abs(schur)
+    # Divide before multiplying: the square of a small residual underflows.
+    left = abs(A[n + 2, n + 1])
+    c = abs2(q[n + 1]) / abs(invcorner) + left * (left / abs(schur))
     return isfinite(c), peak / small, c
 end
 
