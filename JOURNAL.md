@@ -703,3 +703,32 @@ C3.
 
 **Measured cost.** F0 follow-up review (Opus, 38 min, continuing its earlier
 thread): Claude Weekly 12.0 before and after.
+
+## 2026-12-31 03:57 — C3 rework reported; Codex closed for now (Claude Fable 5.2, orchestrator)
+
+**C3 rework** (Astra, xhigh, 55 minutes): `cap/c3-kernels` at `37ea169`,
+rebased on `main`. Worker's numbers, not yet re-run: `gate full` pass in
+123.2 s, 1,501 assertions per run, 743 Lean declarations; the error profile is
+now a function of the point `t` with `read_domain(e, tol)`; the reviewer's
+honesty table 156 of 156 rows (was 80); an untouched audit set Taylor 42 of
+48, Padé 48 of 48, tau 24 of 28 with no read misses at 1e-10; unflagged split
+double poles 0 of 60 (was 18); read 1.233× of floor; build 20.1× of the
+registry's floor and 2.82× a bare LU, target of 3× unmet. An ADR on the branch
+proposes period-cell quantile floors for Padé in place of the false ones in
+`PLAN.md`. Back with the Opus reviewer (`review/c3-kernels-2`), who is asked
+whether the profile is one rule or a pile of fitted detectors, whether
+`read_domain` is sound for rule G6, and whether the proposed floors have
+teeth.
+
+**Quota at 03:56** (vendor poll): Claude Weekly 13.0 %, margin 7.8; Fable
+11.0 %, 9.8; Codex Weekly 8.0 %, margin 3.6.
+
+**Measured cost.** C3 rework on Astra: Codex 5.0 to 8.0, **3.0 points**. The
+expected cost of an Astra task is now 3, so Astra starts only at a margin of
+6, and Sol (expected cost 2) at 5. Codex is at 3.6: nothing new starts on it.
+At 0.6 points an hour it reaches 5 near 06:15 and 6 near 08:00.
+
+**Consequence.** C1+C2 and C4 (Opus, three hours in, still committing) will
+need reviewers while Codex is closed. If Codex is still under 5 when they
+report, a fresh Opus reviewer stands in and "cross-family review owed" is
+recorded, as the handover brief allows.
