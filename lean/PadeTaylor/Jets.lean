@@ -1,10 +1,12 @@
 module
 
-public import Mathlib.Data.Fin.Basic
+public import PadeTaylor.Jets.Tape
+public import PadeTaylor.Jets.Scaling
+public import PadeTaylor.Jets.Doubling
 
-namespace PadeTaylor.Jets
+/-!
+# Jets of solutions
 
-/-- A jet of order `n` includes the constant coefficient. -/
-public abbrev CoefficientIndex (n : ℕ) := Fin (n + 1)
-
-end PadeTaylor.Jets
+Tapes and their unique formal solution, changes of units and of variable, and
+Newton's iteration on whole series: the specification of `src/jets/`.
+-/
