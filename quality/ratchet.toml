@@ -13,7 +13,7 @@ unit = "distinct axioms"
 measure = "scripts/gate lean"
 
 [metrics.julia_test_count]
-value = 2
+value = 632
 direction = "min"
 unit = "passing assertions"
 measure = "scripts/gate fast"
@@ -74,6 +74,12 @@ measure = "scripts/gate full"
 
 [metrics.benchmark_horner30]
 value = 1.25
+direction = "max"
+unit = "ratio to calibrated floor"
+measure = "scripts/gate full"
+
+[metrics.benchmark_painleve1_jet30]
+value = 10
 direction = "max"
 unit = "ratio to calibrated floor"
 measure = "scripts/gate full"
