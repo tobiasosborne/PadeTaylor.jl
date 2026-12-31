@@ -857,3 +857,57 @@ hour. At that rate the Gemini margin reaches 3 near 07:00. Decision: the
 orchestrator wakes every 25 minutes while Neon runs and cancels it when the
 Gemini margin is under 5, keeping its worktree. Expected cost of a Neon task
 is now at least 10.
+
+## 2026-12-31 06:31 — C1+C2 reviewed, merge blocked by the gate's own clock (Claude Fable 5.2, orchestrator)
+
+**C1+C2 review** (fresh Opus, 80 minutes): MERGE at `0c06472` on
+`review/c1c2`. **Cross-family review still owed** (author and reviewer are both
+Opus). Reviewer's evidence: `gate full` exit 0 at load 8 to 12 with 678
+assertions in all three configurations, 1,236 Lean declarations, 0 `sorry`;
+70 of 70 mutations caught after 7 survivors got killing tests; tangent and
+Bernoulli numbers exact by the reviewer's own code; Painlevé II, IV and ℘
+against a 400-bit Picard iteration within 0.11 units; ℘ oracle independent of
+the tape. Fixed in review: **silently wrong jets** when a right-hand side
+changes away from the germ (the tracer now compares at a second point),
+`asin` on its cut, `acos` recursing forever, a false overflow, irrational
+exponents silently rounded in rational series. Open: O1 the Painlevé I floor
+(7.4 to 8.4× against 3×); O2 dual and ball number types rejected (needed
+before C13); O3 two false `InconsistentRHS`; O4 some untyped errors; O5 Lean
+assumes characteristic zero while the code also runs in GF(p); O6 a captured
+value changed after first use is not seen.
+
+**Floor diagnosis for the jet** (reviewer): the 29 ns floor is right for the
+recurrence; its 450 scalar loads alone need about 51 to 55 ns; the same
+recurrence as straight-line code takes 54 to 56 ns, the tape runner 127 to
+170 ns, and germ, units and result add 50 to 60 ns. So 3× (about 88 ns) needs
+the order as a compile-time constant. Neon has this problem.
+
+**Merge blocked.** The orchestrator merged `review/c1c2` into `main` without
+committing and ran `scripts/gate full` twice: exit 1 both times, on one metric
+only. `gate_fast_seconds` was 107.7 s cold at load 11 to 16 and 126.9 s warm at
+load 24 to 33 (limit 90; the reviewer measured 68.0 s at load 8 to 12). All
+other checks passed: 678 assertions, 1,236 declarations, 0 `sorry`,
+`painleve1_jet30` 7.4 to 7.7×. The merge was aborted; `main` is unchanged and
+green.
+
+**Root cause and decision.** The gate ratchets wall-clock time on a machine
+shared by four workers, so it measures the neighbours. That is a defect of
+F0, not of C1+C2, and re-running until green would be a band-aid. The Opus
+reviewer of F0 now authors the fix on `cap/f0-gate-3` (from `0c06472`):
+load-proof time metrics chosen by measurement, with an ADR for the change of
+unit; Julia precompilation before the timer; test files run in parallel;
+per-file time budgets. **Its change is owed a Codex review.** C1+C2 merges
+with it.
+
+**Quota at 06:29** (`scripts/quota`, fresh): Claude Weekly 16.0 %, margin
++6.3; Fable 12.0 %, +10.3; Codex Weekly 8.0 %, +5.1; Gemini Weekly 29.4 %,
++12.1.
+
+**Measured cost.** Neon: Gemini 15.2 to 29.4 in 71 minutes, no commit yet.
+C1+C2 review (Opus, 80 min): within Claude 14.0 to 16.0, shared with C4 and
+the C3 fix. Claude is now falling about 2 points an hour with three Opus
+tasks running (C4, the C3 fix, the gate fix); it would reach 3 near 08:00.
+
+**Codex** is at +5.1: room for exactly one Sol task until about 09:40. It is
+held for the review of C4, which has had no review at all and whose cover
+test is the one place a false answer poisons everything above it.
