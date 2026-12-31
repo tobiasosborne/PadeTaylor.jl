@@ -6,8 +6,9 @@ public import PadeTaylor.Charts.Rigidity
 # Matching families and their unique gluing
 
 `Atlas.glue` and `Atlas.restrict_glue` specify assembly and recovery of every piece.
-`Atlas.extend` is Julia's `glue!`. Check only the new pairs, using `extendChecked` for germs
-and `disc_matching` for discs. Numerical overlap checks use `overlap_bound`, a necessary condition.
+`Atlas.extend` is the model of `glue!`. Only the pairs with the new chart carry a new condition,
+which `extendChecked` reduces to germs; `disc_matching` does the same for discs. For numerical
+charts `overlap_bound` gives a condition that is necessary, not sufficient.
 -/
 
 @[expose] public section
@@ -97,7 +98,7 @@ def Atlas.extendChecked (A : Atlas Q ι) (b : Piece Q)
     (h : ∀ i, ComponentCheck (A.pieces i).sec b.sec) : Atlas Q (Option ι) :=
   A.extend b fun i ↦ matches_iff_components.mpr (h i)
 
-/-- No triple test. On a nonempty pairwise intersection one germ suffices. -/
+/-- No condition on triple intersections. On a nonempty pairwise intersection one germ suffices. -/
 theorem disc_matching {c : ι → ℂ} {r : ι → ℝ} (s : ∀ i, Sec Q (disc (c i) (r i)))
     (h : ∀ i j, (↑(disc (c i) (r i)) ∩ ↑(disc (c j) (r j)) : Set ℂ).Nonempty →
       ∃ (z : ℂ) (hi : z ∈ disc (c i) (r i)) (hj : z ∈ disc (c j) (r j)),

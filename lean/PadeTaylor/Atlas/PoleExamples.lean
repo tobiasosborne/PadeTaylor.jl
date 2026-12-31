@@ -9,10 +9,10 @@ public import Mathlib.Analysis.Complex.ExponentialBounds
 /-!
 # Fixtures with a pole, a Taylor polynomial and a rescaled equation
 
-Property-test fixtures for Julia. `1/(1 − z)` solves `u′ = u²` and is read from two discs, one of
-which contains the pole. `no_holomorphic_chart` shows why such a disc needs `mero`. The quadratic
-Taylor polynomial of `exp` is a numerical chart with an explicit profile. Painlevé I is
-rescaled and checked for rigidity.
+Examples usable as fixtures for property tests of the Julia code. `1/(1 − z)` solves `u′ = u²`
+and is read from two discs, one of which contains the pole. `no_holomorphic_chart` shows why such
+a disc needs `mero`. The quadratic Taylor polynomial of `exp` is a numerical chart with an
+explicit profile. Painlevé I is rescaled and checked for rigidity.
 -/
 
 @[expose] public section
@@ -87,7 +87,7 @@ theorem same_solution : Matches (geoSec near) (geoSec across) := by
   exact funext fun i ↦ ((e _ zero_near).iteratedDeriv_eq i.val).trans
     ((e _ zero_across).iteratedDeriv_eq i.val).symm
 
-/-- `glue!` accepts the chart across the pole after a germ check on each component. -/
+/-- `extendChecked` accepts the chart across the pole, given a germ on each component. -/
 def acrossPole : Atlas Poles (Option Unit) :=
   (Atlas.single (piece (geoSec near))).extendChecked (piece (geoSec across)) fun _ ↦
     matches_iff_components.mp same_solution

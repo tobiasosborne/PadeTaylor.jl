@@ -7,12 +7,12 @@ public import Mathlib.Analysis.Complex.Convex
 public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 
 /-!
-# Negative property tests for `glue!`, `compare`, `nerve` and `pullback`
+# Counterexamples for `glue!`, `compare`, `nerve` and `pullback`
 
 The two branches of log agree above the axis and disagree below it.
-Test `disconnected_overlap`, `not_transitive`, `connected_nerve_failure` and
-`disconnected_preimage`. A numerical test must budget both errors before rejecting the
-lower overlap. Do not equate graph reachability with equality of sheets.
+See `disconnected_overlap`, `not_transitive`, `connected_nerve_failure` and
+`disconnected_preimage`. Numerically, the disagreement on the lower overlap is detected only when
+it exceeds the sum of both errors. Reachability in the graph does not imply equality of sheets.
 -/
 
 @[expose] public section

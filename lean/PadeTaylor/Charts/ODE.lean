@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Calculus.ContDiff.RCLike
 /-!
 # ODE states determine germs
 
-For continuation and `glue!`, test `system_rigidity` on vector values and `ode_rigidity`
-on all derivatives below the order. The right hand side need only be analytic at the
-common initial data. Inexact initial data require `child_error`, not exact matching.
+For continuation and `glue!`: `system_rigidity` takes vector values and `ode_rigidity` all
+derivatives below the order. The right hand side need only be analytic at the common initial
+data. Inexact initial data fall under `child_error`, not exact matching.
 -/
 
 @[expose] public section

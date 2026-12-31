@@ -7,8 +7,8 @@ public import Mathlib.Topology.Sheaves.EtaleSpace
 # Charts in the étalé space
 
 A chart lifts to its graph of germs, an open embedding (`lift_openEmbedding`).
-For `nerve` the intersection oracle is `sheets_intersect`. Compare germs at the same
-base point, not just values. The numerical defect bound can disprove a proposed match.
+For `nerve`, `sheets_intersect` characterises intersection: equal germs at the same base point,
+not merely equal values. The numerical defect bound can disprove a proposed match, not prove one.
 -/
 
 @[expose] public section

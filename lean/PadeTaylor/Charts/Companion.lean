@@ -7,7 +7,7 @@ public import PadeTaylor.Charts.ODE
 # An equation of order `d` as a first-order system
 
 `jetMap` sends a chart to the chart of its state `(u, u′, …, u⁽ᵈ⁻¹⁾)`. It is a morphism of
-sheaves, so Julia's `map(jet, chart)` commutes with restriction and gluing. `odeExp` uses it to
+sheaves, so `map(jet, chart)` commutes with restriction and gluing. `odeExp` uses it to
 open a logarithmic branch point for an equation of any order: the pulled-back unknown is the
 vector of the old derivatives with respect to `z`, not the derivatives with respect to `ζ`.
 -/

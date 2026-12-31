@@ -7,8 +7,8 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 /-!
 # Local problems and restriction
 
-`restrict` is the presheaf map. Test `restrict_self`, `restrict_restrict`, and evaluation on
-the smaller domain against the original. For numerical charts keep the same profile there
+`restrict` is the presheaf map: see `restrict_self` and `restrict_restrict`. On the smaller domain
+it evaluates as the original, so a numerical chart keeps the same profile there
 (`Numerical.restrict`). The order-`d` state uses raw derivatives indexed from 0, not coefficients.
 -/
 

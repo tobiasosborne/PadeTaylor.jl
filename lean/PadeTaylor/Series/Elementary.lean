@@ -86,7 +86,7 @@ theorem eq_zero_of_linear {D g : K⟦X⟧} (h : d⁄dX D = D * g) (h0 : coeff 0 
   rw [← hG] at h
   rw [exp_unique h, h0, map_zero, zero_mul]
 
-/-- `expcoeff`: the chain recurrence with `y = x` is `e₀ · exp (a - a₀)`. -/
+/-- `exp!`: the chain recurrence with `y = x` is `e₀ · exp (a - a₀)`. -/
 theorem exp_recurrence {x a θ : K⟦X⟧} {e₀ : K} (hθ : θ = X * d⁄dX a)
     (h : ∀ k, coeff k x = if k = 0 then e₀
       else 1 * (∑ j ∈ range k, coeff (j + 1) θ * coeff (k - 1 - j) x) / k) :
@@ -164,7 +164,7 @@ theorem sincos_unique {s c a : K⟦X⟧} (hs : d⁄dX s = c * d⁄dX a) (hc : d�
   · rw [← e2, ← e3]; linear_combination (-s) * e1
   · rw [← e2, ← e3]; linear_combination (-c) * e1
 
-/-- `sincoscoeffs`: the coupled recurrence, with the leading values supplied. -/
+/-- `sincos!`: the coupled recurrence, with the leading values supplied. -/
 theorem sincos_recurrence {s c a θ : K⟦X⟧} {s₀ c₀ : K} (hθ : θ = X * d⁄dX a)
     (hs : ∀ k, coeff k s = if k = 0 then s₀
       else 1 * (∑ j ∈ range k, coeff (j + 1) θ * coeff (k - 1 - j) c) / k)
@@ -176,7 +176,7 @@ theorem sincos_recurrence {s c a θ : K⟦X⟧} {s₀ c₀ : K} (hθ : θ = X * 
   have := sincos_unique (s := s) (c := c) (a := a) (by simpa using h1) (by simpa using h3)
   rwa [h2, h4] at this
 
-/-- `sinhcoshcoeffs`: the same kernel with both signs positive, in terms of `exp (±(a - a₀))`. -/
+/-- `sinhcosh!`: the same kernel with both signs positive, in terms of `exp (±(a - a₀))`. -/
 theorem sinhcosh_unique {s c a : K⟦X⟧} (hs : d⁄dX s = c * d⁄dX a) (hc : d⁄dX c = s * d⁄dX a) :
     c + s = C (coeff 0 c + coeff 0 s) * expTail a ∧
     c - s = C (coeff 0 c - coeff 0 s) * expTail (-a) := by
@@ -244,7 +244,7 @@ theorem derivative_logOf_mul {f : K⟦X⟧} (hf : coeff 0 f = 1) :
   rw [logOf_eq, derivative_subst hs, map_sub, derivative_one, sub_zero, ← coe_substAlgHom hs]
   linear_combination (d⁄dX f) * h
 
-/-- `logcoeff`: any `l` with `a l' = a'` is `l₀ + log (a / a₀)`. -/
+/-- `log!`: any `l` with `a l' = a'` is `l₀ + log (a / a₀)`. -/
 theorem log_unique {l a : K⟦X⟧} (ha : coeff 0 a ≠ 0) (h : a * d⁄dX l = d⁄dX a) :
     l = C (coeff 0 l) + logOf (unitPart a) := by
   have hu : coeff 0 (unitPart a) = 1 := by simpa [unitPart] using inv_mul_cancel₀ (by simpa using ha)
@@ -261,7 +261,7 @@ theorem log_unique {l a : K⟦X⟧} (ha : coeff 0 a ≠ 0) (h : a * d⁄dX l = d
   · have := constantCoeff_logOf (A := K) (f := unitPart a) (by simpa using hu)
     simp [this]
 
-/-- `logcoeff` as run: the quotient `d = θa / a` by the division recurrence, then
+/-- `log!` as run: the quotient `d = θa / a` by the division recurrence, then
 `l_k = d_k / k`. -/
 theorem log_recurrence {l d a θ : K⟦X⟧} {l₀ : K} (ha : coeff 0 a ≠ 0) (hθ : θ = X * d⁄dX a)
     (hd : ∀ k, coeff k d

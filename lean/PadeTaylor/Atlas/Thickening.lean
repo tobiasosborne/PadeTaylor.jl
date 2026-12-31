@@ -7,8 +7,8 @@ public import PadeTaylor.Charts.Thickening
 /-!
 # Numerical reading and lineage
 
-`read_bound` tests Julia's `read` against the exact glue with the selected profile.
-Check a lineage against `lineage_bound` with local residuals including rounding.
+`read_bound` bounds a numerical read against the exact glue by the selected profile.
+`lineage_bound` bounds the error along a lineage, when the local residuals include rounding.
 For least inherited error, `optimal_of_relaxed` certifies final labels for isotone costs.
 `dijkstra_settle` certifies a greedy extract-min only under the extra nondecrease hypothesis.
 -/

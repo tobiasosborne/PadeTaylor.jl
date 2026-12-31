@@ -7,9 +7,9 @@ public import Mathlib.Analysis.Calculus.Deriv.CompMul
 /-!
 # Analytic instances of `map` and `pullback`
 
-Test `differentiate` and `tauMap` against analytic derivatives and `tau_identity` away
-from zeros. Check `scale_covariance` using raw derivatives (`affine_deriv`), and
-`exp_pullback` with the chain factor. The pullback profile is precomposed exactly.
+`differentiate` and `tauMap` agree with analytic derivatives, the latter through `tau_identity`
+away from zeros. `scale_covariance` is stated in raw derivatives (`affine_deriv`), and
+`exp_pullback` carries the chain factor. The pullback profile is precomposed exactly.
 Differentiation needs a neighbourhood bound (`cauchy_error`).
 -/
 

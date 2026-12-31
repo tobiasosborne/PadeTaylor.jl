@@ -160,7 +160,7 @@ theorem chain_iff {x y a θ : K⟦X⟧} {σ x₀ : K} (hθ : θ = X * d⁄dX a) 
     simpa using h (k + 1)
 
 /-- Integration of a logarithmic derivative, `X x' = σ d`: `x_k = σ d_k / k`.
-`log`, `atan`, `asin` and `atanh` end with this step (`integcoeff`). -/
+`log!` ends with this step, and so do the integrals behind `atan` and `asin`. -/
 theorem integ_iff {x d : K⟦X⟧} {σ x₀ : K} (hd : coeff 0 d = 0) :
     (X * d⁄dX x = C σ * d ∧ coeff 0 x = x₀) ↔
       ∀ k, coeff k x = if k = 0 then x₀ else σ * coeff k d / k := by

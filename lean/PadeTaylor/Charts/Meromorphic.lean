@@ -13,9 +13,9 @@ at a pole is 0 and removable singularities are removed), so equal germs still me
 functions. It satisfies `HasIdentity`, so `matches_iff_components`, `Atlas.extendChecked`,
 `disc_matching`, the nerve and continuation hold for charts with poles.
 
-For Julia's `glue!`: compare the full state at one **regular** point of the overlap
-(`meroODE_rigidity`), never at a pole. A numerical chart may report any value at a pole, so
-overlap checks and reads need a profile that is large there.
+For `glue!`: two charts are determined to agree by the full state at one **regular** point of
+the overlap (`meroODE_rigidity`); a pole carries no such information. A numerical chart may
+report any value at a pole, so its error bound holds there only if the profile is large.
 -/
 
 @[expose] public section
@@ -116,8 +116,8 @@ theorem exists_regular (s : Sec (meroSolution (meroODE d F)) U) (hz : z ∈ U)
     refine (he.iteratedDeriv_eq d).trans ((hS w w.property).1.trans ?_)
     exact congrArg (fun p ↦ F (w, p)) (funext fun i ↦ (he.iteratedDeriv_eq i.val).symm)
 
-/-- The rule for `glue!` when the discs contain poles. The common state is compared at one
-regular point, and the overlap need only be connected with its poles included. -/
+/-- The matching criterion for `glue!` when the discs contain poles. The common state is
+compared at one regular point, and the overlap need only be connected with its poles included. -/
 theorem meroODE_rigidity (hd : 0 < d) (s : Sec (meroSolution (meroODE d F)) U)
     (t : Sec (meroSolution (meroODE d F)) V) (hc : IsPreconnected (↑U ∩ ↑V : Set ℂ))
     (hu : z ∈ U) (hv : z ∈ V) (hs : AnalyticAt ℂ (rep s.val) z) (ht : AnalyticAt ℂ (rep t.val) z)

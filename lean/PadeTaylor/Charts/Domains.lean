@@ -5,8 +5,8 @@ public import PadeTaylor.Charts.AnalyticMaps
 /-!
 # Open complex bases
 
-`holOn` works directly on a domain such as the punctured plane. Test `pullback` between
-domains using `domain_pullback`, precomposing both the value and the numerical error.
+`holOn` works directly on a domain such as the punctured plane. By `domain_pullback`,
+`pullback` between domains precomposes both the value and the numerical error.
 `domain_rigidity` uses connectedness in the actual base, with all removed points excluded.
 -/
 

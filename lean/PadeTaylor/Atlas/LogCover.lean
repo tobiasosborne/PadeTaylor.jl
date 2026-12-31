@@ -6,10 +6,12 @@ public import Mathlib.Analysis.Complex.CoveringMap
 /-!
 # A nontrivial continuation oracle
 
-For Julia `nerve` and continuation, the space of logarithm germs is homeomorphic to ℂ.
+An exactly known case for `nerve` and continuation: the space of logarithm germs is homeomorphic
+to ℂ.
 Projection to the punctured plane is a covering. A positive circuit about zero changes
-every lifted logarithm by 2πi (`one_turn`). Check both endpoint profiles when measuring
-that increment. A same-sheet comparison after one circuit must fail for small errors.
+every lifted logarithm by 2πi (`one_turn`). A numerical measurement of that increment carries
+the errors of both endpoints. When they are small, the values before and after one circuit differ
+by more than their sum, so the two charts are not on one sheet.
 -/
 
 @[expose] public section

@@ -6,9 +6,10 @@ public import Mathlib.CategoryTheory.Elements
 /-!
 # Charts over the base
 
-`chart_hom_iff` specifies the arrow returned by `restrict`. Check the inclusion and equality
-of the restricted functions, with the original profile for a numerical restriction. A connected
-chart is a special case of a piece. The latter also accommodates empty or disconnected preimages.
+`chart_hom_iff` specifies the arrow that `restrict` returns: an inclusion of domains with
+equality of the restricted functions. A numerical restriction keeps the original profile. A
+connected chart is a special case of a piece. The latter also accommodates empty or disconnected
+preimages.
 -/
 
 @[expose] public section

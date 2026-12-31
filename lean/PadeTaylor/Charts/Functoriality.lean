@@ -6,8 +6,9 @@ public import PadeTaylor.Charts.Category
 # Functorial calculus on pieces and charts
 
 `restrictFunctor`, `mapFunctor` and `pullbackFunctor` act on the category of elements.
-Test `act_restrict`, `map_comp`, `pullback_comp` and the identity laws on sections.
-For sampled values transport the profile along the base map, or use the operator's bound.
+The laws are `act_restrict`, `map_comp`, `pullback_comp` and the identity laws on sections.
+The error of a sampled value is the profile transported along the base map, or the operator's
+bound.
 `onCharts` restricts the source to charts with connected output domain.
 -/
 
@@ -100,7 +101,7 @@ end Map
 section Pullback
 variable {R : Rule Y E} {S : Rule Z E} {φ : Y ⟶ X} {ψ : Z ⟶ Y}
 
-/-- Only the equation-specific transport obligation. Naturality is automatic. -/
+/-- Only the equation-specific transport condition. Naturality is automatic. -/
 def Transports (φ : Y ⟶ X) (P : Rule X E) (R : Rule Y E) : Prop :=
   ∀ (U : Opens X) (s : Sec P U),
     R.pred (fun y : (Opens.map φ).obj U ↦ s.val ⟨φ y, y.property⟩)

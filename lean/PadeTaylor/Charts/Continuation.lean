@@ -7,11 +7,12 @@ public import Mathlib.Topology.Homotopy.Lifting
 /-!
 # Continuation as path lifting
 
-Test continuation by lifting through an exact chart (`continueIn`) and along a lineage of charts
-(`Continues.chart`, `Continues.trans`), checking `Continues.unique`,
-`continuation_unique` and `monodromy` on homotopies along which continuation exists.
+Continuation is lifting through an exact chart (`continueIn`) and along a lineage of charts
+(`Continues.chart`, `Continues.trans`). It is unique (`Continues.unique`,
+`continuation_unique`), and `monodromy` holds on homotopies along which continuation exists.
 A general sheaf does not give a covering map. `monodromyFunctor` assumes uniform local
-extendibility of germs. In numerical comparisons use both lineages' propagated errors.
+extendibility of germs. A numerical comparison of two lineages carries the propagated errors of
+both.
 -/
 
 @[expose] public section

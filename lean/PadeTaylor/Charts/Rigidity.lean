@@ -6,12 +6,12 @@ public import Mathlib.Analysis.Analytic.IsolatedZeros
 /-!
 # Rigidity and the overlap check for `glue!`
 
-Test `rigidity` on a shared germ, `disc_rigidity` on intersecting discs and
-`matches_iff_components` on general domains. A single shared value is insufficient.
+Matching follows from a shared germ (`rigidity`), on intersecting discs too (`disc_rigidity`);
+on general domains see `matches_iff_components`. A single shared value is insufficient.
 Everything here needs only the identity principle `HasIdentity`, so it also covers charts with
 poles (`PadeTaylor.Charts.Meromorphic`).
-For approximate pieces test the implication `overlap_bound`, never infer exact agreement
-from a finite sample of small residuals.
+For approximate pieces `overlap_bound` is one implication: a finite sample of small residuals
+does not imply exact agreement.
 -/
 
 @[expose] public section

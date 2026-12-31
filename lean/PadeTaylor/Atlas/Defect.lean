@@ -5,11 +5,11 @@ public import PadeTaylor.Atlas.Gluing
 /-!
 # Čech defects, comparison and common support
 
-Test `defect_zero_iff`, `defect_cocycle`, and `Atlas.compare_zero_iff`. The chosen sign is
-first minus second. The defects live in the additive ambient functions even when the solution
-sheaf is nonlinear. For numerical charts the zero test becomes the sum-of-profiles bound.
-Agreement on common support need not be transitive. Use `Atlas.equivalent_trans` with witnesses,
-or `Atlas.same_cover` on a fixed support.
+`defect_zero_iff`, `defect_cocycle` and `Atlas.compare_zero_iff` are the basic laws. The chosen
+sign is first minus second. The defects live in the additive ambient functions even when the
+solution sheaf is nonlinear. For numerical charts the zero test becomes the sum-of-profiles bound.
+Agreement on common support need not be transitive. It is transitive under the witness condition
+of `Atlas.equivalent_trans`, or on a fixed support (`Atlas.same_cover`).
 -/
 
 @[expose] public section

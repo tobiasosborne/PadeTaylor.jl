@@ -7,7 +7,7 @@ public import PadeTaylor.Charts.AnalyticMaps
 /-!
 # Discs, depth and components under a change of coordinate
 
-Julia's `pullback` along `z ↦ az + b` maps a disc chart to a disc chart: `affine_disc` gives its
+Pullback along `z ↦ az + b` maps a disc chart to a disc chart: `affine_disc` gives its
 centre and scale, `depth_affine` says depth is unchanged and `depthOwner_pullback` that every
 point keeps its owner. Along other maps the preimage of a disc can be disconnected
 (`LogBranches.disconnected_preimage`, `exp_disconnects`), so a pulled-back chart is

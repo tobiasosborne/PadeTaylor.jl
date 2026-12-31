@@ -6,9 +6,10 @@ public import PadeTaylor.Charts.Functoriality
 /-!
 # Acting on a presentation
 
-Compare transforming a glued solution with transforming each chart and gluing.
-`map_glue`, `pullback_glue` and `restrict_cover_glue` are exact. Use transported profiles for
-pullback, unchanged profiles for restriction, and `Numerical.map` or `cauchy_error` for maps.
+Transforming a glued solution gives the same result as transforming each chart and gluing:
+`map_glue`, `pullback_glue` and `restrict_cover_glue` are exact. For numerical charts the profile
+is transported by pullback, unchanged by restriction, and bounded through `Numerical.map` or
+`cauchy_error` for maps.
 -/
 
 @[expose] public section

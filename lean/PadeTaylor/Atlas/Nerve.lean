@@ -7,8 +7,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 /-!
 # Glue graph and descent to the base
 
-`nerve` is the graph (one-skeleton) on distinct indices. Test `nerve_iff_sheet` on
-connected overlaps, and `component_glue` when projection is single-valued.
+`nerve` is the graph (one-skeleton) on distinct indices. `nerve_iff_sheet` applies to connected
+overlaps, and `component_glue` when projection is single-valued.
 `matching_iff_injective` is the exact criterion. An approximate defect beyond the
 sum of profiles rules out an edge with honest profiles, never creates one.
 -/

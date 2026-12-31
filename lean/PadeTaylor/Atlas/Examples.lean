@@ -8,11 +8,12 @@ public import PadeTaylor.Charts.Domains
 public import PadeTaylor.Charts.ODE
 
 /-!
-# Concrete property-test fixtures
+# Concrete examples
 
 Glue the solution of u′ = u on two different discs. Read from both, differentiate, rescale,
-pull back along exp, compare and merge. Add known constant biases for the numerical test.
-A second-order equation checks the full initial state. For a negative test see `LogBranches`.
+pull back along exp, compare and merge. Known constant biases give numerical charts with known
+errors. A second-order equation exercises the full initial state. `LogBranches` has the
+counterexamples.
 -/
 
 @[expose] public section
@@ -126,7 +127,7 @@ example {U : Opens Plane} (z : U) : (mapSec tauMap (expUnit U)).val z = 0 := by
   have h : exp / exp = fun _ ↦ (1 : ℂ) := funext fun _ ↦ div_self (exp_ne_zero _)
   rw [h, deriv_const', neg_zero]
 
-/-- The order-two test has a nonzero first derivative and a nonzero second derivative. -/
+/-- The order-two example has a nonzero first derivative and a nonzero second derivative. -/
 def rhs (p : ℂ × (Fin 2 → ℂ)) : ℂ := p.2 0
 
 def secondOrder (U : Opens Plane) : Sec (solution (ode 2 rhs)) U :=

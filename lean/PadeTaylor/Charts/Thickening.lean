@@ -6,8 +6,8 @@ public import Mathlib.Analysis.Complex.Liouville
 /-!
 # Error profiles
 
-`Thickens` is the pointwise oracle. Check `overlap_bound`, `violation`,
-`Thickens.restrict`, `Thickens.pullback`, and `Thickens.map` on known solutions.
+`Thickens` is the pointwise error relation. Its consequences are `overlap_bound`, `violation`,
+`Thickens.restrict`, `Thickens.pullback` and `Thickens.map`.
 `cauchy_error` differentiates on a smaller disc using a uniform error on a larger disc.
 `child_error` charges both the propagated error of the input state and the local error.
 -/

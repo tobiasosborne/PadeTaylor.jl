@@ -7,10 +7,10 @@ public import Mathlib.Data.Set.Finite.Lemmas
 /-!
 # Ownership and reading
 
-Test `leastOwner_min` with lexicographic (depth, stable index) keys. Test
-`Atlas.read_glue` and `matching_iff_read_independent` by forcing each possible owner.
-For approximate reads compare to the glued solution with the chosen owner's profile
-(`read_bound`), or compare two owners with their sum.
+`leastOwner_min` is stated for lexicographic (depth, stable index) keys. By `Atlas.read_glue`
+and `matching_iff_read_independent` every possible owner gives the same exact value. An
+approximate read is within the chosen owner's profile of the glued solution (`read_bound`), so
+two owners differ by at most the sum of theirs.
 -/
 
 @[expose] public section

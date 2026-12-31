@@ -5,9 +5,9 @@ public import PadeTaylor.Atlas.Defect
 /-!
 # Merge of compatible presentations
 
-`merge` keeps both sets of indices. Test `merge_assoc`, `merge_comm`, `merge_idem` by comparing
-covers and glued values (`graph_eq_iff`), not index order or owner identity. Compare approximate
-values using the sum of the two selected profiles.
+`merge` keeps both sets of indices. `merge_assoc`, `merge_comm` and `merge_idem` are equalities
+of covers and glued values (`graph_eq_iff`), not of index order or owner identity. Approximate
+values agree up to the sum of the two selected profiles.
 -/
 
 @[expose] public section
