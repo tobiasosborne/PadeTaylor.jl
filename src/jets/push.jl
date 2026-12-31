@@ -1259,15 +1259,12 @@ function emit_tile0_init!(stmts::Vector{Expr}, reg_vals::Dict{Tuple{Int, Int}, S
     return nothing
 end
 
+# Define the code writers before their @generated entry points. A generator
+# can only see methods that existed when it was defined, including when
+# loading from source without a package image.
+
 # Tile 0 straight-line hot path for `M >= k_fast`: no branches inside
 # `k = 1..k_fast` so LLVM cannot sink future-block FMAs past mid-tile exits.
-@generated function run_reg_tile0_fast!(
-        ::Tape{N, D, Ops, Outputs}, x::Matrix{Float64}, b::Bound{Float64, Float64},
-        gains::NTuple{N, Float64}, fgains::NTuple{N, Float64}, rising::Vector{Float64},
-        inv_k::Vector{Float64}, stride::Int, order::Int
-    ) where {N, D, Ops, Outputs}
-    return run_reg_tile0_fast_code(tape_lists(Ops, Outputs)..., N, D)
-end
 function run_reg_tile0_fast_code(ops::Vector{Operation}, outs::Vector{Int}, N::Int, D::Int)
     plan = analyze_tape(ops, outs, N)
     B = plan.tile_size
@@ -1304,15 +1301,15 @@ function run_reg_tile0_fast_code(ops::Vector{Operation}, outs::Vector{Int}, N::I
         return nothing
     end
 end
-
-# Tile 0 small-order path (`M < k_fast`), separated so it never pollutes the hot path.
-@noinline @generated function run_reg_tile0_small!(
+@generated function run_reg_tile0_fast!(
         ::Tape{N, D, Ops, Outputs}, x::Matrix{Float64}, b::Bound{Float64, Float64},
         gains::NTuple{N, Float64}, fgains::NTuple{N, Float64}, rising::Vector{Float64},
         inv_k::Vector{Float64}, stride::Int, order::Int
     ) where {N, D, Ops, Outputs}
-    return run_reg_tile0_small_code(tape_lists(Ops, Outputs)..., N, D)
+    return run_reg_tile0_fast_code(tape_lists(Ops, Outputs)..., N, D)
 end
+
+# Tile 0 small-order path (`M < k_fast`), separated so it never pollutes the hot path.
 function run_reg_tile0_small_code(ops::Vector{Operation}, outs::Vector{Int}, N::Int, D::Int)
     plan = analyze_tape(ops, outs, N)
     B = plan.tile_size
@@ -1365,6 +1362,13 @@ function run_reg_tile0_small_code(ops::Vector{Operation}, outs::Vector{Int}, N::
         return nothing
     end
 end
+@noinline @generated function run_reg_tile0_small!(
+        ::Tape{N, D, Ops, Outputs}, x::Matrix{Float64}, b::Bound{Float64, Float64},
+        gains::NTuple{N, Float64}, fgains::NTuple{N, Float64}, rising::Vector{Float64},
+        inv_k::Vector{Float64}, stride::Int, order::Int
+    ) where {N, D, Ops, Outputs}
+    return run_reg_tile0_small_code(tape_lists(Ops, Outputs)..., N, D)
+end
 
 function emit_tileN_prefill!(stmts::Vector{Expr}, plan::TapePlan, ops::Vector{Operation}, N::Int, D::Int, nblk::Int)
     B_sub = 4 * nblk
@@ -1398,13 +1402,6 @@ end
 # Subsequent full tiles loop (`base = B, 2B, ...` while `base + B - 1 <= M`):
 # hoists prologue (`pcol`, `a0`, `inv_lead`, `gains`, `fgains`, bounds check)
 # once across all full tiles.
-@noinline @generated function run_reg_tileN_loop!(
-        ::Tape{N, D, Ops, Outputs}, x::Matrix{Float64}, b::Bound{Float64, Float64},
-        gains::NTuple{N, Float64}, fgains::NTuple{N, Float64}, rising::Vector{Float64},
-        inv_k::Vector{Float64}, stride::Int, order::Int, M::Int
-    ) where {N, D, Ops, Outputs}
-    return run_reg_tileN_loop_code(tape_lists(Ops, Outputs)..., N, D)
-end
 function run_reg_tileN_loop_code(ops::Vector{Operation}, outs::Vector{Int}, N::Int, D::Int)
     plan = analyze_tape(ops, outs, N)
     B = plan.tile_size
@@ -1428,19 +1425,18 @@ function run_reg_tileN_loop_code(ops::Vector{Operation}, outs::Vector{Int}, N::I
         end
     end
 end
+@noinline @generated function run_reg_tileN_loop!(
+        ::Tape{N, D, Ops, Outputs}, x::Matrix{Float64}, b::Bound{Float64, Float64},
+        gains::NTuple{N, Float64}, fgains::NTuple{N, Float64}, rising::Vector{Float64},
+        inv_k::Vector{Float64}, stride::Int, order::Int, M::Int
+    ) where {N, D, Ops, Outputs}
+    return run_reg_tileN_loop_code(tape_lists(Ops, Outputs)..., N, D)
+end
 
 # Partial tile specialized on exact block count `NB = (count + 3) >> 2`:
 # runs straight-line through `r_last = 4*NB - 4` (guaranteed `< count`), so
 # every prefilled block is read before the first exit. Otherwise the compiler
 # moves their updates behind the exits and spills them.
-@noinline @generated function run_reg_tileN_nb!(
-        ::Tape{N, D, Ops, Outputs}, x::Matrix{Float64}, b::Bound{Float64, Float64},
-        gains::NTuple{N, Float64}, fgains::NTuple{N, Float64}, rising::Vector{Float64},
-        inv_k::Vector{Float64}, stride::Int, order::Int, base::Int, count::Int,
-        ::Val{NB}
-    ) where {N, D, Ops, Outputs, NB}
-    return run_reg_tileN_nb_code(tape_lists(Ops, Outputs)..., N, D, NB)
-end
 function run_reg_tileN_nb_code(ops::Vector{Operation}, outs::Vector{Int}, N::Int, D::Int, NB::Int)
     plan = analyze_tape(ops, outs, N)
     B_sub = 4 * NB
@@ -1474,6 +1470,14 @@ function run_reg_tileN_nb_code(ops::Vector{Operation}, outs::Vector{Int}, N::Int
         return nothing
     end
 end
+@noinline @generated function run_reg_tileN_nb!(
+        ::Tape{N, D, Ops, Outputs}, x::Matrix{Float64}, b::Bound{Float64, Float64},
+        gains::NTuple{N, Float64}, fgains::NTuple{N, Float64}, rising::Vector{Float64},
+        inv_k::Vector{Float64}, stride::Int, order::Int, base::Int, count::Int,
+        ::Val{NB}
+    ) where {N, D, Ops, Outputs, NB}
+    return run_reg_tileN_nb_code(tape_lists(Ops, Outputs)..., N, D, NB)
+end
 
 # One method per number of blocks that a partial tile of this tape can have.
 @generated function run_reg_tileN_part!(
@@ -1490,13 +1494,6 @@ end
 
 const INLINE_BUF_NODES = 16
 
-@generated function run_buf_push!(
-        ::Tape{N, D, Ops, Outputs}, x::Matrix{T}, acc::Matrix{T}, b::Bound{T, S},
-        gains::NTuple{N, S}, fgains::NTuple{N, T}, rising::Vector{S},
-        inv_k::Vector{S}, stride::Int, order::Int, ::Val{USE_FUSED}
-    ) where {N, D, Ops, Outputs, T <: MachineNumber, S, USE_FUSED}
-    return run_buf_push_code(tape_lists(Ops, Outputs)..., N, D, USE_FUSED, T)
-end
 function run_buf_push_code(ops::Vector{Operation}, outs::Vector{Int}, N::Int, D::Int, USE_FUSED::Bool, @nospecialize(T::Type))
     plan = analyze_tape(ops, outs, N)
     m = length(ops)
@@ -1682,14 +1679,18 @@ function run_buf_push_code(ops::Vector{Operation}, outs::Vector{Int}, N::Int, D:
         return nothing
     end
 end
+@generated function run_buf_push!(
+        ::Tape{N, D, Ops, Outputs}, x::Matrix{T}, acc::Matrix{T}, b::Bound{T, S},
+        gains::NTuple{N, S}, fgains::NTuple{N, T}, rising::Vector{S},
+        inv_k::Vector{S}, stride::Int, order::Int, ::Val{USE_FUSED}
+    ) where {N, D, Ops, Outputs, T <: MachineNumber, S, USE_FUSED}
+    return run_buf_push_code(tape_lists(Ops, Outputs)..., N, D, USE_FUSED, T)
+end
 
 @inline padded_col(x, pad::Int, col::Int, order::Int) = @inbounds view(x, (pad + 1):(pad + order + 1), col)
 
 # --- Compute fused output gains and safety check (shared by compiled and walked paths) ---
 
-@generated function compute_fgains(::Tape{N, D, Ops, Outputs}, b::Bound{T, S}, gains::NTuple{N, S}) where {N, D, Ops, Outputs, T <: MachineNumber, S}
-    return compute_fgains_code(tape_lists(Ops, Outputs)..., N, D, T)
-end
 function compute_fgains_code(ops::Vector{Operation}, outs::Vector{Int}, N::Int, D::Int, @nospecialize(T::Type))
     plan = analyze_tape(ops, outs, N)
     exprs = Expr[]
@@ -1721,6 +1722,9 @@ function compute_fgains_code(ops::Vector{Operation}, outs::Vector{Int}, N::Int, 
         return fg, $safe_expr
     end
 end
+@generated function compute_fgains(::Tape{N, D, Ops, Outputs}, b::Bound{T, S}, gains::NTuple{N, S}) where {N, D, Ops, Outputs, T <: MachineNumber, S}
+    return compute_fgains_code(tape_lists(Ops, Outputs)..., N, D, T)
+end
 
 # An out-of-line multi-tile tail keeps `jet!` tiny and free
 # of jump tables or register spills on single-tile jets (`M < B`, e.g. order 10..30).
@@ -1741,13 +1745,6 @@ end
 end
 
 # Dispatch compiled `run_machine!` to Register-Resident AVX2 PUSH or Buffer-Backed PUSH.
-@generated function run_machine!(
-        tape::Tape{N, D, Ops, Outputs}, x::Matrix{T}, acc::Matrix{T}, b::Bound{T, S},
-        gains::NTuple{N, S}, rising::Vector{S}, inv_k::Vector{S},
-        stride::Int, order::Int
-    ) where {N, D, Ops, Outputs, T <: MachineNumber, S}
-    return run_machine_code(tape_lists(Ops, Outputs)..., N, D, T)
-end
 function run_machine_code(ops::Vector{Operation}, outs::Vector{Int}, N::Int, D::Int, @nospecialize(T::Type))
     plan = analyze_tape(ops, outs, N)
     if T === Float64 && plan.is_reg_push
@@ -1780,6 +1777,13 @@ function run_machine_code(ops::Vector{Operation}, outs::Vector{Int}, N::Int, D::
         end
         return nothing
     end
+end
+@generated function run_machine!(
+        tape::Tape{N, D, Ops, Outputs}, x::Matrix{T}, acc::Matrix{T}, b::Bound{T, S},
+        gains::NTuple{N, S}, rising::Vector{S}, inv_k::Vector{S},
+        stride::Int, order::Int
+    ) where {N, D, Ops, Outputs, T <: MachineNumber, S}
+    return run_machine_code(tape_lists(Ops, Outputs)..., N, D, T)
 end
 
 # --- Walked (`Listed`) PUSH runner for `MachineNumber` (bit-identical to compiled `Tape`) ---
@@ -2217,12 +2221,6 @@ function emit_place_and_start!(
     return nothing
 end
 
-@generated function place_and_start_fast!(
-        x::Matrix{Float64}, b::Bound{Float64, Float64}, ::Tape{N, D, Ops, Outputs},
-        u::NTuple{M, Float64}, scaled::Bool, p::JetPoint{Float64, Float64}
-    ) where {N, D, Ops, Outputs, M}
-    return place_and_start_fast_code(tape_lists(Ops, Outputs)..., N, D)
-end
 function place_and_start_fast_code(ops::Vector{Operation}, outs::Vector{Int}, N::Int, D::Int)
     if length(ops) > 16 || D > 2 || !all(is_fast_start_op, ops)
         return :(return false)
@@ -2234,6 +2232,12 @@ function place_and_start_fast_code(ops::Vector{Operation}, outs::Vector{Int}, N:
         $(stmts...)
         return true
     end
+end
+@generated function place_and_start_fast!(
+        x::Matrix{Float64}, b::Bound{Float64, Float64}, ::Tape{N, D, Ops, Outputs},
+        u::NTuple{M, Float64}, scaled::Bool, p::JetPoint{Float64, Float64}
+    ) where {N, D, Ops, Outputs, M}
+    return place_and_start_fast_code(tape_lists(Ops, Outputs)..., N, D)
 end
 
 # One function without calls for single-tile
@@ -2566,13 +2570,6 @@ end
     return build_jet_fast_body(tape_lists(Ops, Outputs)..., N, D, :small)
 end
 
-@generated function jet_try_fast!(
-        x::Matrix{Float64}, b::Bound{Float64, Float64}, rising::Vector{Float64},
-        stride::Int, order::Int, res, tape::Tape{N, D, Ops, Outputs},
-        centre::Float64, u::NTuple{M, Float64}, scaled::Bool, scale::Float64
-    ) where {N, D, Ops, Outputs, M}
-    return jet_try_fast_code(tape_lists(Ops, Outputs)..., N, D, M)
-end
 function jet_try_fast_code(ops::Vector{Operation}, outs::Vector{Int}, N::Int, D::Int, M::Int)
     plan = analyze_tape(ops, outs, N)
     leaf = plan.is_reg_push && plan.tile_size == 32 && D <= 2 && M == max(N, D) && all(is_fast_start_op, ops)
@@ -2584,6 +2581,13 @@ function jet_try_fast_code(ops::Vector{Operation}, outs::Vector{Int}, N::Int, D:
         8 <= last <= 15 && return jet_fast_small!(x, b, rising, stride, order, res, tape, centre, u, scaled, scale)
         return false
     end
+end
+@generated function jet_try_fast!(
+        x::Matrix{Float64}, b::Bound{Float64, Float64}, rising::Vector{Float64},
+        stride::Int, order::Int, res, tape::Tape{N, D, Ops, Outputs},
+        centre::Float64, u::NTuple{M, Float64}, scaled::Bool, scale::Float64
+    ) where {N, D, Ops, Outputs, M}
+    return jet_try_fast_code(tape_lists(Ops, Outputs)..., N, D, M)
 end
 
 "Write the code of a tape for every path, without compiling it, so that the writers are in the package image."
