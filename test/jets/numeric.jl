@@ -109,7 +109,7 @@ end
 
 # oracle: exact sign of IEEE zero in the supplied germ
 @testset "Signed zero survives workspace output" begin
-    p = ODE((z, u) -> zero(u); order = 1)
+    p = ODE((z, u) -> 1; order = 1)
     ws = JetWorkspace(p, Float64, 2)
     @test jet!(ws, 0.0, -0.0, 1.0)[0] === -0.0
 end
