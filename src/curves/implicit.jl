@@ -13,7 +13,7 @@ An ordinary germ gives one root in the fibre, away from `P_y = 0`.
 julia> C = AlgebraicCurve((0,2)=>1, (0,0)=>-1, (1,0)=>1);
 
 julia> jet(C, 0//1, 1//1, 1//1, 3)
-1//1 - (1//2)t - (1//8)t² - (1//16)t³ + O(t⁴)
+1 - (1//2)t - (1//8)t² - (1//16)t³ + O(t⁴)
 ```
 """
 struct AlgebraicCurve{T <: Number} <: Problem{1, 1}
@@ -93,7 +93,8 @@ function JetWorkspace(C::AlgebraicCurve, ::Type{T}, n::Integer) where {T <: Numb
     n = enough(n, 1)
     m = ydegree(C)
     shifted = zeros(T, size(C.coefficients))
-    cyclic = all(iszero, view(C.coefficients, :, 2:m)) && all(iszero, view(C.coefficients, 2:size(C.coefficients, 1), m + 1))
+    cyclic = all(iszero, view(C.coefficients, :, 2:m)) &&
+        all(iszero, view(C.coefficients, 2:size(C.coefficients, 1), m + 1))
     return ImplicitWorkspace(C, shifted, zeros(T, n + 1, m + 1), zeros(T, m + 1), Series(zeros(T, n + 1)), cyclic)
 end
 
@@ -113,8 +114,10 @@ function jet!(ws::ImplicitWorkspace{T}, centre::Number, state, scale::Number) wh
     y, m, n = ws.result.coefficients, ydegree(ws.problem), order(ws)
     y[1] = y₀
     copyto!(A, ws.problem.coefficients)
-    for j in axes(A, 2)
-        affine!(view(A, :, j), R, c)
+    if !iszero(c) || !isone(R)
+        for j in axes(A, 2)
+            affine!(view(A, :, j), R, c)
+        end
     end
     q[1, m + 1] = A[1, m + 1]
     b[m + 1] = zero(T)
@@ -131,7 +134,8 @@ function jet!(ws::ImplicitWorkspace{T}, centre::Number, state, scale::Number) wh
         for k in 1:n
             v = zero(T)
             for i in 1:min(k, size(A, 1) - 1)
-                v += ((m + 1) * i - m * k) * A[i + 1, 1] * y[k - i + 1]
+                a = A[i + 1, 1]
+                iszero(a) || (v += ((m + 1) * i - m * k) * a * y[k - i + 1])
             end
             y[k + 1] = v / (m * k * A[1, 1])
         end
@@ -176,6 +180,7 @@ end
 # Distinct roots with multiplicities. Shared by fibres, the branch locus
 # and the characteristic polynomials in the Newton polygon.
 function _curve_roots(p::Vector{Complex{T}}) where {T <: AbstractFloat}
+    all(isfinite, p) || throw(ArgumentError("Nonfinite fibre polynomial. Increase precision."))
     n = findlast(!iszero, p)
     n === nothing && throw(ArgumentError("The fibre polynomial vanishes identically."))
     d = n - 1
@@ -183,7 +188,17 @@ function _curve_roots(p::Vector{Complex{T}}) where {T <: AbstractFloat}
     if all(iszero, view(p, 2:d))
         iszero(p[1]) && return [(zero(Complex{T}), d)]
         a = -p[1] / p[n]
-        r = d == 1 ? a : d == 2 ? sqrt(a) : exp(log(a) / d)
+        r = if !isfinite(a) || iszero(a)
+            # The root can fit the number type when its d-th power does not.
+            exp((log(-p[1]) - log(p[n])) / d)
+        elseif d == 1
+            a
+        elseif d == 2
+            sqrt(a)
+        else
+            exp(log(a) / d)
+        end
+        isfinite(r) && !iszero(r) || throw(ArgumentError("Root outside the working range. Use BigFloat."))
         return [(r * cispi(2T(j) / d), 1) for j in 0:(d - 1)]
     end
     roots = _roots(p, KernelTolerance(T))

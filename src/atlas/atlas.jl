@@ -94,7 +94,7 @@ end
 function containing(A::Atlas, z::Number; sheet=nothing)
     ids = [A.ids[i] for i in containing(A.index, z)]
     append!(ids, (i for i in A.other if z in A[i]))
-    isnothing(sheet) || filter!(i -> A[i].sheet == sheet, ids)
+    isnothing(sheet) || filter!(i -> _sheet_at(A[i], z) == sheet, ids)
     return inorder!(ids)
 end
 function tryowner(A::Atlas, z::Number; sheet=nothing)

@@ -92,6 +92,7 @@ Chart(φ::Coordinate, a, p, g, v, s; kwargs...) =
 
 """The sheet label of a germ or a chart."""
 sheet(c::Union{Germ,Chart}) = c.sheet
+_sheet_at(c::Chart, z) = c.sheet
 """The initial state represented by a germ."""
 state(g::Germ) = g.state
 (c::Chart)(z) = c.approximant(z)
@@ -110,11 +111,12 @@ singularities(c::Chart) = singularities(c.approximant)
 functionzeros(c::Chart) = functionzeros(c.approximant)
 
 """
-    germ_at(problem, chart, z; sheet=chart.sheet)
+    germ_at(problem, chart, z; sheet)
 
-Recover a germ, with physical derivatives, for continuation at z.
+Recover a germ, with physical derivatives, for continuation at z. By default
+transport the chart label to z, accounting for any crossed cuts.
 """
-function germ_at(eq, c::Chart, z; sheet=c.sheet)
+function germ_at(eq, c::Chart, z; sheet=_sheet_at(c, z))
     return Germ(z, state(eq, c, z); error=error_at(c, z), sheet)
 end
 state(::ODE{D}, c::Chart, z) where {D} = derivatives(c, z, Val(D))

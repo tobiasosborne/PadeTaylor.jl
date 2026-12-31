@@ -36,12 +36,13 @@ function _defect(a, b, i, j, z)
     e = error_at(a, z) + error_at(b, z)
     return (; i, j, z, defect=d, error=e, matches=d <= e)
 end
+_same_sheet(a, b, z) = a.sheet == b.sheet
 function _check_glue(A, c)
     for i in _neighbours(A, c)
         a = A[i]
-        a.sheet == c.sheet || continue
         z = _witness(a, c)
         isnothing(z) && continue
+        _same_sheet(a, c, z) || continue
         d = _defect(a, c, i, length(A)+1, z)
         d.matches || throw(GlueMismatch(d))
     end
@@ -80,10 +81,10 @@ function compare(A::Atlas, B::Atlas)
     out = NamedTuple[]
     for b in B, k in _neighbours(A, b)
         a = A[k]
-        a.sheet == b.sheet || continue
         z = _witness(a, b)
         isnothing(z) && continue
-        i, j = owner(A, z; sheet=a.sheet), owner(B, z; sheet=b.sheet)
+        _same_sheet(a, b, z) || continue
+        i, j = owner(A, z; sheet=_sheet_at(a, z)), owner(B, z; sheet=_sheet_at(b, z))
         push!(out, _defect(A[i], B[j], i, j, z))
     end
     return out

@@ -67,3 +67,74 @@ end
     @test_throws ArgumentError fibre(AlgebraicCurve((1, 1) => 1), 0)
     @test isempty(fibre(AlgebraicCurve((1, 1) => 1, (0, 0) => -1), 0))
 end
+
+@testset "Uniformisers and Puiseux charts" begin
+    for a in (2, Inf), e in (1, 2, 5), k in -1:2
+        φ = Uniformiser(a, e; branch = k)
+        x = isfinite(a) ? 2 + 0.2im : 5im
+        t = φ(x)
+        @test from_local(φ, t) ≈ x
+        @test t ≈ Uniformiser(a, e)(x) * cispi(2k / e)
+        @test x in natural_domain(φ)
+        dxdt = isfinite(a) ? e * t^(e - 1) : -e / t^(e + 1)
+        @test local_derivative(φ, x) * dxdt ≈ 1
+        @test iszero(to_local(φ, a))
+        @test from_local(φ, 0) == a
+    end
+    @test_throws InvalidDomain Uniformiser(0, 0)
+    @test_throws CoordinateSingularity local_derivative(Uniformiser(2, 3), 2)
+    @test_throws CoordinateSingularity to_local(Uniformiser(Inf, 3), 0)
+
+    crossing = AlgebraicCurve((0, 2) => 1, (2, 0) => -1)
+    @test criticalvalues(crossing) == [0]
+    @test isempty(branchpoints(crossing; include_infinity = true))
+    @test sort([real(h.series[1]) for h in puiseux(crossing, 0)]) ≈ [-1, 1]
+
+    # Repeated characteristic roots require more than the first edge.
+    # (y² - x³)² = x⁵ y gives x=t⁴ and y=t⁶ + t⁷/2 + ...
+    tangent = AlgebraicCurve((0, 4) => 1, (3, 2) => -2, (6, 0) => 1, (5, 1) => -1)
+    h = only(puiseux(tangent, 0; order = 32))
+    @test ramification(h) == 4
+    @test valuation(h.series) == 6
+    @test abs(h.series[7]) ≈ 1/2
+    for k in 0:3
+        y = h(1/10000; branch = k)
+        @test abs((y^2 - 1e-12)^2 - 1e-20 * y) < 1e-38
+    end
+    @test_throws ArgumentError puiseux(AlgebraicCurve((0, 2) => 1, (1, 1) => -2, (2, 0) => 1), 0)
+
+    # Above x=1 the root goes to infinity. Above infinity both roots are finite.
+    pole = AlgebraicCurve((1, 2) => 1, (0, 2) => -1, (1, 0) => -1)
+    @test sort(real.(branchpoints(pole; include_infinity = true))) ≈ [0, 1]
+    h = only(puiseux(pole, 1; order = 9))
+    @test (h.shift, ramification(h), order(h)) == (-1, 2, 9)
+    @test localvalue(h, 0.01) ≈ sqrt(1.0001) / 0.01
+    @test_throws DomainError localvalue(h, 0)
+    @test length(puiseux(pole, Inf)) == 2
+
+    # Seven-fold cyclic model of the Klein quartic.
+    K = AlgebraicCurve((0, 7) => 1, (1, 0) => -1, (2, 0) => 2, (3, 0) => -1)
+    @test branchpoints(K; include_infinity = true) == [0, 1, Inf]
+    t = (2 + im) / BigFloat(64)
+    for (a, v) in ((0, 1), (1, 2), (Inf, -3))
+        h = only(puiseux(K, a, BigFloat; order = 64))
+        @test ramification(h) == 7
+        @test valuation(h.series) + h.shift == v
+        oracle = a == 1 ? t^2 * (1 + t^7)^(1//7) : t^v * (1 - t^7)^(2//7)
+        @test localvalue(h, t) ≈ oracle rtol=100eps(BigFloat)
+    end
+
+    # Smooth plane model x³y + y³ + x. The finite discriminant is
+    # -x²(4x⁷+27), and the Riemann-Hurwitz sum for degree 3, genus 3 is 10.
+    Q = AlgebraicCurve((3, 1) => 1, (0, 3) => 1, (1, 0) => 1)
+    pts = branchpoints(Q, BigFloat; include_infinity = true)
+    @test length(pts) == 9
+    @test maximum(x -> abs(x^7 + 27//4), filter(x -> isfinite(x) && !iszero(x), pts)) < 1000eps(BigFloat)
+    ram = 0
+    for x in pts
+        hs = puiseux(Q, x; order = 12)
+        @test sum(ramification, hs) == 3
+        ram += sum(h -> ramification(h) - 1, hs)
+    end
+    @test ram == 10
+end

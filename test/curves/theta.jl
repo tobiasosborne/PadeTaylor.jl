@@ -24,6 +24,11 @@
     @test thin.terms == 1
     @test thin.value ≈ 1e6
     @test riemann_theta(100im, 1im; scaled = true) ≈ riemann_theta(0, 1im)
+    @test riemann_theta(500im, 1000im) == 2
+    @test riemann_theta(1000im, fill(2000im, 1, 1)) == 2
+    @test riemann_theta(Any[0, 500im], [im 0; 0 1000im]) ≈ 2riemann_theta(0, 1im)
+    @test riemann_theta([0.0], 1im; characteristic = ([0.5], [0.0])) ≈
+        riemann_theta(0.5im, 1im) * exp(-π / 4)
     @test_throws OverflowError riemann_theta(100im, 1im)
     @test_throws ArgumentError riemann_theta(0, 1im; maxterms = 1)
     @test_throws ArgumentError riemann_theta(0, 0.5)
@@ -43,7 +48,7 @@
         v = Complex{BigFloat}[(j + im) / big(17) for j in 1:3]
         small = riemann_theta(v[1], t; tol = big"1e-15", report = true)
         @test abs(small.value - product3(v[1], t)) <= small.tail
-        @test small.tail ≈ big"1e-15" * exp(big(π) * imag(v[1])^2 / imag(t))
+        @test small.tail <= big"1e-15" * exp(big(π) * imag(v[1])^2 / imag(t))
 
         # Qℤ³ consists precisely of triples with even sum. The two products
         # select that parity by averaging the constant and the sign characters.

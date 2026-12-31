@@ -49,9 +49,9 @@ makes them harder.
 
 | | `main` computes | checked against | State |
 |---|---|---|---|
-| R1 | The monodromy of `log`, `z^α` and Gauss's hypergeometric equation from the nerve of an atlas. | the closed forms in Gamma functions | open |
-| R2 | An algebraic solution of Painlevé VI as an atlas with sheets: its branches and the permutations around 0, 1, ∞. | the explicit parametrisation and the classified orbit | open |
-| R3 | For a plane algebraic curve: Puiseux charts at the branch points, the monodromy group, the genus and the period matrix. The Klein quartic and Fermat curves to 50 digits. | Riemann–Hurwitz; Beta-function periods; the closed-form period matrix | open |
+| R1 | The monodromy of `log`, `z^α` and Gauss's hypergeometric equation from the nerve of an atlas. | the closed forms in Gamma functions | Done: `examples/monodromy.jl`. `log` return defect `6e-17` (`2e-78` in 256 bits), `z^(2/7)` `2e-16` (`3e-77`), Gauss matrices `3e-15` (`4e-76`) |
+| R2 | An algebraic solution of Painlevé VI as an atlas with sheets: its branches and the permutations around 0, 1, ∞. | the explicit parametrisation and the classified orbit | Open. PVI monodromy data is on `main`: `examples/pvi_character.jl`, braid action to `3e-15`, Jimbo against nonlinear continuation to `3e-14`; `pvi_log.jl`, five sheets to `1e-15` |
+| R3 | For a plane algebraic curve: Puiseux charts at the branch points, the monodromy group, the genus and the period matrix. The Klein quartic and Fermat curves to 50 digits. | Riemann–Hurwitz; Beta-function periods; the closed-form period matrix | Puiseux charts and genus done: `examples/puiseux.jl`, Klein quartic and Fermat `d = 4, 6, 11`, relative error at most `4e-120`. Monodromy group and period matrix open |
 
 ## V: validated charts (C13)
 

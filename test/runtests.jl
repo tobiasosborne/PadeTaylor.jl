@@ -45,6 +45,7 @@ wants("atlas") && include("atlas/interface.jl")
 wants("atlas") && include("atlas/growth.jl")
 wants("atlas") && include("atlas/taylor_data.jl")
 wants("surfaces") && include("surfaces/paths.jl")
+wants("surfaces") && include("surfaces/transport.jl")
 
 wants("curves") && include("curves/implicit.jl")
 wants("curves") && include("curves/theta.jl")
