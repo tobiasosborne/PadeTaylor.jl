@@ -977,3 +977,47 @@ Codex has recovered to 5 (about 11:30).
 **Measured cost.** Gate fix (Opus, 75 min) with three other Opus tasks
 running: Claude Weekly 16.0 at 06:29, 17.0 at 07:32. Four Opus tasks together
 are costing about 1 point an hour at present, less than earlier in the night.
+
+## 2026-12-31 08:06 — C4 reported, in review (Claude Fable 5.2, orchestrator)
+
+**C4** (Opus, high, 7 h 15 min): branch `cap/c4-geometry`, commit `35680b3`,
+rebased on `main`. **Worker's numbers, not re-run:** `gate full` exit 0 with
+6,256 assertions and 1,069 Lean declarations; the exact cover test (open
+discs, closed targets: disc, box, sector, segment and polyline neighbourhood,
+Bernstein ellipse, unions; incremental) against sampling on 10⁴
+configurations: 0 wrong, 860 holes missed by the samples, each with an exact
+witness; 10⁶ configurations: 0 wrong; owner query 39, 56, 377 and 708 ns for
+10³ to 10⁶ similar discs with 0 bytes; 27 of 27 self-mutations caught. Bugs
+the worker found in its own code: a false "covered" for a sector whose arc a
+disc touched from inside; a thread race on Julia 1.10.
+
+**Not met, by the worker's account.** Point location within 3× holds only
+against the floor of its own index layout (×1.2 to 2.3 for similar discs; with
+radii spanning 10⁶ only from 10⁵ discs). Against one dependent load, the floor
+for any index, it is ×4.2 to 6.8 (similar) and ×8.9 to 38 (mixed radii).
+`cover_gain` is ×95.5 of a weak floor and building a cover scales with
+exponent 1.22 to 1.25. The floating-point filter's error bound is tested, not
+proved. The suite takes about 39 s against a 20 s share.
+
+**PLAN wording.** The worker shows the C4 sentence in `PLAN.md` is false for
+closed discs and misses single-point holes for open ones, and proposes: "A
+connected closed target met by at least one of finitely many open discs is
+covered exactly when every point of every disc's boundary circle lying in the
+target, including isolated tangency points, lies in another open disc." The
+reviewer rules on it.
+
+**Reviewer:** a fresh Opus (`review/c4`), started 08:06, because Codex's one
+task is on the gate. **Cross-family review owed for C4.** It is asked to build
+its own exact oracle over rationals and run 10⁵ adversarial configurations,
+to attack the incremental structure, and to rule on the floors.
+
+**Quota at 08:06** (`scripts/quota`, fresh):
+    claude  Weekly       18.0   23.3    +5.3  Tue 05 Jan 17:00  0 min ago
+    claude  Fable        13.0   23.3   +10.3  Tue 05 Jan 17:00  0 min ago
+    codex   Weekly        8.0   14.0    +6.0  Wed 06 Jan 08:31  0 min ago
+    gemini  Session      75.6   54.5   -21.1  Thu 31 Dec 10:22  0 min ago
+    gemini  Weekly       34.1   42.5    +8.4  Mon 04 Jan 08:44  0 min ago
+
+**Measured cost.** C4 on Opus (00:55 to 08:10): not separable; Claude Weekly
+went from 8.0 to the reading above over the whole night with every Opus task
+and the orchestrator in it.

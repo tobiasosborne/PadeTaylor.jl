@@ -88,7 +88,7 @@ and provides the error profile of DESIGN §3.
   read domain; the error profile passes the honesty test of DESIGN §3 on four
   closed-form problems.
 
-### C4. Geometry — `in progress`
+### C4. Geometry — `review`
 
 Domains (disc, box, sector, neighbourhood of a segment or polyline, Bernstein
 ellipse), the depth function, coordinates (affine now, the interface for
