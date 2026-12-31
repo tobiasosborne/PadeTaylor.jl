@@ -21,8 +21,7 @@ center(a::Annulus) = a.center + (float(a.inner) + float(a.outer)) / 2
 function center(s::Sector)
     u, v = unit(s.u), unit(s.v)
     # The bisector, computed without cancellation for any opening.
-    w = real(conj(u) * v) >= 0 || s.reflex ? u + v : (v - u) * complex(0, -1)
-    s.reflex && (w = real(conj(u) * v) >= 0 ? -w : (u - v) * complex(0, -1))
+    w = real(conj(u) * v) >= 0 ? (s.reflex ? -(u + v) : u + v) : (v - u) * complex(0, -1)
     return s.apex + (radiusof(s.inner) + float(s.outer)) / 2 * unit(w)
 end
 unit(z::Complex) = (w = float(z); m = max(abs(real(w)), abs(imag(w))); w /= m; w / abs(w))
@@ -83,14 +82,19 @@ function depth(b::Box{T}, z::Number) where {T}
 end
 
 function depth(s::Stadium{T}, z::Number) where {T}
-    p, u = float(convert(Complex{T}, z) - center(s)), float(s.b - s.a) / 2
+    a, b = float(s.a), float(s.b)
+    p = float(convert(Complex{T}, z)) - (a / 2 + b / 2)
+    u = b / 2 - a / 2
     h, w = abs(u), float(s.width)
-    # Relative to the half width, along and across the segment.
-    x, y = abs(dot2(u / h, p / w)), abs(cross(u / h, p / w))
-    k = h / w
-    x <= k * y && return y
-    q = x^2 + y^2
-    return q / (k * x + sqrt(max((k * x)^2 + (1 - k) * (1 + k) * q, zero(q))))
+    dir = unit(u)
+    x, y = abs(dot2(dir, p)), abs(cross(dir, p))
+    m = max(h, w)
+    hm, wm = h / m, w / m
+    wm * x <= hm * y && return y / w
+    r = hypot(x, y)
+    cx, cy = x / r, y / r
+    den = hm * cx + hypot(sqrt(max((wm * cx - hm * cy) * (wm * cx + hm * cy), zero(r))), wm * cy)
+    return (r / m) / den
 end
 
 function depth(e::BernsteinEllipse{T}, z::Number) where {T}
@@ -205,6 +209,7 @@ julia> isapprox(b.x1, 1) && isapprox(b.y0, 0; atol = 1e-12)
 true
 ```
 """
+boundingbox(b::Box{<:AbstractFloat}) = b
 function boundingbox(d::Union{Domain{T}, Disc{T}}) where {T}
     closed = d isa Disc ? ClosedDisc(d.center, d.radius) : d
     unit = T === Float64 ? 0 : binexp(sizeof_domain(closed))

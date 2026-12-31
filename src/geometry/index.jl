@@ -223,6 +223,9 @@ function levelposition(index::DiscIndex, e::Int32)
     return p
 end
 
+@inline parentcell(ix::Float64, fine::Int32, coarse::Int32) =
+    cellof(ix, ldexp(1.0, Int(fine) - Int(coarse)))
+
 function addlevel!(index::DiscIndex, e::Int32)
     p = levelposition(index, e)
     if p <= length(index.levels) && index.levels[p].exponent == e
@@ -241,10 +244,12 @@ function addlevel!(index::DiscIndex, e::Int32)
         end
     end
     c = finer.first
-    side = ldexp(1.0, Int(finer.exponent) + 1)
     while c != 0
         cell = index.cells[c]
-        parent = cell!(index, p, cellof(cell.ix * side, new.inv), cellof(cell.iy * side, new.inv))
+        parent = cell!(
+            index, p, parentcell(cell.ix, finer.exponent, new.exponent),
+            parentcell(cell.iy, finer.exponent, new.exponent)
+        )
         cell = with(index.cells[c]; parent = Int32(parent), sibling = index.cells[parent].child)
         index.cells[c] = cell
         index.cells[parent] = with(index.cells[parent]; child = c)
@@ -260,9 +265,11 @@ function cell!(index::DiscIndex, p::Int, ix::Float64, iy::Float64)
     found && return Int(index.slots[i].cell)
     parent, up = 0, Int32(0)
     if p < length(index.levels)
-        side = ldexp(1.0, Int(level.exponent) + 1)
-        inv = index.levels[p + 1].inv
-        parent = cell!(index, p + 1, cellof(ix * side, inv), cellof(iy * side, inv))
+        coarse = index.levels[p + 1].exponent
+        parent = cell!(
+            index, p + 1, parentcell(ix, level.exponent, coarse),
+            parentcell(iy, level.exponent, coarse)
+        )
         up = stores(index.cells[parent]) ? Int32(parent) : index.cells[parent].up
     end
     4 * (length(index.cells) + 1) > length(index.slots) && rehash!(index)

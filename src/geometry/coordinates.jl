@@ -58,11 +58,13 @@ struct Affine{T <: Real, S <: Union{T, Complex{T}}} <: Coordinate
     function Affine(c::Number, R::Number)
         T = common(c, R)
         S = R isa Real ? T : Complex{T}
-        finite(c, "The centre of a coordinate")
-        isfinite(R) && !iszero(R) && (R isa Complex || R > 0) || throw(
+        center = converted(T, complex(c), "The centre of a coordinate")
+        scale = R isa Real ? converted(T, R, "The scale of an affine coordinate") :
+            converted(T, complex(R), "The scale of an affine coordinate")
+        !iszero(scale) && (scale isa Complex || scale > 0) || throw(
             InvalidDomain("The scale of an affine coordinate must be positive or a nonzero complex number, got $R.")
         )
-        return new{T, S}(c, R)
+        return new{T, S}(center, scale)
     end
 end
 
@@ -192,9 +194,11 @@ struct HalfPlane{T <: Real}
     normal::Complex{T}
     offset::T
     function HalfPlane(normal::Number, offset::Real)
-        iszero(normal) && throw(InvalidDomain("The normal of a half plane must be nonzero."))
         T = common(normal, offset)
-        return new{T}(finite(normal, "A normal"), finite(offset, "An offset"))
+        n = converted(T, complex(normal), "A normal")
+        o = converted(T, offset, "An offset")
+        iszero(n) && throw(InvalidDomain("The normal of a half plane must be nonzero."))
+        return new{T}(n, o)
     end
 end
 
@@ -221,7 +225,7 @@ struct DiscExterior{T <: Real, R <: Radius{T}}
 end
 
 function Base.in(z::Number, h::HalfPlane)
-    return dot2(exact(h.normal), exact(complex(z))) > exact(h.offset)
+    return isfinite(z) && dot2(exact(h.normal), exact(complex(z))) > exact(h.offset)
 end
 Base.in(z::Number, e::DiscExterior) = isfinite(z) && !(z in ClosedDisc(e.center, e.radius))
 Base.show(io::IO, h::HalfPlane) = print(io, "HalfPlane(", h.normal, ", ", h.offset, ")")

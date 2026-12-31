@@ -111,6 +111,17 @@ end
         index = DiscIndex(chain)
         @test all(k -> issubset(max(k - 1, 1):min(k + 1, 10), touching(index, chain[k])), 1:10)
     end
+    # Parent cells near -floatmax do not overflow ix * side when coarser levels exist.
+    xc = -floatmax(Float64) + 2.0^999
+    r6 = 2.0^996
+    d1 = Disc(complex(xc - 0.5 * r6, 0.87 * r6), r6)
+    d2 = Disc(complex(xc - 0.5 * r6, -0.87 * r6), r6)
+    d3 = Disc(complex(xc + 2.0^999 - 0.5 * r6, 0.0), 2.0^999)
+    ds = [Disc(0.0 + 0.0im, 2.0^999), Disc(0.0 + 0.0im, 2.0^1000), d1, d2, d3]
+    index = DiscIndex(ds)
+    @test issubset([3, 4, 5], touching(index, d3))
+    T = Box(xc - 0.1 * r6, xc + 0.1 * r6, -0.1 * r6, 0.1 * r6)
+    @test iscovered(T, ds) && iscovered(T, ds; kernel = Exact())
 end
 
 @testset "Points on the edges of discs and cells" begin

@@ -260,4 +260,16 @@ end
     @test a isa NotCovered && all(d -> !(a.witness in d), ds)
 end
 
+# Regression: deepinside omitted the underflow margin of RectOf, treating boundary-crossing discs on tiny boxes as strictly interior.
+@testset "Boundary-crossing discs on tiny boxes" begin
+    W = 2.0^-988
+    T = Box(0.0, W, 0.0, W)
+    r = 2.0^-1000
+    d = Disc(complex(r - 2.0^-1023, W / 2), r)
+    cov = coverage(T, [d])
+    @test cov isa NotCovered
+    @test all(p -> p in T, exposed(Cover(T, [d])))
+    @test !PadeTaylor.survey!(Cover(T), d)
+end
+
 end # module

@@ -5,7 +5,9 @@ function RectOf(xs, ys, size = 0.0)
     x0, x1 = extrema(xs)
     y0, y1 = extrema(ys)
     slack = 2.0^-46 * max(abs(x0), abs(x1), abs(y0), abs(y1), size) + TINY
-    return Rect(x0 - slack, x1 + slack, y0 - slack, y1 + slack)
+    lo(x) = isfinite(x) ? max(x - slack, -floatmax(Float64)) : x - slack
+    hi(x) = isfinite(x) ? min(x + slack, floatmax(Float64)) : x + slack
+    return Rect(lo(x0), hi(x1), lo(y0), hi(y1))
 end
 overlap(a::Rect, b::Rect) = a.x0 <= b.x1 && b.x0 <= a.x1 && a.y0 <= b.y1 && b.y0 <= a.y1
 hullof(a::Rect, b::Rect) =

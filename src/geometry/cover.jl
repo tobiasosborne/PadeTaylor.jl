@@ -423,8 +423,8 @@ function survey!(cover::Cover, d::Disc)
 end
 deepinside(::Domain, ::Rect, ::Rect) = false
 function deepinside(::Box, r::Rect, q::Rect)
-    # `r` is the box with a slack of 2⁻⁴⁶ of its coordinates added on each side.
-    slack = 2.0^-44 * max(abs(r.x0), abs(r.x1), abs(r.y0), abs(r.y1))
+    # `r` is the box with a slack of 2⁻⁴⁶ of its coordinates plus `TINY` added on each side.
+    slack = 2.0^-44 * max(abs(r.x0), abs(r.x1), abs(r.y0), abs(r.y1)) + 4 * TINY
     return r.x0 + slack < q.x0 && q.x1 < r.x1 - slack && r.y0 + slack < q.y0 && q.y1 < r.y1 - slack
 end
 

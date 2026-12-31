@@ -80,6 +80,11 @@ end
     @test_throws CoordinateSingularity φ(q(0))
     @test_throws InvalidDomain Affine(0.0, 0.0)
     @test_throws InvalidDomain Affine(0.0, -1.0)
+    @test_throws InvalidDomain Affine(big(10)^400, 1.0)
+    @test_throws InvalidDomain Affine(0.0, big(10)^400)
+    @test_throws InvalidDomain HalfPlane(1.0, big(10)^400)
+    @test_throws InvalidDomain HalfPlane(big(10)^400, 1.0)
+    @test !(Inf in HalfPlane(1.0, 0.0)) && !(NaN in HalfPlane(1.0, 0.0)) && !(complex(0.0, NaN) in HalfPlane(1.0, 0.0))
     # The depth of a chart competes with that of others: 1 at the edge, 0 at infinity.
     @test depth(φ, 2) == 1 && depth(φ, 1.0e300) < 1.0e-299
 end

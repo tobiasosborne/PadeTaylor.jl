@@ -69,6 +69,8 @@ end
     @test boundingbox(Disc(1 // 1 + 1im, 2 // 1)) isa Box
     b = boundingbox(UnionDomain([Point(0.0), Point(3.0 + 4.0im)]))
     @test 3 + 4im in b && 0 in b
+    huge = Box(-floatmax(Float64), floatmax(Float64), -1.0, 1.0)
+    @test boundingbox(huge) == huge
 end
 
 # Lean: depth_convex_eq_one_iff, depth_convex_lt_one_iff, depth_convex_similarity, distGauge_eq_one_iff, distGauge_similarity, annulusDepth_eq_one_iff
@@ -97,6 +99,15 @@ end
     for T in (Point(0.0), Segment(0.0, 1.0), Polyline([0.0im, 1.0 + 0im]))
         @test_throws InvalidDomain depth(T, 0.0)
     end
+    # Reflex sectors across all openings (especially (π, 3π/2)) keep center inside and depth positive outside.
+    for θ in (180, 181, 225, 269, 270, 315), α in (0, 37, 123), r0 in (0.0, 0.5)
+        s = Sector(1.0 - 2.0im, r0, 2.0, cis(deg2rad(α)), cis(deg2rad(α + θ)))
+        c = center(s)
+        @test c in s && depth(s, c) < 1.0e-12 && signeddistance(s, c) < 0
+    end
+    # Stadium depth does not overflow on extreme aspect ratios or large coordinates.
+    @test isapprox(depth(Stadium(0.0, 2.0e160, 1.0), 1.5e160), 0.5; rtol = 1.0e-12)
+    @test isapprox(depth(Stadium(0.0, 2.0, 1.0), 1.0e200), 5.0e199; rtol = 1.0e-12)
 end
 
 # Lean: bisector_eq_sphere, bisector_eq_line

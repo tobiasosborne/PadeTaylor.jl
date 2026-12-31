@@ -101,5 +101,5 @@ None has been checked on `main` by running it.
   coefficient, and a reused workspace gave a wrong jet.
 - Kernels: the Taylor and tau error profiles gave false reads on nearly
   symmetric jets. A fix is merged, reported to leave none.
-- Geometry: four ways to get a false "covered" were found. They are reported
-  fixed in the merged code.
+- ~~Geometry: four ways to get a false "covered" were found. They are reported
+  fixed in the merged code.~~ (verified fixed on `main` against an independent exact rational oracle)
