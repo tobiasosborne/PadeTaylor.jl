@@ -298,7 +298,7 @@ end
     return x
 end
 
-# An rms data term, one absolute polynomial majorant for the numerator
+# The largest weighted data term, one majorant for the numerator
 # and one for the denominator. The two reciprocals are essential at poles.
 @inline function _parts(p, r)
     tail = iszero(p.tail) ? zero(p.tail) : p.tail * (r / p.h)^p.power

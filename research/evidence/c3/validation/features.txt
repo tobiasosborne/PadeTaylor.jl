@@ -1,0 +1,40 @@
+sqrt(1-z)+1/(1-z/1.1)
+  truth  algebraic 0.5 at 1
+  radius unresolved at 1.11±0.202
+  poles  (0.8732 + 0.0im, 1, :spurious)
+sqrt(1-z)+1/(1-z/1.5)
+  truth  algebraic 0.5 at 1
+  radius unresolved at 1.01±0.185
+  poles  (1.01365 - 0.0im, 0, :unresolved)
+1/(1-z)+100sqrt(1-z)
+  truth  pole of order 1 at 1
+  radius unresolved at 1.0±0.18
+  poles  (0.99976 + 0.0im, 0, :unresolved)
+exp(1/(1-z))
+  truth  essential at 1
+  radius unresolved at 0.915±0.167
+  poles  (0.90634 - 0.01577im, 1, :unresolved) (0.90634 + 0.01577im, 1, :unresolved) (0.91907 + 0.0457im, 1, :unresolved) (0.91907 - 0.0457im, 1, :unresolved)
+exp(z)+1/(1-z)^3
+  truth  pole of order 3 at 1
+  radius Pole at 1.0±2.07e-13, exponent -3.0±6.21e-12
+  poles  (-0.01154 + 0.4135im, 1, :spurious) (-0.01154 - 0.4135im, 1, :spurious) (-0.51798 - 0.3988im, 1, :spurious) (-0.51798 + 0.3988im, 1, :spurious)
+exp(z)+1/(1-z)^4
+  truth  pole of order 4 at 1
+  radius Pole at 1.0±2.0e-13, exponent -4.0±6.0e-12
+  poles  (0.41475 + 0.0im, 1, :spurious) (-0.64619 + 0.17846im, 1, :spurious) (-0.64619 - 0.17846im, 1, :spurious) (1.0 + 0.0im, 4, :clean)
+exp(z)+1e-9/(1-z)
+  truth  weak pole at 1
+  radius Pole at 1.0±2.0e-13, exponent -1.0±6.0e-12
+  poles  (1.0 + 0.0im, 1, :clean)
+sqrt(1-z)
+  truth  algebraic 0.5 at 1, no pole
+  radius Algebraic at 1.0±2.0e-13, exponent 0.5±6.0e-12
+  poles  (1.0 - 0.0im, 0, :unresolved)
+1/(1-z^3)
+  truth  three simple poles at 1
+  radius Pole at 1.0±6.66e-14, exponent -1.0±2.0e-12
+  poles  (1.0 + 0.0im, 1, :clean) (-0.5 + 0.86603im, 1, :clean) (-0.5 - 0.86603im, 1, :clean)
+exp(z^2)
+  truth  entire
+  radius NoSingularity
+  poles  none within 1.1

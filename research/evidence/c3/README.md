@@ -80,23 +80,12 @@ tests for acceptance are `X≤10E` at 99% or more of points and
 A rejected density is scored on the entire grid by explicitly bypassing
 the read guard only for this study.
 
-Taylor extends the last occupied coefficient ratio on its observed lattice
-of powers. Tau applies the same extrapolation to τ, including the derivative
-weights and a factor of two for additional tail terms. For Padé, compare
-`[m/n]` with `[m±1/n∓1]`. In the first omitted coefficient the common unknown
-jet coefficient cancels. Sum the magnitudes of the differences. With unknown
-phases the rms gain of a simple geometric denominator is approximately
-`1/√(1-x²)`, for x the relative depth. Use two such gains for the difference
-of two fractions and clip their product at N+1, the variance of N+1
-unit-magnitude terms with uncorrelated phases. These estimates are empirical.
-The same grid was used in developing the model.
-
-For an inferred cut at unit depth, set `w=(1-√(1-x))/(1+√(1-x))`. For
-`s=√(1-x)` the expression `s(1+w^(2m+1))/(1-w^(2m+1))` is rational of
-type [m/m] by separating the even and odd powers in `(1±s)^(2m+1)`.
-It agrees with s through degree 2m. This motivates the extra `|w|^(N+1)`
-term scaled by the problem amplitude divided by `√(N+1)`. It estimates the
-effect of a narrow angular region near a cut. It is not a uniform bound.
+For pointwise error and first exits see the
+[read-domain decision](../../../docs/adr/kernel-read-domains.md).
+The circular grid is development data. The separate
+[validation log](validation/README.md) records random grid results,
+historical versions, held-out rows and failure analysis. A rejection
+is never counted as a pass.
 
 The column `requiredMedianRatio` gives a necessary lower bound applicable
 to **any** monotone radial estimator on this grid. At most seven of 720
@@ -108,91 +97,41 @@ requirements are incompatible for this approximant on this sample.
 
 ## Costs
 
-The full gate benchmarks a serial Padé read and checks its ratio to the
-arithmetic floor. A dependent chain keeps calls from overlapping. The local
-argument for each call is the previous value divided by eight. Measure
-dependent multiply-add and division in long chains. The two Horner chains
-of length 15 can overlap. Use the larger of 15 multiply-add latencies and
-30 throughput costs, then add one division latency. Normalisation, checks,
-loads and the feedback operation are charged only to the measured read.
+Run `scripts/gate benchmarks` or `scripts/gate full`. Only the benchmark
+registry measures primitive times. The three
+[kernel cases](../../../benchmarks/cases/approximants/) measure a serial
+read, a complete build and a bare pivoted linear solve including the
+numerator. The read uses two independent degree-15 Horner chains followed
+by one division. Feedback is the previous value divided by eight.
+The build cases use the same evolving family of jets at c=1 and share
+a single [derivation](../../../benchmarks/kernel_inputs.jl). For a stable
+pivoted normal solve, the 14 diagonal updates, last pivot division and
+14 dependent back substitutions followed by a numerator update take 29
+fused operations and 29 divisions on the critical path. Total work is
+1,345 fused operations and 120 divisions. Counting no loads, branches,
+rank checks or profile work makes this optimistic. Use the ratio to the
+arithmetic floor and the separate ratio of elapsed times to distinguish
+arithmetic headroom from overhead relative to an attainable solve.
 
-For build, column j (one based) eliminates pivots `l=1,…,j-1`. Each step
-updates n convolution rows and l witness coefficients with multiply-subtracts,
-using one division. Include both neighbours and the triangular numerator
-convolution. Multiply the counts by primitive streaming costs. This optimistic
-arithmetic floor omits row selection, balancing, rank tests, normalisation
-overhead, data movement and non-arithmetic profile work. The research-only
-quadratic Euclidean comparator times just its two polynomial outputs.
-The [review](review/) directory holds the reviewer's studies on inputs that
-were not used to develop the kernels. Their output is beside each script, and
-it contradicts several conclusions below. Read both.
+The executable [comparison](performance.jl) contrasts errors with unpivoted
+extended Euclid on the same inputs and measures allocations. The exact
+enumeration is now `scripts/cap julia --project=. research/evidence/c3/exhaustive.jl`.
+The fast suite retains representatives of each degeneracy, the full
+small table for several non-normal jets and independent gcd checks.
+[Mutation results](mutations.txt) come from `research/evidence/c3/mutate.sh`.
+A run succeeds only if each mutation trips an assertion in the named test.
+The harness modifies private copies of the Julia sources.
 
-Mutations use private source copies and fail-fast runs of the corresponding
-test files. Only an assertion failure counts as a kill.
+## Interpretation
 
-## Observations
-
-The command for each table is printed at the top of this file. The circular
-study in [acceptance.txt](acceptance.txt) uses centres 0.6 through 1.0 at
-spacing 0.1. Maxima across the 60 points at each depth and the five poles
-are as follows.
-
-| Field | Padé R | Tau R | Tau 1.25R | Padé location | Tau location |
-|---|---:|---:|---:|---:|---:|
-| Float64 | 3.238e-12 | 4.505e-14 | 5.580e-12 | 3.133e-12 | 1.436e-17 |
-| 256 bits | 3.245e-12 | 3.152e-20 | 2.946e-17 | 3.139e-12 | 1.430e-23 |
-
-At c=1 the fitted B is 0.2675. The high-precision tau errors are comparable
-to the leading-term prediction. Roundoff and earlier truncation dominate the
-binary64 values.
-
-| Depth | Order-two prediction | 256-bit tau | Float64 tau |
-|---|---:|---:|---:|
-| 0.5 | 2.092e-29 | 1.685e-29 | 3.175e-16 |
-| 1 | 4.492e-20 | 3.152e-20 | 1.262e-14 |
-| 1.25 | 4.536e-17 | 2.946e-17 | 2.464e-12 |
-| 1.5 | 1.292e-14 | 7.390e-15 | 2.087e-10 |
-| 2 | 9.647e-11 | 3.735e-11 | 1.777e-7 |
-
-The Padé order sweep in the same file isolates truncation at order 30.
-The discrepancy between precisions is 9.444e-15 against 3.245e-12
-high-precision error. At 32 and 34 these are comparable. At 36 the
-precision discrepancy is 5.341e-14 against 4.296e-16 truncation.
-The crossover is specific to the scale, centre, directions and rank policy.
-
-[performance.txt](performance.txt) reports the comparison. The unpivoted
-Euclidean solve is cheaper (435.9 ns against 7284 ns including the profile)
-and more accurate at 0.6 and 0.7. At 0.9 it misses the target with 1.172e-10
-against 2.039e-13 for elimination. Use the elimination algorithm. The
-additional valley control c=1.3 gives 2.887e-9 for both methods. Neither
-method meets the same circular target there. The resolved split at c=1
-is 9.123e-7 across the pair, with a polished centre error of 3.133e-12.
-The build cost was 6.079× the streaming floor and serial evaluation
-1.257× the latency floor in this run. The streaming floor depends on the
-measured primitive throughput, and runs have given build ratios from 3.7 to 6.5.
-
-[honesty.txt](honesty.txt) contains all 36 rows, including rejected reads.
-The five cases ℘, valley, tangent, reciprocal gamma product and rational
-pass for all three kernels and both fields. The square-root tau density
-is rejected at both precisions. The 256-bit Padé estimate on the square
-root covers all points and exceeds the median cap. The necessary lower
-bound on the ratio is 7836, compared with the permitted 100. The observed
-ratio of 9.425e8 leaves room for substantial improvement even relative to
-that impossibility bound. A future acceptance rule for cuts could use
-angular profiles or explicitly compare the scalar profile against radial
-quantiles. No threshold has been changed here.
-
-[fields.txt](fields.txt) records binary changes of units of 1/16 and 16
-for each kernel on six fields, with signed-zero-sensitive comparisons,
-and a separate third-log-derivative example with a polynomial entire part.
-Root diagnostics convert rational data to floating point. The exactness
-contract covers construction and rational evaluation. The Lean results
-concern exact algebra, pivot certificates and infinite-series limits.
-They do not verify floating-point rounding, the Julia compiler or the
-empirical radius, root and error estimators.
-
-For branch cuts the proposed alternative is to keep the 99% coverage
-test and compare a radial estimate's median to 100 times the median
-across depths of the angular 99th-percentile true error. This is a
-proposal for separate calibration. The printed results use the original
-two thresholds.
+The original five real centres are a regression slice. For the random
+period cell, the exact geometry law and proposed sample quantiles see
+[the proposed Padé decision](../../../docs/adr/pade-period-cell.md).
+No uniform circle or pole-location threshold is established for Padé.
+The [field checks](fields.jl) exercise changes of units by 1/16 and 16
+and a third logarithmic derivative with a polynomial entire part.
+Only construction and rational evaluation have an exact-arithmetic
+contract. Root diagnostics convert rational data to floating point.
+Lean proves the algebraic identities and limiting tests. No theorem
+certifies the numerical rank choice, the finite-jet tail forecasts or
+their use as error enclosures.

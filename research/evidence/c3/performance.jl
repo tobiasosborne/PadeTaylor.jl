@@ -40,73 +40,60 @@ function euclid!(buf, v, m)
         end
     end
 end
-@noinline function trial(f, N)
-    s = 0.0
-    started = time_ns()
-    for i in 1:N
-        s += f(i)
+# Reference cost of the problem on a normal diagonal. Ordinary pivoted
+# elimination with one right hand side, then the numerator convolution.
+# No neighbouring entries, balance, rank handling or error estimator.
+function bare!(A, p, q, f)
+    n = length(q) - 1
+    @inbounds begin
+        for j in 1:n
+            for i in 1:n
+                A[i, j] = f[n + j - i + 1]
+            end
+            A[n + 1, j] = -f[n + j + 1]
+        end
+        for i in 1:n
+            r = i
+            for j in (i + 1):n
+                abs(A[i, j]) > abs(A[i, r]) && (r = j)
+            end
+            if r != i
+                for l in i:(n + 1)
+                    A[l, i], A[l, r] = A[l, r], A[l, i]
+                end
+            end
+            for j in (i + 1):n
+                c = A[i, j] / A[i, i]
+                @simd for l in (i + 1):(n + 1)
+                    A[l, j] -= c * A[l, i]
+                end
+            end
+        end
+        for i in n:-1:1
+            s = A[n + 1, i]
+            for j in (i + 1):n
+                s -= q[j + 1] * A[j, i]
+            end
+            q[i + 1] = s / A[i, i]
+        end
+        q[1] = 1
+        for i in 1:(n + 1)
+            s = f[i]
+            for j in 2:i
+                s += q[j] * f[i - j + 1]
+            end
+            p[i] = s
+        end
     end
-    return (time_ns() - started) / N, s
-end
-function ns(f, N = 2000)
-    trial(f, N)
-    a = [trial(f, N) for _ in 1:11]
-    @assert all(x -> isfinite(last(x)), a)
-    return minimum(first, a)
+    return p[1] + q[n + 1]
 end
 
-# Latency of a dependent operation, measured over a long chain.
-@noinline function latency(f, x, n)
-    for i in 1:n
-        x = f(x)
-    end
-    return x
-end
-# Independent operations in the elimination updates can overlap.
-@noinline function throughput!(f, x, y, z)
-    @inbounds @simd for i in eachindex(x)
-        x[i] = f(x[i], y[i], z[i])
-    end
-    return x[1]
-end
-function floor_costs()
-    n = 1024
-    x, y, z = fill(0.5, n), fill(1 - 2.0^-30, n), fill(2.0^-30, n)
-    fma = ns(i -> latency(t -> muladd(t, 0.75, 0.125), 1 + i / n, n), 500) / n
-    div = ns(i -> latency(t -> 0.75 / t, 1 + i / n, n), 500) / n
-    tfma = ns(i -> throughput!(muladd, x, y, z), 500) / n
-    fill!(x, 1.0)
-    tdiv = ns(i -> throughput!((a, b, c) -> b / a, x, y, z), 500) / n
-    # jth column (one based) has j-1 pivot eliminations. Each updates
-    # n rows and l witness coefficients. Include the two profile neighbours.
-    products(n) = sum(n + l for j in 2:(n + 1) for l in 1:(j - 1))
-    M = sum(products, 14:16) + sum(1:16)
-    D = sum(n -> n * (n + 1) ÷ 2, 14:16) + 16
-    println("primitive ns (dependent muladd, /, streaming muladd, /) ", fmt.((fma, div, tfma, tdiv)))
-    println("counts build ", M, " multiply-subtracts and ", D, " divisions; eval 30 muladds in two chains + 1 division")
-    return M * tfma + D * tdiv, max(15fma, 30tfma) + div
-end
-
-function costs(ws, k, f, buf)
-    a = build!(ws, k, f)
-    t = ns(i -> build!(ws, k, f).q[2])
-    s = ns(i -> first(euclid!(buf, f, 15))[1])
-    # Serial reads. Feed the previous value back as a local coordinate
-    # to prevent the processor overlapping independent calls.
-    v = ns(i -> latency(x -> a(x) / 8, i * 2.0^-14, 256), 1000) / 256
-    return t, s, v
-end
 function performance()
     C = wp_coefficients()
     f = Float64.(wp_jet(big(1.0), big(1.0), 30, C))
     buf = ntuple(_ -> zeros(32), 4)
     k = PadeKernel(15, 15)
     ws = KernelWorkspace(Float64, 30)
-    b, e = floor_costs()
-    t, s, v = costs(ws, k, f, buf)
-    println("build ns, floor, ratio ", fmt.((t, b, t / b)))
-    println("read ns, floor, ratio ", fmt.((v, e, v / e)))
-    println("Euclid build (without profile) ns ", fmt(s))
     println("centre maxErr eliminator maxErr Euclid")
     for c in (0.6, 0.7, 0.8, 0.9, 1.0, 1.3)
         f = Float64.(wp_jet(big(c), big(c), 30, C))

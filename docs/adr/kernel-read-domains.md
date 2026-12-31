@@ -49,3 +49,27 @@ whose chord bound cannot exclude a smaller modulus. On a segment use the
 analogous bound with k(k−1) and test the left half first. These numerical
 extrema are subject to floating-point rounding. This is not interval
 arithmetic or an analytic certificate for the underlying function.
+
+## Forecast uncertainty
+
+The support test uses a relative square-root precision threshold.
+It can remove genuine small components, so the profile charges the
+absolute sum of the removed terms evaluated at the query depth. An
+observed arithmetic progression of occupied indices predicts the next
+occupied power. If three successive gaps are exactly geometric, continue
+their ratio. Otherwise, when the last gap has already failed to repeat,
+start at the first unknown index. No such forecast determines the future
+of a lacunary jet. For dense Taylor tails also estimate the next term
+by fitting two exponential modes to four samples. Combine that prediction
+in quadrature with the slope prediction. The independent audit includes
+cases where this still fails.
+
+A small residual alone locates a root of a polynomial. For a zero of the
+model of multiplicity k, divide the factor-ten uncertainty of the value
+by the modulus of the local kth divided derivative and take the kth root.
+For poles use the reciprocal perturbation described in the companion
+kernel decision. Restrict confident interpretation to the first observed
+obstruction. Further zeros and poles remain visible as unresolved
+extrapolations, except for an exact rational with degree slack. Store raw
+residue and proximity warnings even when a consistent coefficient fit
+supports a genuine small pole.

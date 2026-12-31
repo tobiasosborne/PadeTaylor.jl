@@ -19,9 +19,10 @@ function floors(T, c, R, corners)
         s = setprecision(() -> singularities(a), 256)
         p = s[argmin([abs(x.location - pole) for x in s])]
         d = Float64(abs(p.location - pole))
-        (d, p.multiplicity, d > p.error, p.spurious || p.unresolved)
+        (d, p.multiplicity, d > p.error, p.spurious || p.unresolved, Float64(p.error))
     end
-    return worst, near
+    ratios = sort(abs.(corners .- c))
+    return worst, near, Float64(ratios[1] / ratios[2]), Float64(ratios[1] / ratios[8])
 end
 
 function run_study()
@@ -34,17 +35,38 @@ function run_study()
         r = [floors(T, c, minimum(abs.(corners .- c)), corners) for c in centres]
         for i in 1:3
             x = [a[1][i] for a in r]
-            println(T, " ", ("Padé at R", "tau at R", "tau at 1.25R")[i], ": ", count(<=(limits[i]), x), "/60 within ", limits[i], ", median ", fmt(quantile_sample(x, 0.5)), ", max ", fmt(maximum(x)))
+            println(T, " ", ("Padé at R", "tau at R", "tau at 1.25R")[i], ": ", count(<=(limits[i]), x), "/60 within ", limits[i], ", median ", fmt(quantile_sample(x, 0.5)), ", p90 ", fmt(quantile_sample(x, 0.9)), ", max ", fmt(maximum(x)))
         end
         for (i, name, limit) in ((1, "Padé pole", 1.0e-10), (2, "tau pole", 1.0e-14))
             x = [a[2][i] for a in r]
             d = first.(x)
             println(
-                T, " ", name, ": ", count(<=(limit), d), "/60 within ", limit, ", median ", fmt(quantile_sample(d, 0.5)), ", max ", fmt(maximum(d)),
+                T, " ", name, ": ", count(<=(limit), d), "/60 within ", limit, ", median ", fmt(quantile_sample(d, 0.5)), ", p90 ", fmt(quantile_sample(d, 0.9)), ", max ", fmt(maximum(d)),
                 ", reported as simple ", count(y -> y[2] == 1, x), ", of which flagged ", count(y -> y[2] == 1 && y[4], x), ", error above its own uncertainty ", count(y -> y[3], x),
+                ", underreported and unflagged ", count(y -> y[3] && !y[4], x), ", flagged ", count(y -> y[4], x), ", median uncertainty ", fmt(quantile_sample(last.(x), 0.5)),
             )
         end
+        for index in (3, 4)
+            ordered = sort(r, by = x -> x[index])
+            for group in Iterators.partition(ordered, 15)
+                errors = [x[1][1] for x in group]
+                loc = [x[2][1][1] for x in group]
+                println(T, " R1/R", index == 3 ? 2 : 8, " ", fmt(first(group)[index]), "–", fmt(last(group)[index]), " error median/max ", fmt(quantile_sample(errors, 0.5)), " ", fmt(maximum(errors)), " pole median/max ", fmt(quantile_sample(loc, 0.5)), " ", fmt(maximum(loc)))
+            end
+        end
+        flush(stdout)
     end
+    c = big(1.0)
+    a = build(PadeKernel(15, 15), Float64.(wp_jet(c, c, 30, WP)))
+    println(
+        "c=1 48 directions ", fmt(
+            maximum(
+                i -> let t = cispi((2i + 1) / 48)
+                    metric(a(t), wp(1 + exact(t)))
+                end, 0:47
+            )
+        )
+    )
     return
 end
 setprecision(run_study, 512)

@@ -337,10 +337,38 @@ function _feature(a, r, l, lead, res, small, close, supported = false, uncertain
     physical = err * a.scale + eps(S) * (abs(a.centre) + abs(a.scale * r.z))
     return Feature{S}(z, l, lead, res, physical, small, close, r.unresolved || uncertain, supported)
 end
+# The tail is measured at the first obstruction. Farther poles require
+# independent continuation. Keep their locations but make the extrapolation
+# explicit, including in the case of an unresolved first cluster.
+function _clearance(a, poles)
+    S = _measuretype(eltype(a.q))
+    if _isexact(eltype(a.q)) && a.kernel isa PadeKernel && a.m < a.kernel.m && a.n < a.kernel.n
+        return S(Inf)
+    end
+    r = S(Inf)
+    for p in poles
+        p.spurious && continue
+        r = min(r, abs(p.location - a.centre))
+    end
+    return r
+end
+function _limit_extrapolation!(poles, a, tol)
+    r = _clearance(a, poles)
+    for (i, p) in pairs(poles)
+        if p isa Feature && abs(p.location - a.centre) > r * (1 + tol.cluster)
+            poles[i] = Feature(
+                p.location, p.multiplicity, p.leading, p.residue, p.error,
+                p.small_residue, p.near_zero, true, p.supported
+            )
+        end
+    end
+    return poles
+end
+
 function singularities(a::Model{<:TauKernel})
     tol = _settings(a.kernel, eltype(a.q))
     d = a.kernel.density
-    return map(_poles(a, tol)) do r
+    features = map(_poles(a, tol)) do r
         l = _height(d)
         lead = _logweight(d) * r.count
         for i in 1:(l - 1)
@@ -348,6 +376,7 @@ function singularities(a::Model{<:TauKernel})
         end
         _feature(a, r, l, lead, l == 1 ? lead : zero(lead), false, false)
     end
+    return _limit_extrapolation!(features, a, tol)
 end
 # The residue of a multiple pole is the (l-1)st divided derivative of
 # p divided by the deflated denominator.
@@ -437,6 +466,7 @@ function _analysis(a::Model{<:PadeKernel})
         end
         push!(results, _feature(a, r, r.count, lead * a.scale^r.count, res * a.scale, small, close, strong, uncertain))
     end
+    _limit_extrapolation!(results, a, tol)
     if info isa UnresolvedRadius
         i = findfirst(r -> !r.unresolved && !r.spurious, results)
         if i !== nothing
@@ -446,14 +476,34 @@ function _analysis(a::Model{<:PadeKernel})
     end
     return info, results
 end
-radius(a::Model{<:PadeKernel}) = first(_analysis(a))
+radius(a::Model{<:PadeKernel}) = _public_radius(first(_analysis(a)))
 singularities(a::Model{<:PadeKernel}) = last(_analysis(a))
 function functionzeros(a::Model)
     tol = _settings(a.kernel, eltype(a.q))
-    roots = _roots(_numerator(a), tol)
+    num = _numerator(a)
+    roots = _roots(num, tol)
+    clearance = _clearance(a, singularities(a))
     if a.kernel isa TauKernel
         poles = _poles(a, tol)
         filter!(r -> !any(s -> s.count > 1 && abs(s.z - r.z) <= tol.cluster * abs(s.z), poles), roots)
     end
-    return [_feature(a, r, r.count, zero(r.z), zero(r.z), false, false) for r in roots]
+    return map(roots) do r
+        # Perturb the local zero by the same factor-ten model used
+        # for reads. A k-fold zero moves on the kth-root scale.
+        q = abs(_den(a.profile, r.z))
+        k = r.count
+        c = abs(last(_horner(num, length(num) - 1, r.z, Val(k + 1))))
+        if a.kernel isa TauKernel
+            d = a.kernel.density
+            q = q^_height(d)
+            d isa LogDensity || (c *= abs(_logweight(d)) / a.scale^_height(d))
+        end
+        e = errorprofile(a)(r.z)
+        bad = iszero(c) || iszero(q) || !isfinite(e) || a.suspect ||
+            a.scale * abs(r.z) > clearance * (1 + tol.cluster)
+        δ = bad ? r.error : r.error + (10e * q / c)^(one(r.error) / k)
+        bad |= !isfinite(δ) || δ * (a.order + 1) > max(abs(r.z), a.profile.h)
+        x = _Root(r.z, k, δ, r.unresolved || bad)
+        _feature(a, x, k, zero(r.z), zero(r.z), false, false)
+    end
 end

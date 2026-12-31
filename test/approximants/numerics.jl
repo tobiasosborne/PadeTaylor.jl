@@ -19,9 +19,9 @@ end
             @test hot(ws, k, v, T(0.25)) == (0, 0, 0, 0, 0)
             a = build!(ws, k, v)
             p = errorprofile(a)
-            @test issorted(p.(0.0:0.05:2.0))
+            @test issorted([radial_error(p, r) for r in (0.0, 0.5, 1.0, 2.0)])
             depth = radius_at(p, 1.0e-10)
-            @test p(depth) <= 1.0e-10 < p(nextfloat(depth))
+            @test radial_error(p, depth) <= 1.0e-10 < radial_error(p, nextfloat(depth))
             @test radius_at(p, 1.0e-12) <= depth
             @test_throws PadeTaylor.KernelFailure radius_at(p, 0)
         end
@@ -32,6 +32,9 @@ end
 @testset "Weierstrass circle and honesty slice" begin
     C = wp_coefficients()
     v = Float64.(wp_jet(big(1.0), big(1.0), 30, C))
+    c = 0.6
+    close = build(TauKernel(DoublePole()), LocalJet(Float64.(wp_jet(big(c), big(c), 30, C)), c, c))
+    @test radius(close).exponent ≈ -2 && !close.suspect
     for k in (TaylorKernel(), PadeKernel(15, 15), TauKernel(DoublePole()))
         a = build(k, LocalJet(v, 1.0, 1.0))
         r = radius(a)
@@ -41,6 +44,7 @@ end
             pole = first(singularities(a))
             @test !pole.spurious && !pole.unresolved && pole.multiplicity == 2
             @test abs(pole.location) < (k isa TauKernel ? 1.0e-14 : 1.0e-10)
+            @test abs(pole.location) <= pole.error
         end
         bounded = 0
         err, estimate = Float64[], Float64[]
@@ -56,7 +60,7 @@ end
             elseif k isa PadeKernel && ρ == 1
                 @test rel < 1.0e-11
             end
-            e = errorprofile(a)(ρ)
+            e = errorprofile(a)(z - 1)
             push!(err, x)
             push!(estimate, e)
             bounded += x <= 10e
@@ -86,7 +90,7 @@ end
     a = build(PadeKernel(11, 11), LocalJet(Float64.(wp_jet(big(0.6), big(0.6), 22, C)), 0.6, 0.6))
     e = errorprofile(a)
     covered = [
-        abs(a(z) - first(wp_value(big(z), C))) <= 10e(l / 8)
+        abs(a(z) - first(wp_value(big(z), C))) <= 10e((z - 0.6) / 0.6)
             for l in 1:12 for z in (0.6 + 0.6 * l / 8 * cispi((2i + 1) / 12) for i in 0:11)
     ]
     @test count(covered) >= 0.99 * length(covered)
@@ -101,6 +105,6 @@ end
     a = build(PadeKernel(15, 15), u)
     z = 0.8cispi(1 / 24)
     @test abs(a(z) - a(big(z))) < 4eps()
-    @test abs(a(z) - sqrt(1 - big(z))) < 10errorprofile(a)(0.9)
+    @test abs(a(z) - sqrt(1 - big(z))) < 10errorprofile(a)(z)
     @test first(derivatives(a, z, Val(2))) ≈ a(z)
 end

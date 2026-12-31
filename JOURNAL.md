@@ -1220,3 +1220,64 @@ Vendor cross-checks via `~/.claude/skills/quota/scripts/quota.sh` after stale
 readings gave used/margin 3.0/+7.3 at 01:52, 3.0/+7.4 at 01:57,
 4.0/+6.4 at 02:02, 4.0/+6.5 at 02:08 and 4.0/+6.5 at 02:13.
 The measured movement through 02:13 was one point across concurrent work.
+
+## 2026-12-31 03:51 — C3 after the adversarial review (Astra, implementation)
+
+The estimator takes a local point. Disc inversion tests angular minima
+and segment membership stops at the first exit, including when a ray
+later re-enters the sublevel set. See `docs/adr/kernel-read-domains.md`.
+The original pole and circle floors remain in force. The proposed
+quantile replacement is in `docs/adr/pade-period-cell.md`.
+
+Commands below take the prefix `scripts/cap julia --project=.` and
+the directory `research/evidence/c3/`. The validation log includes
+per-row values, the corresponding revisions, seeds and counterexamples.
+
+* `review/honesty.jl`, 15 review cases. Taylor 48/60 to 60/60,
+  Padé 6/60 to 60/60, tau 26/36 to 36/36 counting rejections separately.
+  Painlevé I zero data at 256 bits went from 15,100 to 0.554 in estimated
+  Padé read depth at 1e-10. No sampled read exceeded 1e-9 absolute error
+  in the revised table.
+* `validation/holdout.jl` and `validation/confirmation.jl` exposed
+  remaining symmetry errors, including the case of noise preceding the
+  last occupied power. Both first runs are preserved. Rechecking exposed
+  Padé overestimates on 256-bit PII and clean Float64 cosine.
+* `validation/audit.jl`, disjoint 12-case audit after the last profile
+  freeze, gave 48/48 Padé, 42/48 Taylor and 24/28 tau. The exceptions
+  are Taylor on Airy at 256 bits and on three occupied powers of a
+  lacunary jet, and tau on cosh(3z²) with 98.7% coverage.
+* `review/acceptance.jl`, 60 centres. Float64 Padé at R met 1e-11
+  at 21/60 centres, with median 2.85e-10 and maximum 5.06e-6.
+  At 256 bits 22/60 passed. The Float64 tau maxima were 9.5e-14 at
+  R, 3.13e-12 at 1.25R and 1.42e-15 on pole location.
+* `validation/all_features.jl`, all candidates at those centres. Zero
+  misses on 56 unflagged Padé poles, 60 unflagged tau poles and 65
+  unflagged zeros for each. Remote candidates remain visible as warnings.
+* `exhaustive.jl` passed 23,065 exact assertions outside the fast
+  suite. `research/evidence/c3/mutate.sh` caught 16 new mutations.
+
+Quota. `scripts/quota` at 03:01 was stale, cross-checked against the
+orchestrator's simultaneous poll of 5.0 used, +6.0 margin. Vendor
+cross-checks through `~/.claude/skills/quota/scripts/quota.sh` and
+the orchestrator's 03:22 reading gave Codex used/margin of 5.0/+6.1
+at 03:06, 6.0/+5.1 at 03:11, 6.0/+5.2 at 03:16 and 03:22,
+6.0/+5.3 at 03:27 and 03:32, 7.0/+4.4 at 03:38 and 03:43,
+and 7.0/+4.5 at 03:48. The measured movement through 03:48 was
+two weekly points across concurrent work.
+
+`scripts/ratchet tighten` passed its full run and set the benchmark
+limits. On the final source `scripts/gate fast` passed in 54.139 s.
+`scripts/gate full` passed in 123.196 s. Julia 1.13.3 with forced and
+default bounds and Julia 1.10.0 each passed 1,501 assertions. The warm
+forced-bounds suite measured 20.3555 s. All 743 library declarations
+replayed, zero admissions or nonstandard axioms. The registry measured
+a 27.338 ns Padé read against 22.173 ns, 1.233×. The complete build took
+2,642.750 ns against 131.240 ns of calibrated arithmetic, 20.137×, or
+2.82× the 938.636 ns bare pivoted solve. Even the bare implementation
+was 7.129× its floor. No proof excludes a faster structured algorithm.
+The 3× arithmetic target for build remains open. C1+C2 has yet to land.
+
+Closing quota cross-check at 03:53 with the same vendor command.
+Codex Weekly used 8.0, margin +3.5. Claude Weekly 13.0/+7.8 and
+Fable 11.0/+9.8. The total measured Codex movement over the revision
+was three points, an upper bound on this task's cost.

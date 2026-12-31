@@ -1,0 +1,27 @@
+Float64 Padé at R: 21/60 within 1.0e-11, median 2.85e-10, p90 1.9e-7, max 5.06e-6
+Float64 tau at R: 60/60 within 1.0e-13, median 1.21e-14, p90 3.38e-14, max 9.5e-14
+Float64 tau at 1.25R: 60/60 within 1.0e-11, median 1.73e-12, p90 2.56e-12, max 3.13e-12
+Float64 Padé pole: 33/60 within 1.0e-10, median 3.55e-11, p90 5.23e-8, max 1.77e-5, reported as simple 1, of which flagged 1, error above its own uncertainty 1, underreported and unflagged 0, flagged 4, median uncertainty 1.08e-10
+Float64 tau pole: 60/60 within 1.0e-14, median 1.1e-16, p90 2.83e-16, max 1.42e-15, reported as simple 0, of which flagged 0, error above its own uncertainty 0, underreported and unflagged 0, flagged 0, median uncertainty 7.93e-15
+Float64 R1/R2 0.0246–0.377 error median/max 5.28e-14 1.36e-10 pole median/max 8.87e-16 1.17e-14
+Float64 R1/R2 0.39–0.644 error median/max 1.3e-11 9.21e-10 pole median/max 1.67e-12 3.55e-11
+Float64 R1/R2 0.652–0.775 error median/max 2.6e-9 4.47e-6 pole median/max 2.89e-10 1.15e-8
+Float64 R1/R2 0.778–0.985 error median/max 9.9e-8 5.06e-6 pole median/max 3.06e-8 1.77e-5
+Float64 R1/R8 0.0141–0.184 error median/max 5.28e-14 1.36e-10 pole median/max 8.87e-16 1.17e-14
+Float64 R1/R8 0.195–0.291 error median/max 1.3e-11 3.18e-9 pole median/max 1.67e-12 3.98e-11
+Float64 R1/R8 0.294–0.324 error median/max 1.08e-9 4.47e-6 pole median/max 2.89e-10 3.92e-9
+Float64 R1/R8 0.324–0.371 error median/max 6.06e-8 5.06e-6 pole median/max 3.06e-8 1.77e-5
+BigFloat Padé at R: 22/60 within 1.0e-11, median 2.69e-10, p90 1.9e-7, max 5.06e-6
+BigFloat tau at R: 60/60 within 1.0e-13, median 9.55e-20, p90 5.53e-18, max 6.31e-17
+BigFloat tau at 1.25R: 60/60 within 1.0e-11, median 9.0e-17, p90 4.11e-15, max 4.6e-14
+BigFloat Padé pole: 32/60 within 1.0e-10, median 3.98e-11, p90 6.35e-8, max 1.77e-5, reported as simple 2, of which flagged 2, error above its own uncertainty 2, underreported and unflagged 0, flagged 5, median uncertainty 1.45e-10
+BigFloat tau pole: 60/60 within 1.0e-14, median 3.45e-23, p90 5.3100000000000005e-21, max 1.13e-19, reported as simple 0, of which flagged 0, error above its own uncertainty 0, underreported and unflagged 0, flagged 3, median uncertainty 3.51e-22
+BigFloat R1/R2 0.0246–0.377 error median/max 2.05e-22 4.53e-13 pole median/max 4.01e-23 9.88e-16
+BigFloat R1/R2 0.39–0.644 error median/max 1.3e-11 9.21e-10 pole median/max 3.15e-12 1.08e-7
+BigFloat R1/R2 0.652–0.775 error median/max 2.6e-9 4.47e-6 pole median/max 2.89e-10 1.15e-8
+BigFloat R1/R2 0.778–0.985 error median/max 9.9e-8 5.06e-6 pole median/max 3.06e-8 1.77e-5
+BigFloat R1/R8 0.0141–0.184 error median/max 2.05e-22 4.53e-13 pole median/max 4.01e-23 9.88e-16
+BigFloat R1/R8 0.195–0.291 error median/max 1.3e-11 3.18e-9 pole median/max 3.15e-12 1.08e-7
+BigFloat R1/R8 0.294–0.324 error median/max 1.08e-9 4.47e-6 pole median/max 2.89e-10 3.92e-9
+BigFloat R1/R8 0.324–0.371 error median/max 6.06e-8 5.06e-6 pole median/max 3.06e-8 1.77e-5
+c=1 48 directions 4.88e-11

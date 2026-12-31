@@ -26,3 +26,13 @@ with a nonzero tail, branch points included. It cannot help the two symmetric
 cases, whose stored amplitude is zero because coefficient `N+1` of the residual
 vanishes by symmetry. In `Float64` coverage is 100 % on seven of those eight
 cases, but the evaluation bound makes the median ratio exceed 100 on six.
+
+## Replaying the review
+
+The text files here preserve the original review at the parent of
+`92a7af5`. The current scripts pass the local point to the revised profile.
+[Validation](../validation/README.md) records both the earlier runs and
+the new output with independent samples. For the directional comparison
+the production estimate is now compared with the same denominator model
+plus the full evaluation bound. The cut study prints pointwise coverage
+and the necessary radial median ratio.

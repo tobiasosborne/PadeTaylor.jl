@@ -21,5 +21,6 @@ include("approximants/profile.jl")
 include("approximants/domains.jl")
 include("approximants/radius.jl")
 include("approximants/roots.jl")
+include("approximants/precompile.jl")
 
 end

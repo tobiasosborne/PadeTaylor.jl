@@ -22,14 +22,14 @@ function row(T, problem, angles, levels)
         for (k, a) in pairs(models)
             w = probe(a, z)
             push!(actual[k], Float64(abs(w - y)))
-            push!(est[k], Float64(errorprofile(a)(ρ)))
+            push!(est[k], Float64(errorprofile(a)((z - j.centre) / j.scale)))
         end
     end
     for (k, a) in pairs(models)
         x, e = actual[k], est[k]
         ok = count(x .<= 10e) / length(x)
         ratio = quantile_sample(e, 0.5) / quantile_sample(x, 0.5)
-        @assert all(isfinite, x) && all(isfinite, e)
+        @assert all(isfinite, x) && (a.suspect || all(isfinite, e))
         # Any monotone radial estimate has to reach this value by
         # the median depth, even spending every allowed miss in that half.
         lower = sort(x[1:(end ÷ 2)], rev = true)[1 + length(x) ÷ 100] / 10

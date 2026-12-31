@@ -6,7 +6,7 @@ function row(name, truth, f)
     v = Float64.(real.(prepare(Float64, cauchy_jet(f, big(0), big(1), 30), :clean)))
     a = build(PadeKernel(15, 15), v)
     r = radius(a)
-    said = r isa PadeTaylor.RadiusEstimate ?
+    said = r isa PadeTaylor.UnresolvedRadius ? "unresolved at $(fmt(r.distance))±$(fmt(r.uncertainty))" : r isa PadeTaylor.RadiusEstimate ?
         "$(r.kind) at $(fmt(r.distance))±$(fmt(r.uncertainty)), exponent $(fmt(r.exponent))±$(fmt(r.exponent_error))" : string(nameof(typeof(r)))
     near = [(ComplexF64(round(p.location; digits = 5)), p.multiplicity, p.spurious ? :spurious : p.unresolved ? :unresolved : :clean) for p in singularities(a) if abs(p.location) < 1.1]
     return println(name, "\n  truth  ", truth, "\n  radius ", said, "\n  poles  ", isempty(near) ? "none within 1.1" : join(near[1:min(end, 4)], " "))

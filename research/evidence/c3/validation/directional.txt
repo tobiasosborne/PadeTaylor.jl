@@ -1,0 +1,21 @@
+coverage and median ratio per profile
+Float64 sqrt(1-z) [15/15] tail 3.39e-14 production 100.0% 12.6 evaluation_bound 100.0% 934.0
+Float64 log(1-z) [15/15] tail 1.47e-14 production 100.0% 37.5 evaluation_bound 100.0% 995.0
+Float64 1/sqrt(1-z) [15/15] tail 7.72e-14 production 100.0% 24.6 evaluation_bound 100.0% 675.0
+Float64 sqrt(1-z)+pole [15/15] tail 3.61e-15 production 100.0% 8.21 evaluation_bound 100.0% 644.0
+Float64 exp(10z) [15/15] tail 9.88e-11 production 100.0% 6.8 evaluation_bound 99.9% 12.0
+Float64 tan_at_0.7 [15/15] tail 4.0399999999999996e-24 production 100.0% 6.55 evaluation_bound 100.0% 551.0
+Float64 wp_generic [15/15] tail 9.16e-19 production 100.0% 4.21 evaluation_bound 100.0% 5.48
+Float64 wp_near_pole [15/15] tail 6.190000000000001e-22 production 100.0% 5.88 evaluation_bound 100.0% 316.0
+Float64 wp_at_half_period [14/14] tail 1.02e-17 production 100.0% 12.5 evaluation_bound 100.0% 12.6
+Float64 exp(z^3) [15/15] tail 4.37e-10 production 100.0% 4.39 evaluation_bound 100.0% 7.24
+BigFloat sqrt(1-z) [15/15] tail 1.22e-19 production 99.1% 0.344 evaluation_bound 99.1% 0.344
+BigFloat log(1-z) [15/15] tail 4.39e-19 production 99.4% 0.38 evaluation_bound 99.4% 0.38
+BigFloat 1/sqrt(1-z) [15/15] tail 1.22e-19 production 99.1% 0.309 evaluation_bound 99.1% 0.309
+BigFloat sqrt(1-z)+pole [15/15] tail 1.57e-18 production 99.3% 0.328 evaluation_bound 99.3% 0.328
+BigFloat exp(10z) [15/15] tail 3.24e-11 production 100.0% 4.03 evaluation_bound 100.0% 4.03
+BigFloat tan_at_0.7 [15/15] tail 2.5399999999999998e-45 production 100.0% 0.276 evaluation_bound 100.0% 0.276
+BigFloat wp_generic [15/15] tail 9.16e-19 production 100.0% 4.2 evaluation_bound 100.0% 4.2
+BigFloat wp_near_pole [15/15] tail 1.0100000000000001e-29 production 100.0% 3.68 evaluation_bound 100.0% 3.68
+BigFloat wp_at_half_period [14/14] tail 1.02e-17 production 100.0% 12.5 evaluation_bound 100.0% 12.5
+BigFloat exp(z^3) [15/15] tail 4.37e-10 production 100.0% 4.4 evaluation_bound 100.0% 4.4

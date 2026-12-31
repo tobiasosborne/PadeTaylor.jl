@@ -97,13 +97,14 @@ function _inside_disc(p, r, tol)
     return _assemble((a, b, c), _circlemin(p, r, need)) <= tol
 end
 function _constant_error(p)
-    return p.n == 0 && iszero(p.tail) &&
+    return _previous(p.q, p.n) == 0 && iszero(p.tail) &&
         (iszero(p.roundoff) || _previous(p.data, p.order) <= 0)
 end
 
 function radius_at(p::KernelProfile{T, S}, tol) where {T, S}
     p(zero(S)) <= tol || throw(KernelFailure("Empty read domain. Increase precision or the tolerance."))
     (isinf(tol) || _constant_error(p)) && return S(Inf)
+    iszero(tol) && !iszero(p.tail) && return zero(S)
     lo, hi = zero(S), p.h
     while _inside_disc(p, hi, tol)
         lo, hi = hi, hi * 2
@@ -155,6 +156,7 @@ function radius_at(p::KernelProfile{T, S}, tol, dir::Number) where {T, S}
     isfinite(dir) && !iszero(dir) || throw(ArgumentError("Supply a finite nonzero direction."))
     p(zero(S)) <= tol || throw(KernelFailure("Empty read domain. Increase precision or the tolerance."))
     (isinf(tol) || _constant_error(p)) && return S(Inf)
+    iszero(tol) && !iszero(p.tail) && return zero(S)
     w = float(dir) / abs(float(dir))
     r = min(p.h, p.limit)
     while isfinite(r)

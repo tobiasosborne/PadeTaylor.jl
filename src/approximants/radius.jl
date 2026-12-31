@@ -46,11 +46,13 @@ function _pairfit(u, i)
     Δ = b * b - a * c
     iszero(Δ) && return NoFit()
     r, s = (c * b - a * d) / Δ, (c * c - b * d) / Δ
+    # A nearly repeated characteristic root can round to a conjugate
+    # pair. Require a resolved discriminant before assigning simple poles.
     S = typeof(real(s))
     e = sqrt(eps(S))
     (
         real(s) > 0 && abs(imag(s)) <= e * abs(s) && abs(imag(r)) <= e * sqrt(real(s)) &&
-            abs2(r) < 4real(s)
+            4real(s) - abs2(r) > 4e * real(s)
     ) || return NoFit()
     err = zero(S)
     for k in (i - 4):i
@@ -90,7 +92,15 @@ function _factorial_decay(u, N)
     return false
 end
 
-radius(a::Model) = _radius(a.data, a.order, a.scale)
+# An exponent interval spanning a full order cannot distinguish pole
+# multiplicities. Keep the usable scale while withholding a type.
+function _public_radius(r)
+    if r isa RadiusEstimate && r.exponent_error >= 1
+        return UnresolvedRadius(r.distance, r.uncertainty)
+    end
+    return r
+end
+radius(a::Model) = _public_radius(_radius(a.data, a.order, a.scale))
 function _radius(u, N, R)
     i = _previous(u, N)
     i <= 0 && return NoSingularity()

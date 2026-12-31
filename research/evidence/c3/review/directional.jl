@@ -1,5 +1,5 @@
 # Two neighbouring entries of the Padé table differ by exactly c t^(N+1)/(q q̃). This
-# compares the radial profile with |c t^(N+1)|/|q(t)|² plus the evaluation bound, where
+# compares the production profile with |c t^(N+1)|/|q(t)|² plus the evaluation bound, where
 # c is the amplitude the profile already stores. No constant is fitted.
 # Usage: scripts/cap julia --project=. research/evidence/c3/review/directional.jl
 include("common.jl")
@@ -17,7 +17,7 @@ function row(T, name, f, c, R)
         ρ, w = T(3) / 2 * rand(rng), cispi(2 * T(rand(rng)))
         z = setprecision(() -> j.centre + j.scale * ρ * w, 256)
         push!(x, abs(setprecision(() -> a(z), 256) - f(exact(z))))
-        push!(radial, e(ρ))
+        push!(radial, setprecision(() -> e((z - j.centre) / j.scale), 256))
         rounding = try
             setprecision(() -> evaluation_error(a, z), 256)
         catch
@@ -28,7 +28,7 @@ function row(T, name, f, c, R)
     end
     middle = quantile_sample(x, 0.5)
     summary(y) = fmt(count(x .<= 10 .* y) / 10) * "% " * fmt(quantile_sample(y, 0.5) / middle)
-    return println(join((T, name, "[$(a.m)/$(a.n)]", "tail", fmt(e.tail), "radial", summary(radial), "directional", summary(directional)), " "))
+    return println(join((T, name, "[$(a.m)/$(a.n)]", "tail", fmt(e.tail), "production", summary(radial), "evaluation_bound", summary(directional)), " "))
 end
 
 function run_study()

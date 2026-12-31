@@ -55,10 +55,18 @@ tail terms triggers a density warning. The default read throws at or beyond
 the inferred obstruction. Finite-order entire functions, sparse jets and
 slowly varying ratios can defeat this diagnostic.
 
-A profile combines the low-order scale, tail data error and estimated first
-omitted term. Padé compares neighbours of the same total order. For a fitted
-branch point also use the slit coordinate `w=x/(1+√(1-x))²`, with x the
-depth relative to the branch radius capped at one. Use compensated Horner
-there because both numerator and denominator may be small. The evidence
-directory explains the calibration and gives a lower bound on how badly an
-angle-independent estimate can fail the median requirement.
+Use the [directional profile](kernel-read-domains.md) and compensated
+Horner when the radius analysis indicates a cut. Repeated roots are
+polished against the derivative of order one less than the multiplicity.
+For a putative k-fold root the proposal radius is proportional to
+`(k! |δq| / |q⁽ᵏ⁾|)^(1/k)`. This comes from balancing the constant
+perturbation against the first surviving Taylor term. Test the lower
+derivatives at the proposed centre. For a rational model a difference
+`c t^L/q²` corresponds to a denominator perturbation `c t^L/p` by
+linearising in q. For tau invert the derivative weights of the predicted
+tail and compare against an order-two envelope over the last window.
+These estimates include root-finder roundoff. Weak residue and close
+zero flags remain visible even if a separate coefficient fit supports
+a genuine weak pole. Alternating chains of at least three pole-zero
+pairs are represented by a cut. Any of these finite-data classifications
+may be inconclusive.
