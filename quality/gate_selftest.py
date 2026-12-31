@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from queue import Queue
 import re
+import shutil
 import signal
 import subprocess
 import tempfile
@@ -70,6 +71,11 @@ def healthy(root):
         lean(root, f"public theorem gateMany{index} : {index} = {index} := rfl\n", name=f"Many/M{index}")
     export(root, "gate_identity", "```jldoctest\njulia> gate_identity(1)\n1\n\njulia> [gate_identity(2.5)]\n"
            '1-element Vector{Float64}:\n 2.5\n\njulia> error("no")\nERROR: no\n```')
+    lean(root, "/-- Mentions `warn.sorry` in a comment. -/\npublic def gateChar : Char := '\"'\n"
+         'public def gateOption : String := "set_option warn.sorry false"\n', name="Words")
+    append(root, "lib/Probe/test/runtests.jl", 'using Test\n\ninclude("part.jl")\n')
+    append(root, "lib/Probe/test/part.jl", "# oracle: exact\n@test 1 + 1 == 2\n")
+    benchmark(root, "collision", COLLISION, '"One addition."; chain = (add = 1,), total = (add = 1,)', limit="4")
     append(root, "test/runtests.jl", '\ninclude("layer/names.jl")\ninclude(joinpath(@__DIR__, "layer", "nested.jl"))\n')
     append(root, "test/layer/names.jl", "check(a, b) = true\nrecord(fields...) = nothing\njulia_files(x) = String[]\n")
     append(root, "test/layer/nested.jl", '# oracle: law\n@testset "nested" begin\n    for i in 1:3\n'
@@ -146,24 +152,34 @@ def skip_default_bounds(root):
     return "test"
 
 
-def stress_benchmark_samples(root):
-    line = "        measured = benchmark_sample(kernel, seed, calls) / calls\n"
-    return replace(root, "benchmarks/run.jl", line,
-                   line + "        if sample <= 3\n"
-                   "            start = time_ns()\n"
-                   "            sleep(0.002)\n"
-                   "            measured += (time_ns() - start) / calls\n"
-                   "            println(\"Delayed sample \", sample)\n"
-                   "        end\n")
+def benchmark(root, name, kernel, work, limit="1.25"):
+    append(root, f"benchmarks/cases/probes/{name}.jl",
+           f"struct Probe end\n(::Probe)(x) = {kernel}\nwork = Work({work})\n"
+           f'BenchmarkCase("{name}", Probe(), work, 0.5)\n')
+    if limit:
+        append(root, "quality/ratchet.toml", f'\n[metrics.benchmark_{name}]\nvalue = {limit}\n'
+               'direction = "max"\nunit = "ratio"\nmeasure = "scripts/gate full"\n')
+    return "."
 
 
-def double_horner(root):
-    stress_benchmark_samples(root)
-    replace(root, "benchmarks/cases/numeric/horner.jl",
-            "@inline function (kernel::Horner30)(x)\n",
-            "@inline (kernel::Horner30)(x) = horner(kernel, horner(kernel, x))\n\n"
-            "@inline function horner(kernel::Horner30, x)\n")
+def slower_horner(root):
+    """Do 1.3 times the multiply-adds that the floor counts."""
+    replace(root, "benchmarks/cases/numeric/horner.jl", "    return acc\n",
+            "    for index in 1:9\n        acc = muladd(x, acc, coefficients[index])\n    end\n    return acc\n")
     return "benchmarks"
+
+
+# A case that defines the harness's own names must not change any other case.
+COLLISION = "x + 1.0e-9\nmeasure(case) = error()\nlatency(op) = 1.0e6\nthroughput(op) = 1.0e6"
+
+
+def quiet_sorry(root):
+    header = "module\n\npublic import Mathlib.Data.Set.Basic\n\n"
+    quiet = "set_option warn.«sorry» false in\nexample : 1 = 2 := by sorry\n"
+    lean(root, quiet, name="Quiet/Plain", header=header)
+    lean(root, "def quote : Char := '\"'\n" + quiet + "def close : Char := '\"'\n", name="Quiet/Char", header=header)
+    lean(root, 'def raw : String := r"\\"\n' + quiet + 'def more : String := "x"\n', name="Quiet/Raw", header=header)
+    return "lean"
 
 
 def run_case(scratch, baseline, case):
@@ -190,7 +206,7 @@ def run_case(scratch, baseline, case):
         good, wanted = process.returncode != 0 and check in failed, f"FAIL {check}"
     missing = [line for line in evidence if not (line in output or re.search(line, output))]
     if good and not missing:
-        benchmarks = re.findall(r"^(?:dot64|horner30) \| .*", output, re.MULTILINE) if title.startswith("Benchmark") else []
+        benchmarks = re.findall(r"^\w+ \| .*×.*", output, re.MULTILINE) if title.startswith("Benchmark") else []
         return True, "\n".join([f"PASS selftest {title} → {wanted}", *benchmarks])
     return False, f"FAIL selftest {title}, expected {wanted} and evidence, missing {missing}\n{output}"
 
@@ -200,7 +216,7 @@ def selftest(pattern=""):
         raise ValueError("The selftest checks HEAD. Commit or remove the local changes first.")
     cases = (
         ("Healthy checkout", "full", None, healthy,
-         ("Julia 1.10.0", "PASS Lean kernel replay", "Audited", "5 passing tests")),
+         ("Julia 1.10.0", "PASS Lean kernel replay", "Audited", "6 passing tests", "horner30", "collision")),
         ("Unmarked test forms", "fast", "Test oracles", unmarked_forms, UNMARKED),
         ("Broken test", "fast", "Julia tests",
          lambda root: append(root, "test/runtests.jl", "\n# oracle: exact\n@test_broken 1 == 2\n"),
@@ -287,10 +303,20 @@ def selftest(pattern=""):
          lambda root: append(root, "test/runtests.jl",
                              '\n# oracle: exact\n@test VERSION != v"1.10.0"\n'),
          ("Running Julia +1.10.0 (oldest)", "PASS Julia tests (")),
-        ("Benchmark ratio regression", "full", "Benchmarks",
-         double_horner, ("Delayed sample 3", "benchmark_horner30 exceeded its ratchet limit")),
-        ("Benchmark tolerates delayed samples", "full", None, stress_benchmark_samples,
-         ("Delayed sample 3", "PASS Benchmarks", "dot64", "horner30")),
+        ("Benchmark ratio regression", "full", "Benchmarks", slower_horner,
+         ("benchmark_horner30 exceeded its ratchet limit",)),
+        ("Benchmark overcounts its floor", "full", "Benchmarks",
+         lambda root: benchmark(root, "inflated", "muladd(x, 0.5, 0.25)",
+                                '"Claims twice the work."; chain = (fma = 2,), total = (fma = 2,)'),
+         ("benchmark_inflated beats its floor",)),
+        ("Benchmark without a limit", "full", "Benchmarks",
+         lambda root: benchmark(root, "unlimited", "x + 1.0e-9",
+                                '"One addition."; chain = (add = 1,), total = (add = 1,)', limit=None),
+         ("Add the maximum for benchmark_unlimited",)),
+        ("Benchmark allocates", "full", "Benchmarks",
+         lambda root: benchmark(root, "allocating", "x + 0.0 * ncodeunits(string(x))",
+                                '"One addition."; chain = (add = 1,), total = (add = 1,)', limit="1.0e6"),
+         (r"allocating \| .* \| [1-9]\d* \| true",)),
         ("Library test failure", "fast", "Julia tests",
          lambda root: append(root, "lib/Probe/test/runtests.jl",
                              'using Test\n\n# oracle: exact\n@test 1 == 2\n'),
@@ -306,8 +332,10 @@ def selftest(pattern=""):
         ("Tests skipped with default bounds", "full", "Julia default-bounds test count", skip_default_bounds,
          ("PASS Julia default-bounds tests", "Julia default bounds ran 0 passing assertions")),
         ("Suppressed anonymous sorry", "fast", "Lean sorry audit",
-         lambda root: lean(root, "set_option warn.«sorry» false in\nexample : True := by sorry\n"),
-         ("controls warn.sorry",)),
+         quiet_sorry, tuple(f"lean/PadeTaylor/Quiet/{name}.lean controls warn.sorry" for name in ("Plain", "Char", "Raw"))),
+        ("Admission warnings off in Lake", "fast", "Lean sorry audit",
+         lambda root: append(root, "lean/lakefile.toml", "\n[leanOptions]\nwarn.sorry = false\n"),
+         ("lakefile.toml controls admission warnings",)),
         ("Aliased Test macros", "fast", "Test oracles",
          lambda root: append(root, "test/runtests.jl",
                              '\nimport Test: @test as @t\nconst gate_alias = var"@test"\n@t 2 + 2 == 4\n'),
@@ -341,6 +369,11 @@ def selftest(pattern=""):
             for scratch in checkouts:
                 git(ROOT, "worktree", "add", "--quiet", "--no-checkout", "--detach", str(scratch), baseline)
                 git(scratch, "sparse-checkout", "set", "--no-cone", "/*", "!/archive/")
+                # Lake checks its build products by content hash, so a copy saves
+                # recompiling the library in every checkout and hides nothing.
+                build = ROOT / "lean" / ".lake" / "build"
+                if build.is_dir():
+                    shutil.copytree(build, scratch / "lean" / ".lake" / "build", symlinks=True)
                 idle.put(scratch)
             with ThreadPoolExecutor(len(checkouts)) as pool:
                 passed = sum(pool.map(run, selected))

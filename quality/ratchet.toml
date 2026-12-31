@@ -66,8 +66,8 @@ direction = "max"
 unit = "seconds"
 measure = "scripts/gate fast"
 
-[metrics.benchmark_dot64]
-value = 1.25
+[metrics.benchmark_shifted_dot1024]
+value = 3.62
 direction = "max"
 unit = "ratio to calibrated floor"
 measure = "scripts/gate full"

@@ -72,7 +72,9 @@ function suite()
     started = time_ns()
     passed, failed, broken = test_results("Package suite") do
         for directory in test_directories()
-            sandbox = directory == joinpath(ROOT, "test") ? Main : Module(gensym(:LibraryTests))
+            # A `module` expression, unlike `Module()`, defines the `include` a suite needs.
+            library = gensym(:LibraryTests)
+            sandbox = directory == joinpath(ROOT, "test") ? Main : Core.eval(Main, :(module $library end))
             @testset "$directory" begin
                 cd(directory) do
                     Base.include(sandbox, joinpath(directory, "runtests.jl"))
@@ -381,7 +383,7 @@ elseif MODE == "benchmarks"
         check("Benchmarks") do
             Base.include(@__MODULE__, joinpath(ROOT, "benchmarks", "run.jl"))
             metrics = TOML.parsefile(joinpath(ROOT, "quality", "ratchet.toml"))["metrics"]
-            run = Base.invokelatest(getfield, @__MODULE__, :run_benchmarks)
+            run = Base.invokelatest(() -> getfield(getfield(@__MODULE__, :Benchmarks), :run_benchmarks))
             return Base.invokelatest(run, joinpath(ROOT, "benchmarks", "cases"), metrics, record)
         end
     else

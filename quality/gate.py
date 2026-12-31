@@ -45,6 +45,9 @@ def process(args, *, cwd=ROOT, env=None, capture=False, install=None):
 
 
 def require(result):
+    if result.returncode in (-9, 137):
+        raise RuntimeError(f"{result.args[0]} was killed. All scripts/cap commands share 30 GB, "
+                           "so other jobs may have used it up. Retry when they are done.")
     if result.returncode:
         raise RuntimeError(f"{result.args[0]} exited {result.returncode}. See output above.")
     return result.stdout.strip() if result.stdout else ""
@@ -232,14 +235,19 @@ def lean_audit():
 
 
 # Comments nest in Lean. Strings, including raw strings, must never be treated
-# as commands. Quoted segments can spell the same identifiers as bare ones.
-LEAN_TOKEN = re.compile(r'/-|--[^\n]*|r(?P<hashes>#+)"[\s\S]*?"(?P=hashes)|'
-                        r'"(?:\\[\s\S]|[^"\\])*"|«[^»]+»|[\w\']+|\S')
+# as commands, nor may the quote in a character literal open one. A raw string has
+# no escapes. Quoted segments can spell the same identifiers as bare ones.
+LEAN_TOKEN = re.compile(r'/-|--[^\n]*|r(?P<hashes>#*)"[\s\S]*?"(?P=hashes)|'
+                        r'"(?:\\[\s\S]|[^"\\])*"|'
+                        r"'(?:\\.[^'\n]*|[^'\\\n])'|"
+                        r"«[^»]+»|[\w']+|\S")
 LEAN_COMMENT = re.compile(r"/-|-/")
 
 
 def keeps_sorry_warnings():
-    enabled = True
+    enabled = "sorry" not in (LEAN / "lakefile.toml").read_text()
+    if not enabled:
+        print("lean/lakefile.toml controls admission warnings. Remove the option.", flush=True)
     for module in lean_modules():
         path = LEAN.joinpath(*module.split(".")).with_suffix(".lean")
         source = path.read_text()
