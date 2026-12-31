@@ -121,7 +121,12 @@ None has been checked on `main` by running it.
   chart locates the pole to `4e-15` with read radius 0.87; `cover!` then stalls
   at 195 charts, none closer than 0.015, and `poles` returns nothing
   (`test/atlas/poles.jl`). On the classical solutions of P II to P VI: none of
-  69 poles. A chart needs an error measure that stays finite through a pole,
-  relative or chordal, for reads, and its germ disc kept clear of the pole.
+  69 poles. The design already says otherwise: a Padé or tau chart contains
+  poles (`DESIGN.md` §1; `Charts/Meromorphic.lean`; the prototype covered ℘
+  with 5 to 9 charts per pole). There the domain is the chart's natural disc,
+  the error profile is pointwise and may be large at a pole, charts agree at a
+  regular point, and the next germ is taken at a regular handover
+  (`Painleve/Globalization.lean`). The engine instead cuts the domain down to
+  where the absolute error meets the tolerance.
 - ~~Geometry: four ways to get a false "covered" were found. They are reported
   fixed in the merged code.~~ (verified fixed on `main` against an independent exact rational oracle)
