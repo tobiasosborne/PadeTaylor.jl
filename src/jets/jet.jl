@@ -236,6 +236,31 @@ function jet!(ws::TapeWorkspace, centre::Number, state, scale::Number)
     return ws.result
 end
 
+# Twofold numbers are fast enough that walking the list, which allocates, would
+# dominate. The same steps, compiled for the tape.
+function jet!(ws::TapeWorkspace{T, S}, centre::Number, state, scale::Number) where {S <: Twofold, T}
+    w, tape = ws.buffers, ws.problem.rhs.tape
+    p = locate(w, tape, centre, scale)
+    set_lead!(w, shape(tape), initial_values(T, state, shape(tape)), state isa TaylorState, p)
+    ws.checked[] || check_first_germ!(ws, p, state)
+    balance!(w, tape, p)
+    s, outs = shape(tape), outputs(tape)
+    gains = rates(w, s, outs, p)
+    advance!(w.table, outs, gains, w.rising, 0, s)
+    for k in 1:(w.order - lowest(s))
+        step_tape!(tape, w.table, w.bound, k)
+        advance!(w.table, outs, gains, w.rising, k, s)
+    end
+    for c in 1:components(s)
+        restore!(w.jets[c], column(w.table, c), 0) || overflowed(w.jets[c], p)
+    end
+    return ws.result
+end
+@generated function step_tape!(::Tape{N, D, Ops}, x, b, k) where {N, D, Ops}
+    calls = [:(@inbounds x[k + 1, $i] = step($op, $i, x, b, k)) for (i, op) in enumerate(Ops) if !(op isa Component)]
+    return Expr(:block, calls..., nothing)
+end
+
 @noinline function follow!(w::Buffers, @nospecialize(tape::Tape), p, @nospecialize(ws), state)
     ops = Listed(tape)
     balance!(w, ops, p)
