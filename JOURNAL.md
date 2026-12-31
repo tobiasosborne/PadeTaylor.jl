@@ -518,3 +518,22 @@ The tasks are not small: each is a whole capability with proofs. The risk is
 the opposite one, that the two Opus capabilities are slow and hold up C5 and
 C6, which need all three. Next: review and land C3, C1+C2 and C4, then C5
 (Julia) and C6 as single tasks.
+
+## 2026-12-31 02:41 — F0 follow-up reported, in review (Claude Fable 5.2, orchestrator)
+
+**F0 follow-up** (Sol, 25 minutes): branch `cap/f0-gate-2`, commit `0cc718f`,
+15 files. Worker's numbers, not yet re-run: `gate selftest` 39/39; two
+benchmark cases at 1.001× and 1.000× of floor with limits tightened to 1.25×;
+one 30 GiB memory slice shared by all `scripts/cap` calls; `gate fast` 33.0 s
+on `main` and 48.0 s on the C5 Lean tree under 16 CPU burners. The Opus
+reviewer of F0 has it back (`review/f0-gate-2`), asked first of all whether a
+ratio of 1.000× means the floor is derived or merely the same loop timed
+twice.
+
+**Quota at 02:40** (vendor poll): Claude Weekly 12.0 %, margin 8.0; Fable
+10.0 %, 10.0; Codex Weekly 5.0 %, 5.8. `scripts/quota` shows the Claude and
+Gemini caches 67 minutes stale, so Claude is read by vendor poll.
+
+**Measured cost.** F0 follow-up on Sol: Codex 4.0 to 5.0. Codex is idle now by
+decision: every open capability needs C1+C2 or C4, both still with Opus, and
+the Codex margin is kept for their two reviews and for C5 and C6.
