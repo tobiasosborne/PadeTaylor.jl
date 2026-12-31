@@ -69,12 +69,16 @@ end
 # cost 1 + √5 units, and the leading coefficient one more, in P as in Q. This is measured and not a bound:
 # over 256,000 reads of rational Painlevé solutions the true error reached 6.6 units.
 const ROUNDINGS = 8
+# The majorant of the omitted terms is sharp: where its first term dominates it is the error itself, up to the ratio
+# of that coefficient to the majorant. In 256 bits, where no rounding hides this, the true error reached 0.99 of
+# it. It rests on eight measured orders, so it gets the factor of the inherited errors, for 1 % of the radius.
+const TRUNCATION = 2
 # The wedge of the model itself in two parts, the omitted terms and the
 # rounding, from the parts of its absolute estimate.
 @inline function _own_wedge(e, (a, b, c, tail, q), x, y)
-    e.denominator == 0 && return tail, ROUNDINGS * a
+    e.denominator == 0 && return TRUNCATION * tail, ROUNDINGS * a
     # The rounding q of the denominator moves the pair by |P| there.
-    return tail * max(one(x), x / oftype(x, e.sound)), ROUNDINGS * ((a * x + b) * x + max(c, q * y))
+    return TRUNCATION * tail * max(one(x), x / oftype(x, e.sound)), ROUNDINGS * ((a * x + b) * x + max(c, q * y))
 end
 # Of a pair rounded from a wider type nothing is wrong but the coefficients and the evaluation, by
 # independent roundings of each term, which add in the mean square.
@@ -132,7 +136,7 @@ const RIM = 24
 function _rim(p::SphereProfile, r)
     parts = _sphere_parts(p.model.profile, r)
     e = zero(r)
-    p.model.profile.denominator == 0 && iszero(length(p.response)) && return _infinite(parts[1] + parts[4])
+    p.model.profile.denominator == 0 && iszero(length(p.response)) && return _infinite(ROUNDINGS * parts[1] + TRUNCATION * parts[4])
     for k in 0:(RIM - 1)
         e = max(e, _sphere(p, r * _unitroot(typeof(r), k), parts))
     end
@@ -145,13 +149,18 @@ _unitroot(::Type{S}, k) where {S} = cispi(S(2k) / RIM)
 # Radius to a per cent, by secants in logarithms, rounded down.
 function radius_at(p::SphereProfile, tol)
     _tolerance(tol)
-    e = p.model.profile
-    _bounded(e)
+    _bounded(p.model.profile)
     S = typeof(p.scale)
     x = S(tol)
     p(zero(S)) <= x || throw(KernelFailure("Empty read domain. Increase precision or the tolerance."))
     isinf(x) && return S(Inf)
     limit = p.model.suspect ? p.model.limit : S(Inf)
+    y = _rough(p, x)
+    isnothing(y) && return _level_radius(p, x, limit)
+    return S(_level_radius(y, Float64(x), Float64(limit)))
+end
+function _level_radius(p::SphereProfile, x, limit)
+    S, e = typeof(p.scale), p.model.profile
     r = e.tail > 0 && x > 0 ? min(e.h * (x / e.tail)^(one(S) / e.power), 4e.h) : e.h
     e.rate > 0 && (r = min(r, e.h / e.rate * S(0.9)))
     y = _rim(p, r)
@@ -183,6 +192,32 @@ function radius_at(p::SphereProfile, tol)
         end
     end
     return _clear_of_common_zeros(p, x, lo, limit)
+end
+# An estimate needs a few digits only, so the radius of a wider profile is found in Float64, if its numbers fit. What
+# underflows is far below the tolerance. Rounding moves a common zero of P and Q by far less than the hole about it that matters.
+_rough(p::SphereProfile, tol) = nothing
+function _rough(p::SphereProfile{<:Model{<:Union{PadeKernel,TaylorKernel}},BigFloat}, tol)
+    1e-140 < tol < 1e140 || return nothing
+    q = SphereProfile(_in_float64(p.model), Float64(p.scale), _float64.(p.response))
+    e = q.model.profile
+    fits = all(v -> all(isfinite, v), (q.model.p, q.model.q, q.response)) && isfinite(e.tail) && isfinite(e.base) && e.h > 0
+    return fits ? q : nothing
+end
+# Coefficients in Float64 where roots are only a start or a measure of distance
+_rough_vector(q) = q
+function _rough_vector(q::Vector{<:Union{BigFloat,Complex{BigFloat}}})
+    v = _float64.(q)
+    return all(isfinite, v) && all(((x, y),) -> iszero(x) == iszero(y), zip(q, v)) ? v : q
+end
+_float64(x::Real) = Float64(x)
+_float64(z::Complex) = ComplexF64(z)
+function _in_float64(a::Model)
+    e, F = a.profile, Float64
+    data, p, q = _float64.(a.data), _float64.(a.p), _float64.(a.q)
+    profile = KernelProfile(data, p, q, e.order, e.m, e.n, F(e.h), F(e.base), F(e.value), F(e.roundoff), F(e.loss),
+                            F(e.tail), F(e.rate), e.power, e.denominator, F(e.sound), false, F(e.limit))
+    return Model(a.kernel, _float64(a.centre), F(a.scale), data, p, q, a.order, a.m, a.n, a.defect,
+                 F(a.condition), profile, a.suspect, F(a.limit))
 end
 # At a spurious pole P and Q nearly vanish together, and the map to the
 # sphere is not determined. The disc ends before such a point, unless the
@@ -361,7 +396,9 @@ function contained_poles(profile::SphereProfile, own::SphereProfile, model::Mode
     out = Feature{S}[]
     a.n == 0 && return out
     # The roots are only a start: `_pole` finishes them in the wide pair.
-    zs = sort!(_simple_roots(a.q, a.n, max(8eps(S), S(1) / 10^10)); by=abs)
+    q = _rough_vector(a.q)
+    u = _measuretype(eltype(q))
+    zs = sort!(Complex{S}.(_simple_roots(q, a.n, max(8eps(u), u(1) / 10^10))); by=abs)
     used = falses(length(zs))
     for i in eachindex(zs)
         used[i] && continue
