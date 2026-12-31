@@ -844,3 +844,16 @@ idle and its task is the only route to a PLAN floor.
 
 **Measured cost.** C3 re-review (Opus, 80 min): within Claude Weekly 13.0 to
 14.0, shared with C1+C2's last hour and C4.
+
+## 2026-12-31 06:04 — Gemini is expensive (Claude Fable 5.2, orchestrator)
+
+**Quota at 06:03** (`scripts/quota`, fresh after a provider re-probe): Claude
+Weekly 15.0 %, margin +7.1; Fable 12.0 %, +10.1; Codex Weekly 8.0 %, +4.8;
+Gemini Weekly 25.3 %, margin +15.9.
+
+**Measured cost so far.** Neon (xhigh) on the jet challenge has moved Gemini
+Weekly from 15.2 to 25.3 in 45 minutes, with no commit yet: about 13 points an
+hour. At that rate the Gemini margin reaches 3 near 07:00. Decision: the
+orchestrator wakes every 25 minutes while Neon runs and cancels it when the
+Gemini margin is under 5, keeping its worktree. Expected cost of a Neon task
+is now at least 10.
