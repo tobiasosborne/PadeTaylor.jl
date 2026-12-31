@@ -35,7 +35,7 @@ oldest Julia in `[compat]` is really run by `gate full`.
 
 ## Layer 1 — local analysis
 
-### C1. Series — `review`
+### C1. Series — `review` (rejected once; fixes in progress)
 
 Truncated power series over any field-like number type, with every operation
 available both as a whole-series operation and as a coefficient recurrence
@@ -51,7 +51,7 @@ Operations: `+ − × ÷`, integer and real powers, `exp`, `log`, `sqrt`, `sin`,
   agreement to rounding; zero allocations; operation counts match the stated
   `O(n²)` formulae exactly.
 
-### C2. Jets — `review`
+### C2. Jets — `review` (rejected once; fixes in progress)
 
 A problem and a germ give the Taylor coefficients of the solution, to any
 order, in the scaled local parameter. Scalar ODEs of any order and first-order

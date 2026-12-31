@@ -38,6 +38,17 @@ part that is edited in place: it lists what needs the owner's decision.
    - §1 Problem: the sheaf must be of *meromorphic* solutions, since a Padé or
      tau chart contains poles. No holomorphic section exists on a disc that
      contains one. (`no_holomorphic_chart`)
+6. **Same-family review is not enough, measured.** Series and jets were
+   written by Opus and reviewed by a fresh Opus (70 mutations, MERGE). The Sol
+   review that followed rejected them with three wrong-jet bugs neither had
+   seen. The working agreement already requires a different family; the
+   handover brief's stand-in rule ("a fresh Opus reviewer may stand in") should
+   not be used for a merge. Nothing was merged on a same-family review.
+7. **Quota prices, measured tonight** (points of the weekly window per task):
+   Sol about 1; Astra 1 to 3; an Opus review about 1; an Opus capability 2 to
+   3 over four to seven hours; one Gemini Neon performance task 19. Codex was
+   the cheapest and fastest author and the most effective reviewer of Opus
+   work; Opus was the most effective reviewer of Codex work.
 
 ## 2026-12-31 00:50 — standup (Claude Fable 5.2, interactive session)
 
@@ -1021,3 +1032,73 @@ to attack the incremental structure, and to rule on the floors.
 **Measured cost.** C4 on Opus (00:55 to 08:10): not separable; Claude Weekly
 went from 8.0 to the reading above over the whole night with every Opus task
 and the orchestrator in it.
+
+## 2026-12-31 08:39 — the cross-family review rejects the gate fix and C1+C2 (Claude Fable 5.2, orchestrator)
+
+**Sol's review** (35 minutes, `review/gate3-c1c2` at `32797f6`): **REJECT both
+parts.** Nothing merges.
+
+**Part A, the gate's new time metric.** A test file that sleeps 200 s reads
+18.7 reference seconds and passes both PLAN floors (suite 36.1, fast gate
+42.1; real wall 226.8 s): calibrated CPU time cannot see waiting. Also: a
+pipe read waiting on a child (+5.13 s wall, +0.10 read); Graham's bound
+misapplied; changing a ratchet metric's unit at the same number passes the
+loosening guard; a 1.39× slowdown passes the per-file limit; `false &&
+include(...)` evades the unreached-file check; a timed-out Julia process
+leaves its child running; process isolation hides a shared-global failure
+that one process would show. The selftest on the branch is red, 47 of 49, on
+two timing flakes. Fixed by Sol in review: child processes' CPU time is now
+charged to their file.
+
+**Part B, series and jets.** Three exact comparisons against Sol's own
+rational-arithmetic implementation matched 25 of 25 coefficients (Painlevé I,
+II, VI), and the six Painlevé fixtures match the standard forms. But:
+
+1. `u⁽²¹⁾ = 1` in `Rational{BigInt}` returns `-1//4249290049419214848` at
+   degree 21 instead of `1/21!`: integer weights overflow in `Int` before
+   entering the field.
+2. With state `(2.0, 0.5)` the right-hand side `u^64 * v^63` throws a false
+   `JetOverflow`, and at exponent 2^41 a unit clamp silently returns 1.0
+   instead of 2.0.
+3. The two-point trace audit accepted a right-hand side with a `Float64`
+   specialisation and returned 1/32 instead of 29/1024; a reused workspace
+   returned a wrong jet.
+
+Ten fresh mutations: nine killed, one survivor (signed zero) given a test.
+
+**What this shows.** The author (Opus) and the stand-in reviewer (Opus, 70
+mutations, 44 of its own, verdict MERGE) both missed all three. A reviewer
+from the other family found them in 35 minutes for about one point of quota.
+The stand-in rule is not used for a merge again tonight: C4 and C3 wait for a
+Codex reviewer. Recorded under "For the owner", item 6.
+
+**Sent back.**
+
+- Part A to Sol as author (`cap/f0-gate-4` from its own tip): the reading must
+  be on-CPU time plus voluntary off-CPU time (sleep, I/O, waiting) minus
+  run-queue wait, built from what the kernel exposes; a simulated eight-slot
+  schedule instead of Graham's bound; the unit hole, the limit rule and the
+  evasions closed; a selftest that runs in under 300 s. An Opus review of it
+  is then owed.
+- Part B queued for the Opus worker integrating Neon's jet path
+  (`cap/c2-jet-perf`): fix all three, audit every machine-integer weight and
+  every clamp in `src/series` and `src/jets`, state the tracing contract and
+  check the jet against the untraced function by a residual. A Codex review of
+  that is then owed.
+
+**Quota at 08:38** (`scripts/quota`, fresh): Claude Weekly 18.0 %, margin
++5.6; Fable 13.0 %, +10.6; Codex Weekly 8.0 %, +6.4; Gemini Weekly 34.1 %,
++8.7.
+
+**Measured cost.** Sol's review: Codex Weekly 8.0 before and after. Expected
+cost of a Sol task is lowered to 1, so Sol starts at a margin of 4.
+
+**Ambition audit, the honest version at 08:39.** Three merges: the gate (twice)
+and the chart calculus in Lean. No Julia capability is on `main` after eight
+hours, although four are written (C1+C2, C3, C4: about 19,000 lines with
+proofs) and each has had at least one review. The reviews keep finding real
+faults, a false "covered", dishonest error profiles, silently wrong jets, a
+gate that can be slept through, and each was caught before merge. The tasks
+were not too small. What was mis-sized was the review pipeline: one Codex
+slot for four Opus-authored bodies of work. From here Codex reviews come
+first in the queue for Codex quota, ahead of new Codex-authored work.
