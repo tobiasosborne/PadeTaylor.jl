@@ -45,6 +45,9 @@ def process(args, *, cwd=ROOT, env=None, capture=False, install=None):
 
 
 def require(result):
+    if result.returncode in (-9, 137):
+        raise RuntimeError(f"{result.args[0]} was killed. All scripts/cap commands share 30 GB, "
+                           "so other jobs may have used it up. Retry when they are done.")
     if result.returncode:
         raise RuntimeError(f"{result.args[0]} exited {result.returncode}. See output above.")
     return result.stdout.strip() if result.stdout else ""
@@ -63,6 +66,7 @@ class Report:
         self.ok = True
         self.metrics = {}
         self.oldest = {}
+        self.default_bounds = {}
 
     def add(self, name, passed, elapsed):
         announce(name, passed, elapsed)
@@ -112,15 +116,19 @@ def julia_environment(channel):
         yield local
 
 
-def julia_command(channel, environment):
-    return ["julia", f"+{channel}", "--startup-file=no", "--history-file=no", f"--project={environment}"]
+def julia_command(channel, environment, bounds="auto"):
+    return ["julia", f"+{channel}", "--startup-file=no", "--history-file=no",
+            f"--check-bounds={bounds}", f"--project={environment}"]
 
 
 def julia_checks(report, channel, mode="current"):
-    environment_label = "Julia oldest environment" if mode == "oldest" else "Julia environment"
+    environment_label = {
+        "oldest": "Julia oldest environment", "default-bounds": "Julia default-bounds environment",
+    }.get(mode, "Julia environment")
     labels = {
         "current": JULIA_CHECKS,
         "oldest": ("Julia oldest tests",),
+        "default-bounds": ("Julia default-bounds tests",),
         "benchmarks": ("Benchmarks",),
     }[mode]
     expected = (environment_label, *labels)
@@ -131,7 +139,8 @@ def julia_checks(report, channel, mode="current"):
         with julia_environment(channel) as environment, tempfile.TemporaryDirectory() as work:
             result_path = Path(work) / "report.tsv"
             result = process(
-                [*julia_command(channel, environment), ROOT / "quality" / "julia_checks.jl",
+                [*julia_command(channel, environment, "yes" if mode == "current" else "auto"),
+                 ROOT / "quality" / "julia_checks.jl",
                  ROOT, mode, result_path, channel],
                 env={**os.environ, "JULIA_LOAD_PATH": "@:@stdlib", "JULIA_PKG_PRECOMPILE_AUTO": "0"},
                 install=f"Install Juliaup and run juliaup add {channel}.",
@@ -144,7 +153,8 @@ def julia_checks(report, channel, mode="current"):
                         report.add(name, status == "PASS", float(seconds))
                         seen.add(name)
                     elif kind == "metric":
-                        readings = report.oldest if mode == "oldest" else report.metrics
+                        readings = {"oldest": report.oldest,
+                                    "default-bounds": report.default_bounds}.get(mode, report.metrics)
                         readings[name] = float(data[0])
             require(result)
     except (OSError, RuntimeError, ValueError) as error:
@@ -224,6 +234,44 @@ def lean_audit():
     return tuple(map(int, counts[0]))
 
 
+# Comments nest in Lean. Strings, including raw strings, must never be treated
+# as commands, nor may the quote in a character literal open one. A raw string has
+# no escapes. Quoted segments can spell the same identifiers as bare ones.
+LEAN_TOKEN = re.compile(r'/-|--[^\n]*|r(?P<hashes>#*)"[\s\S]*?"(?P=hashes)|'
+                        r'"(?:\\[\s\S]|[^"\\])*"|'
+                        r"'(?:\\.[^'\n]*|[^'\\\n])'|"
+                        r"«[^»]+»|[\w']+|\S")
+LEAN_COMMENT = re.compile(r"/-|-/")
+
+
+def keeps_sorry_warnings():
+    enabled = "sorry" not in (LEAN / "lakefile.toml").read_text()
+    if not enabled:
+        print("lean/lakefile.toml controls admission warnings. Remove the option.", flush=True)
+    for module in lean_modules():
+        path = LEAN.joinpath(*module.split(".")).with_suffix(".lean")
+        source = path.read_text()
+        position = 0
+        recent = []
+        while token := LEAN_TOKEN.search(source, position):
+            position = token.end()
+            value = token[0]
+            if value == "/-":
+                depth = 1
+                while depth and (delimiter := LEAN_COMMENT.search(source, position)):
+                    position = delimiter.end()
+                    depth += 1 if delimiter[0] == "/-" else -1
+                continue
+            if value.startswith("--"):
+                continue
+            recent = [*recent[-2:], value.removeprefix("«").removesuffix("»")]
+            if recent == ["warn", ".", "sorry"]:
+                print(f"{path.relative_to(ROOT)} controls warn.sorry. "
+                      "Keep admission warnings enabled, including for anonymous examples.", flush=True)
+                enabled = False
+    return enabled
+
+
 def lean_replay():
     output = lean_script("lean_replay.lean", imports=("Lean", "Lean.Replay"))
     if len(re.findall(r"^LEAN_REPLAYED [1-9]\d*$", output, re.MULTILINE)) != 1:
@@ -241,6 +289,7 @@ def lean_checks(report, cache_ready):
         return False
     started = perf_counter()
     try:
+        warnings_enabled = keeps_sorry_warnings()
         admitted, nonstandard = lean_audit()
     except (OSError, RuntimeError, ValueError, TypeError) as error:
         print(error, flush=True)
@@ -254,7 +303,7 @@ def lean_checks(report, cache_ready):
     count = max(admitted, warnings)
     report.metrics["lean_sorry"] = count
     report.metrics["lean_nonstandard_axioms"] = nonstandard
-    report.add("Lean sorry audit", count == 0, perf_counter() - started)
+    report.add("Lean sorry audit", count == 0 and warnings_enabled, perf_counter() - started)
     report.add("Lean axiom audit", nonstandard == 0, 0)
     return True
 
@@ -271,6 +320,8 @@ def read_ratchet():
             raise ValueError(f"{name} needs a finite nonnegative threshold.")
         if metadata.get("direction") not in COMPARISONS:
             raise ValueError(f"{name} needs a max, min or exact direction.")
+        if name.startswith("benchmark_") and metadata["direction"] != "max":
+            raise ValueError(f"{name} must be a maximum ratio.")
         for field in ("measure", "unit"):
             if not isinstance(metadata.get(field), str) or not metadata[field].strip():
                 raise ValueError(f"{name} is missing {field} metadata.")
@@ -345,12 +396,28 @@ def oldest_julia():
     return compat + ".0" if compat.count(".") == 1 else compat
 
 
-def oldest_count(config, report):
-    """The minimum Julia has to run the tests too, not merely exit cleanly."""
+def minimum_test_count(config, readings, name):
+    """A second suite run has to execute the tests, even if it exits cleanly."""
     floor = config["metrics"]["julia_test_count"]["value"]
-    count = report.oldest.get("julia_test_count", 0)
-    print(f"Julia minimum ran {count:g} passing assertions (min {floor})", flush=True)
+    count = readings.get("julia_test_count", 0)
+    print(f"{name} ran {count:g} passing assertions (min {floor})", flush=True)
     return count >= floor
+
+
+def dependency_compat():
+    paths = [ROOT / "Project.toml", ROOT / "quality" / "julia" / "Project.toml"]
+    paths.extend((ROOT / "test").glob("Project.toml"))
+    paths.extend((ROOT / "lib").glob("*/Project.toml"))
+    paths.extend((ROOT / "lib").glob("*/test/Project.toml"))
+    ok = True
+    for path in paths:
+        project = tomllib.loads(path.read_text())
+        dependencies = set().union(*(project.get(key, {}) for key in ("deps", "extras", "weakdeps")))
+        compat = project.get("compat", {})
+        for missing in sorted(name for name in dependencies if not compat.get(name)):
+            print(f"{path.relative_to(ROOT)} needs a [compat] entry for {missing}.", flush=True)
+            ok = False
+    return ok
 
 
 def run_gate(mode):
@@ -377,17 +444,18 @@ def run_gate(mode):
             print(f"{name} = {measurement}")
         return report
     julia_checks(report, CURRENT)
+    report.check("Dependency compat", dependency_compat)
     built = lean_checks(report, cache_ready)
     report.metrics["gate_fast_seconds"] = perf_counter() - started
-    if config:
-        report.check("Ratchet", lambda: ratchet_check(config, report.metrics))
-    else:
-        report.add("Ratchet", False, 0)
     if mode == "full":
+        julia_checks(report, CURRENT, "default-bounds")
+        report.check("Julia default-bounds test count", lambda: bool(config) and
+                     minimum_test_count(config, report.default_bounds, "Julia default bounds"))
         oldest = report.check("Julia minimum from compat", oldest_julia)
         if oldest:
             julia_checks(report, oldest, "oldest")
-            report.check("Julia oldest test count", lambda: bool(config) and oldest_count(config, report))
+            report.check("Julia oldest test count", lambda: bool(config) and
+                         minimum_test_count(config, report.oldest, "Julia minimum"))
         else:
             report.add("Julia oldest tests", False, 0)
         channel = os.environ.get("PT_BENCHMARK_JULIA", CURRENT)
@@ -396,6 +464,12 @@ def run_gate(mode):
             report.check("Lean kernel replay", lean_replay)
         else:
             report.add("Lean kernel replay", False, 0)
+    if config:
+        active = {name: data for name, data in config["metrics"].items()
+                  if mode == "full" or not name.startswith("benchmark_")}
+        report.check("Ratchet", lambda: ratchet_check({"metrics": active}, report.metrics))
+    else:
+        report.add("Ratchet", False, 0)
     print(f"Gate {mode} elapsed after Lean cache setup {perf_counter() - started:.3f} s", flush=True)
     return report
 
@@ -404,7 +478,7 @@ def tighten(timings):
     with locked(STATE / "ratchet.lock"):
         original = RATCHET.read_text()
         config = read_ratchet()
-        reports = [run_gate("fast") for _ in range(5 if timings else 1)]
+        reports = [run_gate("full" if index == 0 else "fast") for index in range(5 if timings else 1)]
         if not all(report.ok for report in reports):
             raise ValueError("Ratchet thresholds were not changed. Fix the gate failures and retry.")
         if RATCHET.read_text() != original:
@@ -412,14 +486,18 @@ def tighten(timings):
         updated = original
         for name, metadata in config["metrics"].items():
             before = metadata["value"]
-            after = reports[-1].metrics[name]
+            after = reports[0].metrics[name]
             if name in TIMINGS:
                 if not timings:
                     continue
                 samples = [report.metrics[name] for report in reports]
                 after = math.ceil(max(samples) + max(3 * (max(samples) - min(samples)), 0.15 * statistics.median(samples)))
                 print(f"{name} warm samples {samples}, threshold proposed {after} s")
-            elif type(before) is int and after.is_integer():
+            elif name.startswith("benchmark_"):
+                # The calibrated samples may understate the ratio under noise.
+                # A derived lower bound is the minimum basis for headroom.
+                after = min(before, math.ceil(max(1, after) * 1.25 * 100) / 100)
+            elif type(before) is int and float(after).is_integer():
                 after = int(after)
             if not COMPARISONS[metadata["direction"]](after, before):
                 raise ValueError(f"Refusing to loosen {name} from {before} to {after}.")
@@ -440,7 +518,8 @@ def floor():
     start = perf_counter()
     with julia_environment(CURRENT) as environment:
         require(process(
-            [*julia_command(CURRENT, environment), "-e", "using Pkg, PadeTaylor, Test, Aqua, Runic, JuliaSyntax, REPL"],
+            [*julia_command(CURRENT, environment, "yes"), "-e",
+             "using Pkg, PadeTaylor, Test, Aqua, Runic, JuliaSyntax, REPL"],
             env={**os.environ, "JULIA_LOAD_PATH": "@:@stdlib"},
         ))
     julia = perf_counter() - start
@@ -460,10 +539,14 @@ def main():
     if args == ["floor"]:
         floor()
         return 0
+    if args == ["benchmarks"]:
+        report = Report()
+        julia_checks(report, os.environ.get("PT_BENCHMARK_JULIA", CURRENT), "benchmarks")
+        return int(not report.ok)
     if args[:1] == ["selftest"] and len(args) <= 2:
         from gate_selftest import selftest
         return selftest(*args[1:])
-    raise ValueError("Usage: scripts/gate {fast|full|lean|floor|selftest [title pattern]}")
+    raise ValueError("Usage: scripts/gate {fast|full|lean|floor|benchmarks|selftest [title pattern]}")
 
 
 if __name__ == "__main__":
