@@ -48,6 +48,9 @@ struct SphereProfile{A,S,T}
 end
 SphereProfile(a::Model, s::Real) = SphereProfile(a, oftype(a.profile.h, s), zeros(eltype(a.p), 0, 0))
 
+# The mean square of the errors a lineage collected, times this, is the error that is stated. On an atlas of
+# 3,300 charts of ℘ the mean square alone was exceeded by up to a third.
+const COVERAGE = 2
 @inline function _wedges(p::SphereProfile, t)
     x = zero(p.scale)
     W = p.response
@@ -59,7 +62,7 @@ SphereProfile(a::Model, s::Real) = SphereProfile(a, oftype(a.profile.h, s), zero
         end
         x += abs2(y)
     end
-    return sqrt(x)
+    return COVERAGE * sqrt(x)
 end
 # The absolute estimate counts one unit of rounding for each coefficient. A jet comes from
 # a recurrence, and its errors are a few units, correlated like a small change of the germ.
@@ -135,6 +138,7 @@ function radius_at(p::SphereProfile, tol)
     isinf(x) && return S(Inf)
     limit = p.model.suspect ? p.model.limit : S(Inf)
     r = e.tail > 0 && x > 0 ? min(e.h * (x / e.tail)^(one(S) / e.power), 4e.h) : e.h
+    e.rate > 0 && (r = min(r, e.h / e.rate * S(0.9)))
     y = _rim(p, r)
     lo, flo, hi, fhi = zero(S), zero(S), S(Inf), S(Inf)
     while true
@@ -183,7 +187,7 @@ function _clear_of_common_zeros(p, tol, r, limit)
     end
     return r
 end
-function _simple_roots(q::Vector{T}, n) where {T}
+function _simple_roots(q::Vector{T}, n, refine=_measuretype(T)(1) / 1000) where {T}
     S = _measuretype(T)
     n = _previous(q, n)
     v = Complex{S}[q[k] for k in 1:(n + 1)]
@@ -193,7 +197,7 @@ function _simple_roots(q::Vector{T}, n) where {T}
         v[k + 1] = _weight(v[k + 1], b * k)
     end
     all(isfinite, v) || return Complex{S}[]
-    return map(z -> _binary(z, b), _aberth!(_seeds(v), v, (; refine=S(1) / 1000)))
+    return map(z -> _binary(z, b), _aberth!(_seeds(v), v, (; refine)))
 end
 
 function read_domain(p::SphereProfile, tol)
@@ -231,8 +235,7 @@ germ into the wedge polynomial of the model, `q² V` through the order of the je
 For a Padé pair this is `P′Q - P Q′` in exact arithmetic: a pair that agrees with the
 jet through order `m+n` moves with it, and the wedge has degree `m+n`.
 """
-function response!(W, a::Model{<:Union{PadeKernel,TaylorKernel}}, V)
-    N = a.order
+function response!(W, a::Model{<:Union{PadeKernel,TaylorKernel}}, V, N=a.order)
     for _ in 1:(a.n == 0 ? 0 : 2), j in N:-1:0
         y = V[j + 1]
         for i in 1:min(j, a.n)
@@ -240,16 +243,54 @@ function response!(W, a::Model{<:Union{PadeKernel,TaylorKernel}}, V)
         end
         V[j + 1] = y
     end
-    copyto!(W, V)
+    W === V || copyto!(W, V)
     return W
+end
+
+"""
+    measured_tail(model, u)
+
+The model with the omitted terms of its wedge measured instead of forecast. `u` holds the
+jet beyond the order `m+n` of a Padé pair. There the wedge `q²u - pq` has the coefficients of `q²u`,
+since `pq` has degree `m+n`. The geometric majorant of the terms that `u` reaches bounds the
+rest of the series, whose rate is the distance of the first pole the pair misses.
+"""
+function measured_tail(a::Model{<:PadeKernel}, u)
+    N, K = a.order, length(u) - 1 - a.order
+    e = a.profile
+    S = typeof(e.h)
+    (K < 4 || a.defect > 0) && return a
+    V = u isa Vector ? copy(u) : collect(u)
+    response!(V, a, V, N + K)
+    # At the depth where the first terms are read, in units of h.
+    x = ntuple(j -> S(abs(V[N + j + 1])) * e.h^(N + j), Val(4))
+    late = ntuple(j -> S(abs(V[N + K - 4 + j + 1])) * e.h^(N + K - 4 + j), Val(4))
+    first_, last_ = maximum(x), maximum(late)
+    iszero(first_) && iszero(last_) && return _with_tail(a, zero(S), zero(S))
+    # Four consecutive terms hide no gap of a pair of poles. The rate must not be taken from noise.
+    rate = K > 4 && first_ > 0 ? (last_ / first_)^(one(S) / (K - 4)) : S(1)
+    rate = max(rate, S(1) / 8)
+    tail = zero(S)
+    for j in 1:K
+        tail = max(tail, S(abs(V[N + j + 1])) * e.h^(N + j) / rate^(j - 1))
+    end
+    return _with_tail(a, tail, rate)
+end
+measured_tail(a, u) = a
+function _with_tail(a::Model, tail, rate)
+    e = a.profile
+    profile = KernelProfile(e.data, e.p, e.q, e.order, e.m, e.n, e.h, e.base, e.value, e.roundoff, e.loss,
+                            tail, rate, a.order + 1, e.denominator, oftype(e.sound, Inf), e.compensate, e.limit)
+    return Model(a.kernel, a.centre, a.scale, a.data, a.p, a.q, a.order, a.m, a.n, a.defect, a.condition,
+                 profile, a.suspect, a.limit)
 end
 
 """
     state_errors(profile, t, Val(D))
 
-Errors of the value and its first `D-1` derivatives at a local parameter, as a pair:
-their moduli for the model itself, and a matrix whose columns are the responses to the
-independent errors of the germ. Physical units.
+Errors of the value and its first `D-1` derivatives at a local parameter, in physical units:
+those of the omitted terms, those of rounding, and for each independent error of the germ the
+response to it.
 """
 function state_errors(p::SphereProfile, t, ::Val{D}) where {D}
     a, x = p.model, float(t)
@@ -261,12 +302,83 @@ function state_errors(p::SphereProfile, t, ::Val{D}) where {D}
     pole = D > 1 ? 2 * abs(Q[2]) / q : zero(q)
     fast = a.profile.power / max(abs(x), eps(q) * a.profile.h) + pole
     slow = 2 / a.profile.h + pole
-    local_ = ntuple(Val(D)) do i
-        (tail * fast^(i - 1) + rounding * slow^(i - 1)) / (q * q) / a.scale^(i - 1)
-    end
+    omitted = ntuple(i -> tail * fast^(i - 1) / (q * q) / a.scale^(i - 1), Val(D))
+    rounded = ntuple(i -> rounding * slow^(i - 1) / (q * q) / a.scale^(i - 1), Val(D))
     columns = map(axes(p.response, 2)) do j
         w = _horner(view(p.response, :, j), Base.size(p.response, 1) - 1, x, Val(D))
         _physical(_divide(_divide(w, Q, Val(D)), Q, Val(D)), a.scale, Val(D))
     end
-    return local_, columns
+    return omitted, rounded, columns
+end
+
+"""
+    contained_poles(profile, own, model, radius)
+
+The poles of a chart within the local `radius` where its estimate holds. They are the zeros of `Q`
+there. `profile` is that of the chart, `model` the most precise pair at hand, and `own` the profile of its
+own errors. A cluster of `l` zeros is one `l`-fold pole if this moves the pair by no more than
+its stated wedge. The location solves `Q^(l-1) = 0` in the arithmetic of `model`. An error `w` of
+the wedge moves it by `|w^(l-1)| / |P Q^(l)|`.
+"""
+function contained_poles(profile::SphereProfile, own::SphereProfile, model::Model{<:PadeKernel}, radius)
+    a = profile.model
+    S = typeof(a.profile.h)
+    out = Feature{S}[]
+    a.n == 0 && return out
+    zs = sort!(_simple_roots(a.q, a.n, 8eps(S)); by=abs)
+    used = falses(length(zs))
+    for i in eachindex(zs)
+        used[i] && continue
+        abs(zs[i]) <= radius * S(1.01) || break
+        near = sort!([j for j in eachindex(zs) if !used[j]]; by=j -> abs(zs[j] - zs[i]))
+        for l in min(length(near), 8):-1:1
+            # Members of a cluster are closer than the resolution of the jet.
+            l > 1 && abs(zs[near[l]] - zs[i]) * a.order > abs(zs[i]) && continue
+            f = _pole(profile, own, model, sum(j -> zs[j], near[1:l]) / l, l)
+            isnothing(f) && continue
+            used[near[1:l]] .= true
+            abs(f.location - a.centre) <= radius * a.scale && push!(out, f)
+            break
+        end
+    end
+    return out
+end
+function _pole(profile, own, b, z0::Complex{S}, l) where {S}
+    a = profile.model
+    z = convert(complex(eltype(b.q)), z0)
+    for _ in 1:8
+        q = _horner(b.q, b.n, z, Val(l + 1))
+        iszero(q[l + 1]) && return nothing
+        step = q[l] / (l * q[l + 1])
+        abs(step) * a.order * l <= 2 * abs(z) || return nothing
+        z -= step
+        abs(step) <= 8eps(typeof(real(z))) * abs(z) && break
+    end
+    t = Complex{S}(z)
+    r = abs(t)
+    q = _horner(b.q, b.n, z, Val(l + 1))
+    p = _horner(b.p, b.m, z, Val(1))[1]
+    P, top = S(abs(p)), S(abs(q[l + 1]))
+    (iszero(P) || iszero(top)) && return nothing
+    tail, rounding, _, _, _ = _at(own, t, _sphere_parts(own.model.profile, r))
+    # The wedge and its divided derivatives, in the same three parts as for a state.
+    own_wedge(k) = tail * binomial(own.model.profile.power, k) / r^k + rounding * (2 / own.model.profile.h)^k
+    inherited = zeros(S, l)
+    for j in axes(profile.response, 2)
+        w = _horner(view(profile.response, :, j), Base.size(profile.response, 1) - 1, t, Val(l))
+        inherited .+= abs2.(w)
+    end
+    wedge(k) = own_wedge(k) + COVERAGE * sqrt(inherited[k + 1])
+    for k in 0:(l - 2)
+        # At the nearest l-fold pole the lower derivatives of Q vanish.
+        P * S(abs(q[k + 1])) <= 10 * wedge(k) || return nothing
+    end
+    x = b.centre + b.scale * z
+    location = Complex{S}(x)
+    error = a.scale * wedge(l - 1) / (l * P * top) + eps(S) * abs(location)
+    p, q = b.p[1:(b.m + 1)], b.q[1:(b.n + 1)]
+    lead, residue = _laurent(p, q, z, l)
+    R = a.scale
+    return Feature{S}(location, l, Complex{S}(lead * R^l), Complex{S}(residue * R), error, false, false, false,
+                      !(error * a.order < r * R), true)
 end

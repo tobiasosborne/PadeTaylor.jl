@@ -17,7 +17,7 @@ charts to that of the seed for type-stable scalar reads. Leave it false
 to allow mixing approximants, coordinates and state types.
 
 `tol` and `germ_tol` are relative to `scale`, the value scale of the problem.
-The default `germ_tol` for a seeded atlas is `tol/10^4`, but not below 128 units of rounding.
+The default `germ_tol` for a seeded atlas is `tol/1000`.
 The default scale for continuation is the larger of one and the initial
 value's magnitude. The two budgets passed to makers are absolute. Padé charts are
 read on the Riemann sphere at this scale, so an atlas covers and owns poles:
@@ -55,9 +55,9 @@ Atlas(c::Chart; kwargs...) = Atlas(nothing, c; kwargs...)
 _seedscale(eq, g) = 1
 _seedscale(::ODE, g) = max(1, abs(first(entries(g.state))))
 _seedscale(::System, g) = max(1, _absmax(g.state))
-# A lineage adds up the errors of its germs, and a germ a hundred times better costs a seventh
-# of the reach at order 30. So aim well below the read tolerance, down to rounding.
-_germ_tol(tol) = min(tol / 100, max(tol / 10^4, 128 * oftype(float(tol), eps(typeof(float(tol))))))
+# A lineage adds up the errors of its germs. At order 30 a germ a thousand times better
+# costs a fifth of the reach.
+_germ_tol(tol) = tol / 1000
 function Atlas(eq, g::Germ; tol=1e-10, germ_tol=_germ_tol(tol), scale=_seedscale(eq, g),
                kernel=PadeKernel(15,15), order=_defaultorder(kernel),
                maker=Continuation(kernel; order), homogeneous=false, kwargs...)

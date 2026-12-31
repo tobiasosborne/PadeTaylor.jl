@@ -119,9 +119,20 @@ function poles(A::Atlas; sheet=nothing)
 end
 function _contained_poles(c)
     out = Feature[]
-    for p in singularities(c)
-        p isa Feature && _trusted(p) && p.location in c || continue
-        push!(out, _with_inherited(p, c))
+    for p in _charted_poles(c)
+        p isa Feature && _trusted(p) && p.location in c && push!(out, p)
+    end
+    return out
+end
+_charted_poles(c) = singularities(c)
+function _charted_poles(c::PairChart)
+    ps, d = _sphere_profiles(_unscaled(c.profile)), c.germ_domain
+    all(p -> p.model isa Model{<:PadeKernel}, ps) || return singularities(c)
+    found = map((p, own, b) -> contained_poles(p, own, b, abs(c.coordinate.scale) / b.scale), ps, d.profiles, d.models)
+    out = first(found)
+    # The components of a system share their poles.
+    for f in Base.tail(found), q in f
+        any(p -> abs(p.location - q.location) <= 10 * (p.error + q.error), out) || push!(out, q)
     end
     return out
 end
@@ -139,25 +150,6 @@ function _reported_elsewhere(A, seen, p, c, rank)
     end
     return false
 end
-_with_inherited(p, c) = _inherit(p, c, _unscaled(c.profile))
-_inherit(p, c, _) = p
-# An error w of the wedge moves an l-fold pole by |D^(l-1) w / (l P D^l Q)|, with
-# divided derivatives.
-function _inherit(p::Feature{S}, c, e::SphereProfile{<:Model{<:PadeKernel}}) where {S}
-    isempty(e.response) && return p
-    a, l = e.model, p.multiplicity
-    t = _localparameter(e, p.location)
-    P = first(_horner(a.p, a.m, t, Val(1)))
-    Q = _horner(a.q, a.n, t, Val(l + 1))
-    x = zero(S)
-    for j in axes(e.response, 2)
-        w = _horner(view(e.response, :, j), a.order, t, Val(l))
-        x += abs2(w[l] / (l * P * Q[l + 1]))
-    end
-    return Feature{S}(p.location, l, p.leading, p.residue, p.error + a.scale * sqrt(x), p.small_residue,
-                      p.near_zero, p.extrapolated, p.uncertain, p.supported)
-end
-
 """
     pole_radius(A, p; tol=A.tol * A.scale)
 

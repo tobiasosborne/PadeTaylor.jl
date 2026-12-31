@@ -167,9 +167,8 @@ Recover a germ, with physical derivatives, for continuation at z. By default
 transport the chart label to z, accounting for any crossed cuts.
 """
 function germ_at(eq, c::Chart, z; sheet=_sheet_at(c, z))
-    return Germ(z, state(eq, c, z); error=germ_error(eq, c, z), sheet)
+    return Germ(z, state(eq, c, z); error=error_at(c, z), sheet)
 end
-germ_error(eq, c::Chart, z) = error_at(c, z)
 state(::ODE{D}, c::Chart, z) where {D} = derivatives(c, z, Val(D))
 state(::System, c::Chart, z) = Tuple(c(z))
 

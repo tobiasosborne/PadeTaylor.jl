@@ -161,15 +161,27 @@ function _child(m, A, g, i, ws)
     return makechart(m, A.problem, g; tol=A.tol*A.scale, germ_tol=A.germ_tol*A.scale)
 end
 _growth_workspace(m, A, T) = nothing
-_growth_workspace(m::Continuation, A, T) = JetWorkspace(A.problem, Complex{T}, m.order)
+function _growth_workspace(m::Continuation, A, T)
+    g = first(A).germ
+    return g isa Germ ? GermWorkspace(A.problem, g, Complex{T}, _jet_order(m)) : JetWorkspace(A.problem, Complex{T}, _jet_order(m))
+end
 
+function _nearest_disc(discs, w)
+    gap, radius = oftype(float(real(w)), Inf), zero(float(real(w)))
+    for d in discs
+        r = float(d.radius)
+        x = abs(d.center - w) - r
+        x < gap && ((gap, radius) = (x, r))
+    end
+    return gap, radius
+end
 # A chart that covers w, or one that comes closer to it. The first germ to try is
 # the one nearest to w.
 const ATTEMPTS = 8
 function _chart_towards(A, maker, w, step, cover, ws)
     T = numbertype_of(eltype(A.index.discs))
-    near = argmin(c -> abs(center(c) - w) - float(c.domain.radius), A)
-    reach = Disc(w, max(abs(center(near) - w) - float(near.domain.radius), zero(T)) + float(near.domain.radius) / 2)
+    gap, radius = _nearest_disc(A.index.discs, w)
+    reach = Disc(w, max(gap, zero(T)) + radius / 2)
     places = Tuple{T,Complex{T},Int}[]
     for k in touching(A.index, reach)
         i = A.ids[k]

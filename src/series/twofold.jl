@@ -31,6 +31,11 @@ function Twofold(x::BigFloat)
     return isfinite(h) ? _fast(h, Float64(x - h)) : Twofold(h, 0.0)
 end
 Twofold(x::Integer) = Twofold(BigFloat(x; precision = 256))
+function Twofold(x::Int64)
+    h = Float64(x)
+    # Below 2^62 the rounded value converts back.
+    return abs(h) < 4.0e18 ? Twofold(h, Float64(x - Int64(h))) : Twofold(BigFloat(x; precision = 256))
+end
 Twofold(x::Rational) = Twofold(numerator(x)) / Twofold(denominator(x))
 Twofold(x::AbstractIrrational) = Twofold(BigFloat(x; precision = 256))
 Base.convert(::Type{Twofold}, x::Twofold) = x
@@ -88,13 +93,14 @@ Base.:<=(x::Twofold, y::Twofold) = x.hi < y.hi || (x.hi == y.hi && x.lo <= y.lo)
 Base.hash(x::Twofold, h::UInt) = iszero(x.lo) ? hash(x.hi, h) : hash(x.lo, hash(x.hi, h))
 Base.zero(::Type{Twofold}) = Twofold(0.0, 0.0)
 Base.one(::Type{Twofold}) = Twofold(1.0, 0.0)
-Base.eps(::Type{Twofold}) = 2.0^-104
-Base.eps(x::Twofold) = abs(x.hi) * 2.0^-104
+Base.eps(::Type{Twofold}) = Twofold(2.0^-104)
+Base.eps(x::Twofold) = Twofold(abs(x.hi) * 2.0^-104)
 Base.precision(::Type{Twofold}; base::Integer = 2) = base == 2 ? 105 : floor(Int, 105 / log2(base))
 Base.floatmax(::Type{Twofold}) = Twofold(floatmax(Float64), 0.0)
 Base.floatmin(::Type{Twofold}) = Twofold(floatmin(Float64) * 2.0^53, 0.0)
 Base.typemax(::Type{Twofold}) = Twofold(Inf, 0.0)
 Base.exponent(x::Twofold) = exponent(x.hi)
+Base.significand(x::Twofold) = (e = exponent(x.hi); Twofold(ldexp(x.hi, -e), ldexp(x.lo, -e)))
 Base.ldexp(x::Twofold, e::Integer) = Twofold(ldexp(x.hi, e), ldexp(x.lo, e))
 Base.round(x::Twofold, r::RoundingMode) = Twofold(round(BigFloat(x; precision = 256), r))
 Base.show(io::IO, x::Twofold) = print(io, "Twofold(", x.hi, ", ", x.lo, ")")

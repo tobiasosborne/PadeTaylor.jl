@@ -13,11 +13,15 @@ struct Continuation{K} <: Maker
 end
 _defaultorder(k::PadeKernel) = k.m + k.n
 _defaultorder(k) = 30
+# Orders beyond m+n measure the omitted terms of a Padé pair.
+const MEASURED = 8
+_jet_order(m) = m.order
 Continuation(k; order=_defaultorder(k)) = Continuation(k, Int(order))
 Continuation(; kernel=PadeKernel(15,15), order=_defaultorder(kernel)) = Continuation(kernel; order)
 
 # A system is read in its original shape. All components use the same local
 # coordinate, and the maximum norm determines the error and the domain.
+_jet_order(m::Continuation{<:PadeKernel}) = max(m.order, m.kernel.m + m.kernel.n + MEASURED)
 struct ComponentModels{A} <: Approximant
     models::A
 end
@@ -37,15 +41,17 @@ radius_at(p::ComponentErrors, tol, args...) = minimum(q -> radius_at(q, tol, arg
 errorprofile(a::ComponentModels) = ComponentErrors(map(errorprofile, a.models))
 
 _model(k, u::Series, z, r) = build(k, LocalJet(u.coefficients, z, r))
+_model(k::PadeKernel, u::Series, z, r) = measured_tail(build(k, LocalJet(u.coefficients, z, r)), u.coefficients)
 _model(k, u, z, r) = ComponentModels(map(v -> _model(k, v, z, r), u))
 _absmax(x::Number) = abs(x)
 _absmax(x) = maximum(abs, x)
 
 # The disc is the all-directions part of the ray-wise trust region. An
 # unbounded estimate needs only a finite working window for the disc index.
+const WINDOW = 4
 function _working_radius(p, budget, scale)
     r = radius_at(p, budget)
-    return isfinite(r) ? r * scale : scale
+    return isfinite(r) ? r * scale : WINDOW * scale
 end
 
 # The error of a germ is a factor L of a covariance: its columns are independent
@@ -86,22 +92,28 @@ _coefficients(u::Series) = (u.coefficients,)
 _coefficients(u) = map(v -> v.coefficients, Tuple(u))
 _models(a::ComponentModels) = Tuple(a.models)
 _models(a) = (a,)
-function _responses(a, eq, g::Germ, nextjet, R, s)
-    u = Tuple(entries(g.state))
+# The convolution with q² cancels (r/d)^order beyond the nearest pole at distance d,
+# so it is done in the wide type, if there is one, and only the result is rounded.
+function _responses(b, eq, g::Germ, nextjet, state, R, s)
+    u = map(float, Tuple(state))
     D = length(u)
     L = _error_factor(g.error, D)
-    models = _models(a)
+    models = _models(b)
+    N = typeof(_narrow(zero(eltype(first(models).p))))
+    all(iszero, L) && return map(m -> zeros(N, m.order + 1, 0), models)
     T, S = eltype(first(models).p), typeof(first(models).profile.h)
-    W = map(m -> zeros(T, m.order + 1, Base.size(L, 2)), models)
+    W = map(m -> zeros(N, m.order + 1, Base.size(L, 2)), models)
+    base = map(copy, _coefficients(nextjet(u)))
     weight(i) = eq isa ODE ? S(R)^(i - 1) : one(S)
     for j in axes(L, 2)
         size = maximum(i -> S(abs(L[i, j])) * weight(i), 1:D)
         iszero(size) && continue
         η = sqrt(eps(S)) * max(S(s), maximum(i -> S(abs(u[i])) * weight(i), 1:D)) / size
         V = _coefficients(nextjet(ntuple(i -> u[i] + oftype(u[i], η * L[i, j]), D)))
-        for (m, w, v) in zip(models, W, V)
-            d = T[(v[k] - m.data[k]) / η for k in 1:(m.order + 1)]
-            response!(view(w, :, j), m, d)
+        for (m, w, v, c) in zip(models, W, V, base)
+            d = T[(v[k] - c[k]) / η for k in 1:(m.order + 1)]
+            response!(d, m, d)
+            w[:, j] .= _narrow.(d)
         end
     end
     return W
@@ -122,17 +134,104 @@ no seed may accept `nothing` and one needing two germs may take a pair.
 For [`Continuation`](@ref), `scale` is the jet scale, and `workspace` may
 be a private [`JetWorkspace`](@ref) reused across calls. A Padé chart measures its
 error on the Riemann sphere at `value_scale` (DESIGN.md §3), so its read disc may
-contain poles.
+contain poles. A Float64 chart computes its jet in [`Twofold`](@ref) and passes germs on in
+it, so that rounding does not accumulate along a lineage. A right-hand side that has no
+`Twofold` method falls back to Float64.
 """
 function makechart(m::Continuation, eq::Problem, g::Germ;
                    tol=1e-10, germ_tol=tol/100, scale=one(float(real(g.z))),
                    value_scale=_seedscale(eq, g), workspace=nothing, parent=0)
-    nextjet(u) = isnothing(workspace) ? jet(eq, g.z, u, scale, m.order) : jet!(workspace, g.z, u, scale)
-    a = _model(m.kernel, nextjet(g.state), g.z, scale)
-    return _continued(m, m.kernel, eq, g, a, nextjet; tol, germ_tol, scale, value_scale, parent)
+    ws = isnothing(workspace) ? _single_jets(eq, g, scale, _jet_order(m)) : workspace
+    u, v = _germ_jets(ws, g, scale)
+    wide = !isnothing(v) && m.kernel isa PairKernel
+    b = wide ? _model(m.kernel, v, _widen(g.z), _widen(scale)) : _model(m.kernel, u, g.z, scale)
+    a = wide ? _rounded(b) : b
+    state, nextjet = wide ? (_wide_state(g), w -> _wide_jet(ws.wide, _widen(g.z), w, _widen(scale))) :
+                            (_plain_state(g), w -> _plain_jet(ws, g.z, w, scale))
+    return _continued(m, m.kernel, eq, g, a, b, state, nextjet; tol, germ_tol, scale, value_scale, parent)
 end
-function _continued(m, k::Union{PadeKernel,TaylorKernel}, eq, g, a, nextjet; tol, germ_tol, scale, value_scale, parent)
-    e = _profile(a, k, _responses(a, eq, g, nextjet, scale, value_scale), value_scale)
+
+# Jets in the number type of the chart, and in a wider one for its germs if there is one.
+struct GermWorkspace{V,W}
+    plain::V
+    wide::W
+end
+_widen(x::Float64) = Twofold(x)
+_widen(z::ComplexF64) = Complex(Twofold(real(z)), Twofold(imag(z)))
+_widen(x) = x
+_narrow(x::Twofold) = Float64(x)
+_narrow(z::Complex{Twofold}) = complex(Float64(real(z)), Float64(imag(z)))
+_narrow(x) = x
+_narrow(u::Series) = Series(map(_narrow, u.coefficients))
+_narrow(u::Union{Tuple,AbstractVector}) = map(_narrow, u)
+_plain_state(g) = map(_narrow, Tuple(entries(g.state)))
+_wide_state(g) = map(_widen, Tuple(entries(g.state)))
+_germ_type(g) = typeof(float(sum(zero, _plain_state(g)) + zero(g.z)))
+_plain_jet(ws::GermWorkspace, z, u, R) = jet!(ws.plain, z, u, R)
+_plain_jet(ws::JetWorkspace, z, u, R) = jet!(ws, z, u, R)
+_plain_jet(ws, z, u, R) = ws.plain(z, u, R)
+_germ_jets(ws, g, R) = isnothing(ws.wide) ? (_plain_jet(ws, g.z, _plain_state(g), R), nothing) :
+    _both(_wide_jet(ws.wide, _widen(g.z), _wide_state(g), _widen(R)))
+_germ_jets(ws::JetWorkspace, g, R) = jet!(ws, g.z, _plain_state(g), R), nothing
+_wide_jet(ws::JetWorkspace, z, u, R) = jet!(ws, z, u, R)
+_wide_jet(f, z, u, R) = f(z, u, R)
+_both(v) = (_narrow(v), v)
+function GermWorkspace(eq, g::Germ, ::Type{T}, n) where {T}
+    plain = JetWorkspace(eq, T, n)
+    W = typeof(_widen(zero(T)))
+    W === T && return GermWorkspace(plain, nothing)
+    wide = JetWorkspace(eq, W, n)
+    return _supports(() -> jet!(wide, _widen(T(g.z)), _wide_state(g), _widen(one(real(T))))) ?
+           GermWorkspace(plain, wide) : GermWorkspace(plain, nothing)
+end
+function _single_jets(eq, g, R, n)
+    T = _germ_type(g)
+    f(z, u, r) = jet(eq, z, u, r, n)
+    W = typeof(_widen(zero(T)))
+    wide = W !== T && _supports(() -> f(_widen(g.z), _wide_state(g), _widen(R)))
+    return (; plain=f, wide=wide ? f : nothing)
+end
+function _supports(f)
+    try
+        f()
+        return true
+    catch e
+        e isa Union{MethodError,InconsistentRHS,UntraceableRHS} && return false
+        e isa Union{JetOverflow,SingularGerm} && return true
+        rethrow()
+    end
+end
+# Twofold has 32 digits, which only the state needs. Its error estimates are read in Float64.
+_shadow(a::Model) = _shadow(a, eltype(a.p))
+_shadow(a, ::Type) = a
+function _shadow(a, ::Type{T}) where {T<:Union{Twofold,Complex{Twofold}}}
+    e = a.profile
+    F(x) = Float64(x)
+    data, p, q = _narrow(a.data), _narrow(a.p), _narrow(a.q)
+    profile = KernelProfile(data, p, q, e.order, e.m, e.n, F(e.h), F(e.base), F(e.value), F(e.roundoff),
+                            F(e.loss), F(e.tail), F(e.rate), e.power, e.denominator, F(e.sound), false, F(e.limit))
+    return Model(a.kernel, _narrow(a.centre), F(a.scale), data, p, q, a.order, a.m, a.n, a.defect,
+                 F(a.condition), profile, a.suspect, F(a.limit))
+end
+
+# The model that is read: the wide pair rounded to Float64. A Float64 solve would turn the rounding
+# of the jet into errors that grow like (r/d)^30 beyond the nearest pole, at distance d. Rounding the pair
+# itself moves the wedge by a unit in |P||Q| and no more.
+_rounded(a::ComponentModels) = ComponentModels(map(_rounded, a.models))
+function _rounded(a::Model)
+    c = _shadow(a)
+    e, u = c.profile, eps(Float64)
+    polynomial = e.denominator == 0
+    base = polynomial ? u * abs(float(c.data[1])) : 0.0
+    profile = KernelProfile(c.data, c.p, c.q, e.order, e.m, e.n, e.h, base, base, u, polynomial ? u : 0.0,
+                            e.tail, e.rate, e.power, e.denominator, e.sound, a.profile.compensate, e.limit)
+    return Model(c.kernel, c.centre, c.scale, c.data, c.p, c.q, c.order, c.m, c.n, c.defect,
+                 c.condition, profile, c.suspect, c.limit)
+end
+
+const PairKernel = Union{PadeKernel,TaylorKernel}
+function _continued(m, k::PairKernel, eq, g, a, b, state, nextjet; tol, germ_tol, scale, value_scale, parent)
+    e = _profile(a, k, _responses(b, eq, g, nextjet, state, scale, value_scale), value_scale)
     p = ErrorProfile(e; tol, germ_tol)
     r = try
         _working_radius(p, p.tol, scale)
@@ -142,12 +241,12 @@ function _continued(m, k::Union{PadeKernel,TaylorKernel}, eq, g, a, nextjet; tol
     end
     r > 0 || throw(KernelFailure("The inherited error exhausts the read budget."))
     d = Disc(g.z, r)
-    return Chart(Affine(g.z, r), a; domain=d, germ_domain=_germ_domain(eq, a, e, g.z, scale, r, germ_tol),
+    return Chart(Affine(g.z, r), a; domain=d, germ_domain=_germ_domain(eq, b, k, value_scale, g.z, scale, r, tol, germ_tol),
                  germ=g, profile=_scaled_profile(p, r / scale),
                  provenance=(; maker=m, parent))
 end
 # The other kernels bound the absolute error only.
-function _continued(m, k, eq, g, a, nextjet; tol, germ_tol, scale, value_scale, parent)
+function _continued(m, k, eq, g, a, b, state, nextjet; tol, germ_tol, scale, value_scale, parent)
     p = ErrorProfile(errorprofile(a); tol, germ_tol, inherited=_total(g.error))
     r = _working_radius(p, p.tol, scale)
     r > 0 || throw(KernelFailure("The inherited error exhausts the read budget."))
@@ -170,20 +269,27 @@ Points where a chart determines the state `(u, u′, …)` of a germ within the 
 tolerance, in absolute terms. It is a disc without the neighbourhoods of the poles: the
 disc is where the model's own error meets the tolerance on the sphere, and `in` tests the
 state point by point. Poles between the centre and a germ do no harm, since the
-chart is regular there (Lean `Painleve/Globalization`). The derivatives are weighted with the
+chart is regular there (Lean `Painleve/Globalization`). The omitted terms have to meet the germ
+tolerance. No choice of germ takes rounding below its floor, so it may use up to a twentieth of
+the read tolerance if that is more. The derivatives are weighted with the
 scale of the jet. The error the chart itself inherited is not counted: no choice of germ
 avoids it, and it reduces the read disc of the child instead.
 """
-struct GermDomain{D<:Disc,P,S}
+struct GermDomain{D<:Disc,P,M,S}
     disc::D
-    profiles::P
+    profiles::P # own errors of the models that give the state
+    models::M
     order::Int
     scale::S
     tol::S
+    floor::S
     poles::Vector{Complex{S}} # zeros of the denominators near the disc
 end
-function _germ_domain(eq, a, e, z, R, r, tol)
-    ps = map(own, _profiles(e))
+function _germ_domain(eq, b, k, s, z, R, r, read_tol, tol)
+    ps = map(_models(b)) do a
+        c = _shadow(a)
+        SphereProfile(c, oftype(c.profile.h, _metric(k, s)), zeros(eltype(c.p), 0, 0))
+    end
     h = try
         minimum(p -> radius_at(p, tol), ps) * R
     catch err
@@ -197,39 +303,39 @@ function _germ_domain(eq, a, e, z, R, r, tol)
         q.model.n == 0 && continue
         append!(zs, (z + R * x for x in _simple_roots(q.model.q, q.model.n) if abs(x) * R < 2r))
     end
-    return GermDomain(Disc(z, min(h, r)), ps, eq isa ODE ? order(eq) : 1, S(R), S(tol), zs)
+    return GermDomain(Disc(z, min(h, r)), ps, _models(b), eq isa ODE ? order(eq) : 1, S(R), S(tol), max(S(tol), S(read_tol) / 20), zs)
 end
 _clearance(d::GermDomain, z) = minimum(p -> abs(z - p), d.poles; init=oftype(d.scale, Inf))
 _clearance(d, z) = Inf
-_profiles(p::ComponentErrors) = Tuple(p.profiles)
-_profiles(p) = (p,)
 function Base.in(z::Number, d::GermDomain)
     z in d.disc || return false
     t = (z - d.disc.center) / d.scale
-    return all(p -> _germ_state(p, t, Val(d.order), d.scale) <= d.tol, d.profiles)
-end
-function _germ_state(p, t, v::Val{D}, R) where {D}
-    e, _ = state_errors(p, t, v)
-    x = maximum(ntuple(i -> e[i] * R^(i - 1), v))
-    return isnan(x) ? oftype(x, Inf) : x
+    return all(d.profiles) do p
+        e, f, _ = state_errors(p, t, Val(d.order))
+        weighted(x) = maximum(ntuple(i -> x[i] * d.scale^(i - 1), d.order))
+        weighted(e) <= d.tol && weighted(f) <= d.floor
+    end
 end
 
-# All errors of the state at z: a factor of their covariance.
-const PairChart = Chart{<:Affine,<:Union{Model{<:Union{PadeKernel,TaylorKernel}},ComponentModels},<:ErrorProfile}
-_unscaled(p::ErrorProfile) = _unscaled(p.estimate)
-germ_error(eq::ODE{D}, c::PairChart, z) where {D} = _germ_error(eq, c, z, _unscaled(c.profile), Val(D))
-germ_error(eq::System, c::PairChart, z) = _germ_error(eq, c, z, _unscaled(c.profile), nothing)
-_germ_error(eq, c, z, ::Nothing, _) = error_at(c, z)
+# The state of a germ at z comes from the wide models, and its error is a factor of the
+# covariance of their own errors and of those the chart inherited.
+const PairChart = Chart{<:Affine,<:Approximant,<:ErrorProfile,<:Any,<:Any,<:Any,<:Any,<:GermDomain}
+function germ_at(eq, c::PairChart, z; sheet=_sheet_at(c, z))
+    d = c.germ_domain
+    x = _widen(convert(typeof(d.disc.center), z))
+    v = Val(d.order)
+    u = eq isa ODE ? derivatives(only(d.models), x, v) : map(m -> m(x), d.models)
+    e = map(p -> state_errors(p, _localparameter(p, z), v), d.profiles)
+    f = map(p -> state_errors(p, _localparameter(p, z), v)[3], _sphere_profiles(_unscaled(c.profile)))
+    own = eq isa ODE ? only(e)[1] .+ only(e)[2] : map(x -> only(x[1]) + only(x[2]), e)
+    columns = map(eachindex(first(f))) do j
+        eq isa ODE ? only(f)[j] : map(x -> only(x[j]), f)
+    end
+    return Germ(z, u, _compress(own, columns), sheet)
+end
+_sphere_profiles(p::ComponentErrors) = Tuple(p.profiles)
+_sphere_profiles(p) = (p,)
 _localparameter(p, z) = (z - p.model.centre) / p.model.scale
-function _germ_error(eq, c, z, p::SphereProfile, v::Val)
-    e, columns = state_errors(p, _localparameter(p, z), v)
-    return _compress(e, columns)
-end
-function _germ_error(eq, c, z, p::ComponentErrors, _)
-    e = map(q -> state_errors(q, _localparameter(q, z), Val(1)), Tuple(p.profiles))
-    n = length(last(first(e)))
-    return _compress(map(x -> only(first(x)), e), [map(x -> only(last(x)[j]), e) for j in 1:n])
-end
 
 # The chart is normalised on its physical read disc, the kernel on its jet
 # scale. Change the parameter of the profile as well.
@@ -242,6 +348,7 @@ _absolute(p::RescaledEstimate, t) = _absolute(p.profile, p.factor * t)
 _chordal_error(p::RescaledEstimate, t, s, u) = _chordal_error(p.profile, p.factor * t, s, u)
 value_scale(p::RescaledEstimate) = value_scale(p.profile)
 _unscaled(p::RescaledEstimate) = _unscaled(p.profile)
+_unscaled(p::ErrorProfile) = _unscaled(p.estimate)
 _unscaled(p::SphereProfile) = p
 _unscaled(p::ComponentErrors) = all(q -> q isa SphereProfile, p.profiles) ? p : nothing
 _unscaled(p) = nothing

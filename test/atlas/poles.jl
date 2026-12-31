@@ -60,13 +60,15 @@ end
     end
 end
 
-@testset "Two poles in the disc of one chart" begin
-    # u = tan z has poles at ±π/2.
+@testset "Several poles in the disc of one chart" begin
+    # u = tan z has poles at the odd multiples of π/2. One chart holds those at ±π/2 and ±3π/2.
     A = Atlas(ODE((z, u) -> 1 + u^2; order=1), Germ(0.0im, (0.0im,)))
-    @test abs(A[1].coordinate.scale) > π / 2
+    r = abs(A[1].coordinate.scale)
+    known = [x for x in (-3:2:3) .* (π / 2) if abs(x) < r]
+    @test length(known) >= 2
     ps = sort(poles(A); by=p -> real(p.location))
-    @test length(ps) == 2
-    @test all(abs.(getfield.(ps, :location) .- [-π / 2, π / 2]) .<= getfield.(ps, :error) .< 1e-9)
+    @test length(ps) == length(known)
+    @test all(abs.(getfield.(ps, :location) .- known) .<= getfield.(ps, :error) .< 1e-9)
     @test all(p -> p.residue ≈ -1, ps)
 end
 end
