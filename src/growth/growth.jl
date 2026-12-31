@@ -85,36 +85,82 @@ function _connect(A, target::UnionDomain{T}) where {T}
     return UnionDomain(parts)
 end
 
-# The germ of a chart that lies nearest to w among some points of a polar grid, no
+include("divisors.jl")
+
+# The germs of a chart that lie nearest to w among some points of a polar grid, no
 # deeper than the fraction `step` of the germ disc. A germ close to a pole has a large
-# state and gives a small chart, so keep a distance from the poles of the chart.
+# state and gives a small chart, so keep a distance from the poles of the chart, and from
+# the zeros of the divisors of the equation.
 _germ_disc(g) = nothing
 _germ_disc(g::Disc) = g
 _germ_disc(g::GermDomain) = g.disc
 const GERM_GRID = [(f, cispi(k * s / 16)) for f in (1.0, 0.92, 0.84, 0.76, 0.68, 0.6, 0.5, 0.4) for k in 0:8 for s in (k == 0 ? (1,) : (1, -1))]
-function _germ_towards(c, w, step)
+const CLEARANCES = (0.45, 0.3, 0.15, 0.05)
+# The first place for each clearance, in units of R, that no larger clearance already gave.
+function _germs_towards!(out, A, i, w, step, divisors, R)
+    c = A[i]
     g = germ_domain(c)
     d = _germ_disc(g)
-    isnothing(d) && return nothing
+    isnothing(d) && return
     x = w - d.center
-    iszero(x) && return nothing
+    iszero(x) && return
     h = min(step * float(d.radius) / abs(x), oftype(step, 1))
     places = [d.center + oftype(h, f) * h * oftype(x, v) * x for (f, v) in GERM_GRID]
     sort!(places; by=z -> abs(z - w))
-    for κ in (0.45, 0.3, 0.15, 0.05), z in places
-        _clearance(g, z) >= κ * d.radius && z in g && return z
+    level = length(CLEARANCES) + 1
+    for z in places
+        k = findfirst(κ -> _clearance(g, z) >= κ * R, CLEARANCES)
+        !isnothing(k) && k < level && z in g || continue
+        if !isnothing(divisors)
+            δ = _divisor_distance(divisors, ComplexF64(z), _components_at(A.problem, c, z), 1e-6 * Float64(d.radius))
+            l = findfirst(κ -> δ >= κ * R, CLEARANCES)
+            isnothing(l) && continue
+            k = max(k, l)
+            k < level || continue
+        end
+        push!(out, (k, abs(z - w), z, i))
+        level = k
+        level == 1 && break
     end
-    return nothing
+    return
 end
 
-# Where to grow next: an exposed test point of the exact cover, on the circle of
-# the oldest chart that has one. So the atlas grows in breadth, and its lineages
-# stay short. Every circle to the left of `cursor` is covered for good.
-function _next_vertex(cover, cursor, blocked)
-    while cursor <= length(cover.heads) && cover.heads[cursor] == 0
-        cursor += 1
+# Where to grow next: an exposed test point of the exact cover, on the circle of the chart
+# with the least inherited error. So a region is entered along the lineage in which
+# neighbouring solutions diverge least, and an unstable sector comes last, from its nearest side.
+# Errors only grow along a lineage, as distances do in Dijkstra's algorithm.
+struct Frontier
+    heap::Vector{Tuple{Float64,Int}} # inherited error and disc
+end
+Frontier() = Frontier(Tuple{Float64,Int}[])
+_inherited(c) = c.germ isa Germ ? Float64(_total(c.germ.error)) : 0.0
+function Base.push!(f::Frontier, x::Tuple{Float64,Int})
+    h = f.heap
+    push!(h, x)
+    k = length(h)
+    while k > 1 && h[k] < h[k ÷ 2]
+        h[k], h[k ÷ 2] = h[k ÷ 2], h[k]
+        k ÷= 2
     end
-    for k in cursor:length(cover.heads)
+    return f
+end
+function _drop!(f::Frontier)
+    h = f.heap
+    x = pop!(h)
+    isempty(h) && return
+    h[1] = x
+    k = 1
+    while 2k <= length(h)
+        j = 2k < length(h) && h[2k + 1] < h[2k] ? 2k + 1 : 2k
+        h[j] < h[k] || break
+        h[j], h[k] = h[k], h[j]
+        k = j
+    end
+    return
+end
+function _next_vertex(cover, frontier, blocked)
+    while !isempty(frontier.heap)
+        k = last(first(frontier.heap))
         at, best = cover.heads[k], nothing
         while at != 0
             v = cover.nodes[at].vertex
@@ -122,16 +168,18 @@ function _next_vertex(cover, cursor, blocked)
             v in blocked || (isnothing(best) || v.kind == CROSS && best.kind != CROSS) && (best = v)
             at = cover.nodes[at].next
         end
-        isnothing(best) || return best, cursor
+        isnothing(best) || return best
+        # The exposed points of a circle only ever disappear.
+        _drop!(frontier)
     end
     for at in cover.corners
         while at != 0
             v = cover.nodes[at].vertex
-            v in blocked || return v, cursor
+            v in blocked || return v
             at = cover.nodes[at].next
         end
     end
-    return nothing, cursor
+    return nothing
 end
 
 # The chart that gives the state at z with the least total error.
@@ -166,6 +214,16 @@ function _growth_workspace(m::Continuation, A, T)
     return g isa Germ ? GermWorkspace(A.problem, g, Complex{T}, _jet_order(m)) : JetWorkspace(A.problem, Complex{T}, _jet_order(m))
 end
 
+# What to try at a germ, in this order. Next to a single pole, or where the solution is almost
+# rational, the last orders of a jet hold nothing but rounding, and a smaller pair has
+# a larger disc.
+_degrees(m) = (m,)
+function _degrees(m::Continuation{<:PadeKernel})
+    k = m.kernel
+    lower = [PadeKernel((f * k.m) ÷ 5, (f * k.n) ÷ 5, k.tolerance) for f in (4, 3)]
+    return [m; [Continuation(l) for l in lower if l.m >= 4 && l.n >= 4]]
+end
+
 function _nearest_disc(discs, w)
     gap, radius = oftype(float(real(w)), Inf), zero(float(real(w)))
     for d in discs
@@ -175,34 +233,54 @@ function _nearest_disc(discs, w)
     end
     return gap, radius
 end
+# A chart whose inherited error takes most of the read budget would only lead to smaller ones.
+# Continuation is the wrong maker there (DESIGN.md §3).
+_exhausted(A, c) = !(chordal_error_at(c, center(c)) <= A.tol * A.scale / 4)
 # A chart that covers w, or one that comes closer to it. The first germ to try is
 # the one nearest to w.
-const ATTEMPTS = 8
-function _chart_towards(A, maker, w, step, cover, ws)
+const ATTEMPTS = 4 # for each clearance
+const SEPARATION = 1 / 20
+function _chart_towards(A, makers, w, step, cover, divisors)
     T = numbertype_of(eltype(A.index.discs))
     gap, radius = _nearest_disc(A.index.discs, w)
-    reach = Disc(w, max(gap, zero(T)) + radius / 2)
-    places = Tuple{T,Complex{T},Int}[]
-    for k in touching(A.index, reach)
-        i = A.ids[k]
-        z = _germ_towards(A[i], w, step)
-        isnothing(z) || push!(places, (abs(z - w), z, i))
+    near(ρ) = touching(A.index, Disc(w, max(gap, zero(T)) + ρ))
+    # Measure clearance by the largest disc nearby. Measured by a small chart next to a pole or a
+    # divisor it would admit a smaller one still closer, and so on.
+    R = maximum(k -> T(A.index.discs[k].radius), near(radius / 2))
+    ids = near(R / 2)
+    R = maximum(k -> T(A.index.discs[k].radius), ids)
+    places = Tuple{Int,T,Complex{T},Int}[]
+    for k in ids
+        _germs_towards!(places, A, A.ids[k], w, step, divisors, R)
     end
-    sort!(places; by=first)
-    fallback, rejected = nothing, 0
-    for (_, z, i) in Iterators.take(places, ATTEMPTS)
+    sort!(places; by=x -> (x[1], x[2]))
+    # A germ next to an old one gives the same chart again.
+    used = [Complex{T}(A.index.discs[k].center) for k in ids]
+    tried = zeros(Int, length(CLEARANCES))
+    fallback, distance, rejected = nothing, T(Inf), 0
+    for (level, _, z, i) in places
+        tried[level] < ATTEMPTS && all(x -> abs(x - z) > R * SEPARATION, used) || continue
+        tried[level] += 1
+        push!(used, z)
         j, g = _parent(A, i, z)
-        a = try
-            _child(maker, A, g, j, ws)
-        catch e
-            e isa Union{KernelFailure,UnboundedTail,JetOverflow,SingularGerm} || rethrow()
+        for (m, ws) in makers
+            a = try
+                _child(m, A, g, j, ws)
+            catch e
+                e isa Union{KernelFailure,UnboundedTail,JetOverflow,SingularGerm} || rethrow()
+                rejected += 1
+                continue
+            end
+            if _exhausted(A, a)
+                rejected += 1
+                break
+            end
+            a.domain isa Disc || throw(ArgumentError("Growth over a region needs discs from the maker."))
+            w in a.domain && return a, rejected
             rejected += 1
-            continue
+            δ = T(abs(center(a) - w) - a.domain.radius)
+            δ < distance && extends(cover, a.domain) && ((fallback, distance) = (a, δ))
         end
-        a.domain isa Disc || throw(ArgumentError("Growth over a region needs discs from the maker."))
-        w in a.domain && return a, rejected
-        rejected += 1
-        isnothing(fallback) && extends(cover, a.domain) && (fallback = a)
     end
     return fallback, isnothing(fallback) ? rejected : rejected - 1
 end
@@ -228,14 +306,19 @@ function cover!(A::Atlas, target; maxcharts::Integer=10000, step=0.95, maker=A.m
     isnothing(maker) && throw(ArgumentError("Supply a maker to extend this atlas."))
     connected = _connect(A, region)
     cover = connected === region ? target_cover : _disc_cover(A, connected)
-    ws = _growth_workspace(maker, A, T)
+    makers = [(m, _growth_workspace(m, A, T)) for m in _degrees(maker)]
+    divisors = _divisors(A.problem)
     blocked = Set{Vertex}()
-    cursor, added, rejected = 1, 0, 0
+    frontier = Frontier()
+    for (k, i) in enumerate(A.ids)
+        push!(frontier, (_inherited(A[i]), k))
+    end
+    added, rejected = 0, 0
     while added < maxcharts && !iscovered(target_cover)
-        v, cursor = _next_vertex(cover, cursor, blocked)
+        v = _next_vertex(cover, frontier, blocked)
         isnothing(v) && break
         w = convert(Complex{T}, ExposedPoint(cover, v, anydisc(cover)).value)
-        a, failed = _chart_towards(A, maker, w, T(step), cover, ws)
+        a, failed = _chart_towards(A, makers, w, T(step), cover, divisors)
         rejected += failed
         if isnothing(a)
             push!(blocked, v)
@@ -244,6 +327,7 @@ function cover!(A::Atlas, target; maxcharts::Integer=10000, step=0.95, maker=A.m
         w in a.domain || extends(cover, a.domain) || (push!(blocked, v); continue)
         glue!(A, a; check=false)
         push!(cover, a.domain)
+        push!(frontier, (_inherited(a), length(cover.heads)))
         cover === target_cover || push!(target_cover, a.domain)
         added += 1
     end

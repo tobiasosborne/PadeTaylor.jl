@@ -175,7 +175,11 @@ _germ_jets(ws, g, R) = isnothing(ws.wide) ? (_plain_jet(ws, g.z, _plain_state(g)
 _germ_jets(ws::JetWorkspace, g, R) = jet!(ws, g.z, _plain_state(g), R), nothing
 _wide_jet(ws::JetWorkspace, z, u, R) = jet!(ws, z, u, R)
 _wide_jet(f, z, u, R) = f(z, u, R)
-_both(v) = (_narrow(v), v)
+function _both(v)
+    u = _narrow(v)
+    all(x -> all(isfinite, x), _coefficients(u)) || throw(KernelFailure("Nonfinite jet. Supply a regular germ or change scale."))
+    return u, v
+end
 function GermWorkspace(eq, g::Germ, ::Type{T}, n) where {T}
     plain = JetWorkspace(eq, T, n)
     W = typeof(_widen(zero(T)))
@@ -220,7 +224,7 @@ end
 _rounded(a::ComponentModels) = ComponentModels(map(_rounded, a.models))
 function _rounded(a::Model)
     c = _shadow(a)
-    e, u = c.profile, eps(Float64)
+    e, u = c.profile, eps(Float64) / 2
     polynomial = e.denominator == 0
     base = polynomial ? u * abs(float(c.data[1])) : 0.0
     profile = KernelProfile(c.data, c.p, c.q, e.order, e.m, e.n, e.h, base, base, u, polynomial ? u : 0.0,

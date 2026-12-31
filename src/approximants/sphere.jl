@@ -64,11 +64,11 @@ const COVERAGE = 2
     end
     return COVERAGE * sqrt(x)
 end
-# The absolute estimate counts one unit of rounding for each coefficient. A jet comes from
-# a recurrence, and its errors are a few units, correlated like a small change of the germ.
-# On ℘, tan and rational solutions the true error at the rounding floor was up to three times
-# the estimate, and a read must not exceed it.
-const ROUNDINGS = 4
+# The absolute estimate counts one unit of rounding for each coefficient, added in the mean square.
+# The last steps of the two Horner rules do not average out: a complex product and a sum
+# cost 1 + √5 units, and the leading coefficient one more, in P as in Q. Over 96,000 reads of
+# rational Painlevé solutions the true error reached 5.6 units.
+const ROUNDINGS = 6
 # The wedge of the model itself in two parts, the omitted terms and the
 # rounding, from the parts of its absolute estimate.
 @inline function _own_wedge(e, (a, b, c, tail, q), x, y)
@@ -76,7 +76,22 @@ const ROUNDINGS = 4
     # The rounding q of the denominator moves the pair by |P| there.
     return tail * max(one(x), x / oftype(x, e.sound)), ROUNDINGS * ((a * x + b) * x + max(c, q * y))
 end
-@inline _sphere_parts(e, r) = (_parts(e, r)..., e.denominator == 0 ? zero(r) : e.roundoff * _normpoly(e.q, e.n, r))
+# Of a pair rounded from a wider type nothing is wrong but the coefficients and the evaluation, by
+# independent roundings of each term, which add in the mean square.
+@inline _purely_rounded(e) = e.denominator == 2 && iszero(e.base) && iszero(e.loss) && !iszero(e.roundoff)
+@inline function _root_sum(v, n, r)
+    x, y = zero(r), one(r)
+    @inbounds for k in 1:(n + 1)
+        x += abs2(v[k]) * (y * y)
+        y *= r
+    end
+    return sqrt(x)
+end
+@inline function _sphere_parts(e, r)
+    _purely_rounded(e) && return (zero(r), e.roundoff * _root_sum(e.p, e.m, r), zero(r), _tail(e, r), e.roundoff * _root_sum(e.q, e.n, r))
+    return _majorant_parts(e, r)
+end
+@inline _majorant_parts(e, r) = (_parts(e, r)..., e.denominator == 0 ? zero(r) : e.roundoff * _normpoly(e.q, e.n, r))
 @inline function _pair(a::Model{<:Union{PadeKernel,TaylorKernel}}, t)
     return first(_horner(a.p, a.m, t, Val(1))), first(_horner(a.q, a.n, t, Val(1)))
 end
@@ -325,7 +340,8 @@ function contained_poles(profile::SphereProfile, own::SphereProfile, model::Mode
     S = typeof(a.profile.h)
     out = Feature{S}[]
     a.n == 0 && return out
-    zs = sort!(_simple_roots(a.q, a.n, 8eps(S)); by=abs)
+    # The roots are only a start: `_pole` finishes them in the wide pair.
+    zs = sort!(_simple_roots(a.q, a.n, max(8eps(S), S(1) / 10^10)); by=abs)
     used = falses(length(zs))
     for i in eachindex(zs)
         used[i] && continue

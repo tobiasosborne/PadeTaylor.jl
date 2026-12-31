@@ -53,8 +53,8 @@ function Atlas(eq, c::Chart; maker=nothing, tol=1e-10, germ_tol=tol/100, scale=1
 end
 Atlas(c::Chart; kwargs...) = Atlas(nothing, c; kwargs...)
 _seedscale(eq, g) = 1
-_seedscale(::ODE, g) = max(1, abs(first(entries(g.state))))
-_seedscale(::System, g) = max(1, _absmax(g.state))
+_seedscale(::ODE, g) = max(1, _narrow(abs(first(entries(g.state)))))
+_seedscale(::System, g) = max(1, _narrow(_absmax(g.state)))
 # A lineage adds up the errors of its germs. At order 30 a germ a thousand times better
 # costs a fifth of the reach.
 _germ_tol(tol) = tol / 1000
