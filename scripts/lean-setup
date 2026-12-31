@@ -28,7 +28,7 @@ mkdir -p "$packages"
 # Materialize the committed graph, without running update hooks or building Mathlib.
 # The revisions are checked on every call: `lake update` in any one worktree moves
 # the shared checkouts for all of them.
-"$root/scripts/cap" python3 "$root/quality/lean_packages.py" "$packages"
+"$root/scripts/cap" python3 "$root/scripts/lean_packages.py" "$packages"
 if [[ ! -f $cache/ready ]]; then
     # Keep leantar's decompression thread pool small on large hosts.
     PT_CAP_CORES=4 "$root/scripts/cap" lake exe cache get

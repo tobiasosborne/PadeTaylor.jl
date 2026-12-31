@@ -1,6 +1,0 @@
-Float64 two binary unit changes × three kernels and third log derivative passed
-ComplexF64 two binary unit changes × three kernels and third log derivative passed
-BigFloat two binary unit changes × three kernels and third log derivative passed
-Complex{BigFloat} two binary unit changes × three kernels and third log derivative passed
-Rational{BigInt} two binary unit changes × three kernels and third log derivative passed
-Complex{Rational{BigInt}} two binary unit changes × three kernels and third log derivative passed

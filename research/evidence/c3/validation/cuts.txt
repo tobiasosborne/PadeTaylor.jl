@@ -1,9 +1,0 @@
-coverage and median ratio per profile
-Float64 sqrt(1-z) [15/15] (any radial needs 25.3) directional 100.0% 19.6
-Float64 log(1-z) [15/15] (any radial needs 11.8) directional 100.0% 8.54
-Float64 cbrt(1-z) [15/15] (any radial needs 11.3) directional 100.0% 12.2
-Float64 1/sqrt(1-z) [15/15] (any radial needs 47.2) directional 100.0% 32.6
-BigFloat sqrt(1-z) [15/15] (any radial needs 51100.0) directional 99.3% 0.353
-BigFloat log(1-z) [15/15] (any radial needs 93900.0) directional 99.6% 0.421
-BigFloat cbrt(1-z) [15/15] (any radial needs 60300.0) directional 99.3% 0.355
-BigFloat 1/sqrt(1-z) [15/15] (any radial needs 159000.0) directional 99.5% 0.333

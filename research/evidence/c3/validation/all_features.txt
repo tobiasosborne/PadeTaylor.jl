@@ -1,4 +1,0 @@
-PadeKernel poles total flagged missed wrong_order 711 655 0 0
-PadeKernel zeros total flagged missed wrong_order 884 819 0 0
-TauKernel poles total flagged missed wrong_order 1579 1519 0 0
-TauKernel zeros total flagged missed wrong_order 3038 2973 0 0
