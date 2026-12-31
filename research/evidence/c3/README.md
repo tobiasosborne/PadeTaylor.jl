@@ -123,6 +123,10 @@ convolution. Multiply the counts by primitive streaming costs. This optimistic
 arithmetic floor omits row selection, balancing, rank tests, normalisation
 overhead, data movement and non-arithmetic profile work. The research-only
 quadratic Euclidean comparator times just its two polynomial outputs.
+The [review](review/) directory holds the reviewer's studies on inputs that
+were not used to develop the kernels. Their output is beside each script, and
+it contradicts several conclusions below. Read both.
+
 Mutations use private source copies and fail-fast runs of the corresponding
 test files. Only an assertion failure counts as a kill.
 
@@ -157,14 +161,15 @@ precision discrepancy is 5.341e-14 against 4.296e-16 truncation.
 The crossover is specific to the scale, centre, directions and rank policy.
 
 [performance.txt](performance.txt) reports the comparison. The unpivoted
-Euclidean solve is cheaper (439.7 ns against 6870 ns including the profile)
+Euclidean solve is cheaper (435.9 ns against 7284 ns including the profile)
 and more accurate at 0.6 and 0.7. At 0.9 it misses the target with 1.172e-10
 against 2.039e-13 for elimination. Use the elimination algorithm. The
 additional valley control c=1.3 gives 2.887e-9 for both methods. Neither
 method meets the same circular target there. The resolved split at c=1
 is 9.123e-7 across the pair, with a polished centre error of 3.133e-12.
-The build cost was 3.707× the streaming floor and serial evaluation
-1.228× the latency floor in this run.
+The build cost was 6.079× the streaming floor and serial evaluation
+1.257× the latency floor in this run. The streaming floor depends on the
+measured primitive throughput, and runs have given build ratios from 3.7 to 6.5.
 
 [honesty.txt](honesty.txt) contains all 36 rows, including rejected reads.
 The five cases ℘, valley, tangent, reciprocal gamma product and rational

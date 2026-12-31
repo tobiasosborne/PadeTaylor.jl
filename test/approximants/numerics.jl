@@ -66,6 +66,32 @@ end
     end
 end
 
+# At a complex centre the pole is at no representable t, and the nearest lattice
+# point is not the only one in sight. The circle study has t=-1 exactly.
+# oracle: independent Laurent duplication at generic complex centres.
+@testset "Weierstrass at generic centres" begin
+    C = wp_coefficients()
+    for c in (0.7 + 0.4im, 1.0 - 0.45im, 1.1 + 0.5im)
+        R = abs(c)
+        a = build(TauKernel(DoublePole()), LocalJet(ComplexF64.(wp_jet(big(c), big(R), 30, C)), c, R))
+        for (ρ, tol) in ((1.0, 1.0e-13), (1.25, 1.0e-11)), i in 0:11
+            z = c + R * ρ * cispi((2i + 1) / 12)
+            w, y = a(z), first(wp_value(big(z), C))
+            @test abs(w - y) <= tol * max(1, min(abs(w), abs(y)))
+        end
+        pole = argmin(p -> abs(p.location), singularities(a))
+        @test pole.multiplicity == 2 && abs(pole.location) < 1.0e-14
+    end
+    # Here the neighbour [12/10] carries the truncation estimate.
+    a = build(PadeKernel(11, 11), LocalJet(Float64.(wp_jet(big(0.6), big(0.6), 22, C)), 0.6, 0.6))
+    e = errorprofile(a)
+    covered = [
+        abs(a(z) - first(wp_value(big(z), C))) <= 10e(l / 8)
+            for l in 1:12 for z in (0.6 + 0.6 * l / 8 * cispi((2i + 1) / 12) for i in 0:11)
+    ]
+    @test count(covered) >= 0.99 * length(covered)
+end
+
 # oracle: independent High-precision evaluation of the same polynomials near a cut.
 @testset "Cancellation near a slit" begin
     u = ones(31)

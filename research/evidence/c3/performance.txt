@@ -1,8 +1,8 @@
-primitive ns (dependent muladd, /, streaming muladd, /) (1.294, 3.34, 0.2262, 0.3321)
+primitive ns (dependent muladd, /, streaming muladd, /) (1.272, 3.301, 0.1411, 0.3189)
 counts build 7638 multiply-subtracts and 377 divisions; eval 30 muladds in two chains + 1 division
-build ns, floor, ratio (6870.0, 1853.0, 3.707)
-read ns, floor, ratio (27.93, 22.75, 1.228)
-Euclid build (without profile) ns 439.7
+build ns, floor, ratio (7284.0, 1198.0, 6.079)
+read ns, floor, ratio (28.15, 22.39, 1.257)
+Euclid build (without profile) ns 435.9
 centre maxErr eliminator maxErr Euclid
 0.6 2.212e-13 2.612e-14
 0.7 1.167e-13 2.991e-14

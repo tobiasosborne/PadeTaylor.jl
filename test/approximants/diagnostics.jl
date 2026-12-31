@@ -14,6 +14,7 @@
     u = [sin((k + 1) * 0.4) / 2.0^k for k in 0:30]
     pair = radius(build(TaylorKernel(), u))
     @test pair.kind == PadeTaylor.Pole && pair.distance ≈ 2
+    @test radius(build(TaylorKernel(), LocalJet(u, 0.0, 3.0))).distance ≈ 6
     t = zeros(31)
     t[2] = 1
     for k in 1:29
@@ -64,6 +65,15 @@ end
     @test_throws PadeTaylor.KernelFailure functionzeros(build(TaylorKernel(), zeros(3)))
     a = build(PadeKernel(10, 10), [1.2^k for k in 0:20])
     @test a.n == 1 && a.m == 0
+    # The jet of 1/(1-t/3) is rounded, so τ=1-t/3 emerges with a noisy tail.
+    @test build(TauKernel(SimplePole(-1)), [3.0^-(k + 1) for k in 0:30]).n == 1
+    # Rounded coefficients displace a root. Its uncertainty has to say so.
+    for s in (0.3, 0.7, 1.1, 1.9), l in 1:3
+        v = [Float64(binomial(big(l - 1 + k), k) * big(s)^k) for k in 0:(2l)]
+        p = only(singularities(build(PadeKernel(l, l), v)))
+        @test p.multiplicity == l && abs(p.location - 1 / big(s)) <= p.error < 1.0e-7
+        @test p.error > 0
+    end
     @test a(0.3) ≈ inv(1 - 0.36)
     for k in 2:6
         model = build(PadeKernel(0, k), [Float64(binomial(k - 1 + i, i)) for i in 0:k])
