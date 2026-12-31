@@ -1,0 +1,21 @@
+name = "Painleve"
+uuid = "7c0e5c5e-6d0b-4f0e-9d55-3b8f0c6f1a21"
+version = "0.1.0"
+
+[deps]
+PadeTaylor = "d2ce6000-36c1-4e71-a72f-f9f54751384f"
+
+[sources]
+PadeTaylor = {path = "../.."}
+
+[compat]
+SpecialFunctions = "2"
+Test = "1.10"
+julia = "1.11"
+
+[extras]
+SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["Test", "SpecialFunctions"]
