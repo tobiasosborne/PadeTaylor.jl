@@ -32,3 +32,5 @@ side_by_side(
 # These measure allocations and count operations, so nothing else may run.
 include("series/interface.jl")
 include("jets/workspace.jl")
+
+include("approximants/runtests.jl")

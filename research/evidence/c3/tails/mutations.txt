@@ -1,0 +1,38 @@
+0 BASELINE -> *** SURVIVED
+1 the forecast is the last contact, not the line at N+1 -> killed: Weierstrass circle and honesty slice [Test Failed] numerics.jl:69
+2 the left contact is the last term, not the highest line -> killed: Weierstrass circle and honesty slice [Test Failed] numerics.jl:69
+3 no unbounded tail: a late jet has none -> killed: Ended and unbounded tails [Test Failed] tails.jl:44
+4 an empty half window counts as the end -> killed: Ended and unbounded tails [Test Failed] tails.jl:44
+5 three orders instead of five -> killed: Rounding at the centre [Test Failed] directions.jl:93
+6 the entries [j+o+1/j] are missed -> killed: Innovations of the table [Test Failed] tails.jl:82
+7 spurious pairs count as progress -> killed: Spurious pairs in the table [Test Failed] tails.jl:287
+8 the zero function counts as an entry -> killed: Innovations of the table [Test Failed] tails.jl:82
+9 an unsound last entry forgets the residuals -> killed: Spurious pairs in the table [Test Failed] tails.jl:293
+10 levels without the depth, generic fields -> killed: Binary pullbacks [Test Failed] algebra.jl:99
+11 levels without the reference, Float64 -> killed: Profiles of steep jets [Test Failed] directions.jl:116
+12 faint terms stay in the equations -> killed: Terms of the estimate that decide [Test Failed] directions.jl:147
+13 Padé tail without the second denominator -> killed: Laurent data and Froissart warnings [Test Failed] diagnostics.jl:83
+14 a broken recurrence is believed -> killed: Nearly symmetric centres [Test Failed] tails.jl:168
+15 no rounding of the Padé equations -> killed: Rounding along a cut [Test Failed] tails.jl:304
+16 rounding of the neighbours of the centre -> killed: Rounding at the centre [Test Failed] directions.jl:93
+17 tau continues its rounding noise -> killed: Hints and claims [Test Failed] tails.jl:246
+18 the profile sees only |t| -> killed: Weierstrass at generic centres [Test Failed] numerics.jl:96
+19 a spurious factor divides the tail -> killed: Nearly symmetric centres [Test Failed] tails.jl:171
+20 the numerator loses the faint terms -> killed: Faint terms [Test Failed] tails.jl:116
+21 no balance -> killed: Binary pullbacks [Test Failed] algebra.jl:99
+22 disc: no remainder of the reciprocal -> killed: Disc and connected rays [Test Failed] directions.jl:42
+23 ray: chord without the curvature -> killed: Spikes and dips along a ray [Test Failed] tails.jl:327
+24 ray: an endpoint decides without monotonicity -> killed: Spikes and dips along a ray [Test Failed] tails.jl:327
+25 ray: the rounding terms grow without limit -> killed: Humps along a ray [Test Failed] tails.jl:353
+26 ray: every cell counts as increasing -> killed: Disc and connected rays [Test Failed] directions.jl:46
+27 in: boundary off by two -> killed: Disc and connected rays [Test Failed] directions.jl:48
+28 ray: a crossing is not checked at the point -> killed: Spikes and dips along a ray [Error During Test] tails.jl:327
+29 no pole is extrapolated -> killed: Laurent data and Froissart warnings [Test Failed] diagnostics.jl:83
+30 location error without truncation -> killed: Weierstrass circle and honesty slice [Test Failed] numerics.jl:47
+31 close simple poles are not uncertain -> killed: What a feature may claim [Test Failed] directions.jl:176
+32 rounding of the jet does not move zeros of tau -> killed: Located poles are where they are said to be [Test Failed] tails.jl:378
+33 a simple pole may stand for a double one -> killed: Located poles are where they are said to be [Test Failed] tails.jl:378
+34 located poles may form a cut -> killed: Hints and claims [Test Failed] tails.jl:246
+35 every cut is extrapolated -> killed: Resolved and unresolved features [Test Failed] directions.jl:63
+36 unresolved radius not scaled by R -> killed: Terms of the estimate that decide [Test Failed] directions.jl:163
+37 no 1/R^k on derivatives -> killed: Density signs, scaling and physical derivatives [Test Failed] algebra.jl:55

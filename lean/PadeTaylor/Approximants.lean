@@ -1,6 +1,10 @@
 module
 
 public import Mathlib.Algebra.Polynomial.Basic
+public import PadeTaylor.Approximants.Pade
+public import PadeTaylor.Approximants.Radius
+public import PadeTaylor.Approximants.Tail
+public import PadeTaylor.Approximants.Tau
 
 namespace PadeTaylor.Approximants
 
