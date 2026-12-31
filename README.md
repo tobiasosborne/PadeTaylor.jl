@@ -16,13 +16,12 @@ Padé approximation of a Taylor jet is the first chart maker and gives the
 package its name.
 
 **Status: under construction.** The package is being rebuilt from nothing.
-Nothing here is usable yet. `PLAN.md` shows what exists, with evidence.
+Nothing here is usable yet. `PLAN.md` lists what exists.
 
 | Read | For |
 |---|---|
 | [DESIGN.md](DESIGN.md) | the concepts, the calculus of charts, the error model |
-| [PLAN.md](PLAN.md) | capabilities, acceptance floors, results |
-| [AGENTS.md](AGENTS.md) | how work is done here |
+| [PLAN.md](PLAN.md) | the capabilities and what is merged |
 | [lean/](lean/) | the mathematics, machine-checked |
 | [research/prototype/](research/prototype/) | the experiments behind the design |
 

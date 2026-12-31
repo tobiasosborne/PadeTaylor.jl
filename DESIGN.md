@@ -21,10 +21,6 @@ functions, and whatever else can be presented as local approximants that agree
 on overlaps. Padé approximation of a Taylor jet is the first chart maker, and
 the reason for the package name. It is not the only one.
 
-This document fixes the concepts and the invariants. Names of functions may
-change through an ADR in `docs/adr/`. The concepts may not change without the
-owner's agreement.
-
 ## 1. Vocabulary
 
 **Base.** The space where points live. In the first release the base is the
@@ -150,17 +146,12 @@ domain are the sublevel sets of the same profile at the two tolerances. A
 child's inherited error is `‖Φ‖ δ + e(ρ(w))`.
 
 Tolerances are relative to a problem scale for `u`, taken from the seed chart
-unless given. There are no absolute constants anywhere in the core.
+unless given.
 
 When the best available germ for a region has predicted inherited error above
 the budget, continuation is the wrong maker there. The atlas dispatches to a
 maker whose error does not pass through a germ (spine, asymptotic chart). This
 replaces any heuristic detection of "smooth regions".
-
-**Honesty is measured.** On problems with exact solutions the estimate must
-bound the true error within a factor of 10 at 99 % of sample points and must not
-exceed 100 times the median true error. Building an atlas twice in different
-ways and comparing is the reference a-posteriori estimator.
 
 ## 4. Growth
 
@@ -169,30 +160,9 @@ region, a set of points) is covered. It keeps a priority queue of proposals: a
 place, a maker, the source chart or charts, the predicted inherited error and
 the predicted gain in cover.
 
-- **G1. No chart without gain.** A chart is added only if it extends the cover
-  of the target.
-- **G2. Germs only where the source is at germ tolerance.**
-- **G3. No step size.** A chart's scale is read from its own jet. All geometry
-  is in units of that scale.
-- **G4. Stay clear of what the source already sees.** Placement prefers
-  clearance from the singularities reported by the source chart.
-- **G5. Least inherited error.** Among admissible sources choose the one
-  predicting the smallest inherited error (a shortest-path tree; greedy
-  settlement needs a cost that is isotone and never decreases along an edge).
-- **G6. The read domain comes from the error profile**, never from a fixed
-  multiple of the scale, and a child placed on the germination boundary must be
-  able to extend it.
-- **G7. Deterministic.** No random numbers. Bit-identical results for any thread
-  count.
-- **G8. Honest termination.** The result says what is covered (by an exact
-  geometric test, not by probing) and why each uncovered part is uncovered.
-
-The random path network of Fornberg and Weideman is kept only as a baseline
-strategy for comparison.
-
 ## 5. Architecture
 
-Layers, lowest first. A layer never imports a higher one.
+Layers, lowest first.
 
 | Layer | Contents | Knows nothing about |
 |---|---|---|
@@ -221,25 +191,6 @@ A(2 + 3im)                                         # read it
 poles(A); defects(A); compare(A, B)
 ```
 
-### Engineering rules of the core
-
-- **Scale covariance.** Solving a rescaled problem gives the rescaled answer to
-  rounding. This is the naturality of `pullback` along `z ↦ λz` and is tested as
-  such.
-- **Generic arithmetic.** Every layer works over `Float64`, `BigFloat` and,
-  where it makes sense, `Rational{BigInt}`. Exact rational arithmetic is the
-  first test oracle.
-- **Type-stable, allocation-free hot paths.** Making a jet, building an
-  approximant and reading a point allocate nothing after warm-up.
-- **Fail loud.** Typed exceptions with a suggestion. No `NaN`, zero or `nothing`
-  as a failure signal. Reading outside the cover throws; a `try` form returns
-  `nothing` for callers who ask.
-- **No hidden state.** No globals, no random numbers without an explicit `rng`.
-- **Few dependencies.** Standard libraries and `StaticArrays`. Each further
-  dependency needs an ADR.
-- **Policies are types, not keyword soup.** A maker, a kernel, a strategy and a
-  tolerance are small immutable structs. Dispatch does the rest.
-
 ## 6. Evidence so far
 
 A Python prototype (`research/prototype/`, float64, order-30 jets) tested the
@@ -253,11 +204,12 @@ port.
 - **Cover-driven front, ℘ on a 60 × 60 box (about 560 poles).** Deterministic,
   99.9 % or more covered, 5 to 9 charts per pole, median error `3e-14` and
   maximum `1e-11` with the tau kernel and germs taken within 0.6 radii.
-- **G1 is necessary.** Without it the front cascaded toward poles (5,737 charts
+- **A chart has to extend the cover.** When charts that added no cover were
+  allowed, the front cascaded toward poles (5,737 charts
   for 140 poles) and overflowed.
 - **Chart scale adapts without a parameter.** On a Painlevé I solution the
   median chart radius fell from 0.93 near the origin to 0.59 at `|z| > 40`.
-- **G6 is necessary.** With a read domain of 1.15 chart radii, none of 4,600
+- **A fixed read radius is too generous.** With a read domain of 1.15 chart radii, none of 4,600
   points read within half a radius of their chart centre disagreed with the
   reference by more than `1e-6`, while 8 to 23 % of points read beyond 0.8 radii
   did. The same generous read domain made the front stall with a third of the
