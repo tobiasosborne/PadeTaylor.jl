@@ -3,12 +3,14 @@ uuid = "7c0e5c5e-6d0b-4f0e-9d55-3b8f0c6f1a21"
 version = "0.1.0"
 
 [deps]
+Nemo = "2edaba10-b0f1-5616-af89-8c11ac63239a"
 PadeTaylor = "d2ce6000-36c1-4e71-a72f-f9f54751384f"
 
 [sources]
 PadeTaylor = {path = "../.."}
 
 [compat]
+Nemo = "0.58"
 SpecialFunctions = "2"
 Test = "1.10"
 julia = "1.11"
