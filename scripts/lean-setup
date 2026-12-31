@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# The lock protects publication of a single dependency tree for the pinned graph.
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+cd "$root/lean"
+
+command -v lake >/dev/null || { echo "Install elan and the toolchain in lean/lean-toolchain." >&2; exit 1; }
+key=$(cat lean-toolchain lake-manifest.json | sha256sum | cut -d' ' -f1)
+cache=$(realpath -m "${XDG_CACHE_HOME:-$HOME/.cache}/pt-quality/lean/$key")
+mkdir -p "$cache" .lake
+exec 9>"$cache/setup.lock"
+flock 9
+
+packages="$cache/packages"
+if [[ -L .lake/packages ]]; then
+    if [[ $(readlink .lake/packages) != "$packages" ]]; then
+        echo "The pinned Lean graph changed. Remove the .lake/packages symlink and rerun scripts/lean-setup." >&2
+        exit 1
+    fi
+elif [[ -e .lake/packages ]]; then
+    echo "Move lean/.lake/packages aside to initialize the shared dependency tree." >&2
+    exit 1
+else
+    ln -s "$packages" .lake/packages
+fi
+
+if [[ ! -f $cache/ready ]]; then
+    mkdir -p "$packages"
+    # Materialize the committed graph, without running update hooks or building Mathlib.
+    "$root/scripts/cap" python3 "$root/quality/lean_packages.py" "$packages"
+    # Keep leantar's decompression thread pool small on large hosts.
+    PT_CAP_CORES=4 "$root/scripts/cap" lake exe cache get
+    "$root/scripts/cap" lake --no-build build +Mathlib
+    touch "$cache/ready"
+fi
+printf 'Shared Lean packages %s\n' "$packages"

@@ -77,6 +77,7 @@ Testing time is development time. A test earns its place by bite per second.
   rational arithmetic), **independent** (a different algorithm or a higher
   precision), **law** (a property proved in Lean, mirrored here), or
   **pinned** (a frozen number; allowed only with a note on the bug it guards).
+- A standalone `# oracle: exact|independent|law|pinned` directly above a `@test*` invocation covers it and, for `@testset`, its syntactically nested tests. Add the guarded bug on the same line after `pinned`.
 - "It did not throw" is not a test. A test that cannot fail under any plausible
   bug is deleted.
 - Budget: the whole suite runs warm in under 120 s on 8 threads. A single test

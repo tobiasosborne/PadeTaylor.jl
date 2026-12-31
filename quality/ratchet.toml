@@ -1,0 +1,58 @@
+# Timing budgets apply to the gate body after Lean dependency provisioning.
+# Tighten time budgets explicitly with scripts/ratchet tighten --timings.
+[lean]
+native_decide_axioms = []
+
+[metrics.lean_sorry]
+value = 0
+direction = "exact"
+unit = "admissions or dependent declarations"
+measure = "scripts/gate lean"
+
+[metrics.lean_nonstandard_axioms]
+value = 0
+direction = "max"
+unit = "distinct axioms"
+measure = "scripts/gate lean"
+
+[metrics.julia_test_count]
+value = 2
+direction = "min"
+unit = "passing assertions"
+measure = "scripts/gate fast"
+
+[metrics.tests_without_oracle]
+value = 0
+direction = "max"
+unit = "test macro calls"
+measure = "scripts/gate fast"
+
+[metrics.julia_suite_seconds]
+value = 120
+direction = "max"
+unit = "seconds"
+measure = "scripts/gate fast"
+
+[metrics.aqua_failures]
+value = 0
+direction = "max"
+unit = "failed or errored assertions"
+measure = "scripts/gate fast"
+
+[metrics.formatter_violations]
+value = 0
+direction = "max"
+unit = "Julia files"
+measure = "scripts/gate fast"
+
+[metrics.exports_without_example]
+value = 0
+direction = "max"
+unit = "Julia exports"
+measure = "scripts/gate fast"
+
+[metrics.gate_fast_seconds]
+value = 90
+direction = "max"
+unit = "seconds"
+measure = "scripts/gate fast"

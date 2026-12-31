@@ -1,11 +1,31 @@
-#!/bin/sh
-# Run a command on at most half of this machine: the lower half of the cores,
-# at lowered priority, with a bounded number of Julia threads.
-#
-#     scripts/cap julia --project -e 'using Pkg; Pkg.test()'
-set -eu
-half=$(( $(nproc --all) / 2 ))
-[ "$half" -ge 1 ] || half=1
-: "${JULIA_NUM_THREADS:=8}"
-export JULIA_NUM_THREADS
-exec taskset -c "0-$((half - 1))" nice -n 5 "$@"
+#!/usr/bin/env bash
+# Keep the entire process tree on the lower half of the available cores.
+set -euo pipefail
+
+machine_half=$(( $(nproc --all) / 2 ))
+(( machine_half > 0 )) || machine_half=1
+(( machine_half <= 32 )) || machine_half=32
+if [[ -n ${PT_CAP_CORES:-} ]]; then
+    [[ $PT_CAP_CORES =~ ^[1-9][0-9]?$ ]] || { echo "PT_CAP_CORES must be a positive core count." >&2; exit 2; }
+    (( PT_CAP_CORES >= machine_half )) || machine_half=$PT_CAP_CORES
+fi
+affinity=$(taskset -pc "$$")
+affinity=${affinity##*: }
+IFS=, read -ra ranges <<< "$affinity"
+cores=()
+for range in "${ranges[@]}"; do
+    first=${range%-*}
+    last=${range#*-}
+    for ((cpu = first; cpu <= last && ${#cores[@]} < machine_half; cpu++)); do
+        cores+=("$cpu")
+    done
+done
+cpu_list=$(IFS=,; echo "${cores[*]}")
+export JULIA_NUM_THREADS=8 JULIA_NUM_GC_THREADS=2 OPENBLAS_NUM_THREADS=1
+# A hard address-space ceiling also works on hosts without delegated cgroups.
+limit=$((30 * 1024 * 1024 * 1024))
+existing=$(ulimit -Hv)
+if [[ $existing == unlimited || $existing -gt $((limit / 1024)) ]]; then
+    exec taskset -c "$cpu_list" nice -n 5 prlimit --as="$limit:$limit" -- "$@"
+fi
+exec taskset -c "$cpu_list" nice -n 5 "$@"

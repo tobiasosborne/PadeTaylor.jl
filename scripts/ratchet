@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+case "${1:-}" in
+    check) [[ $# == 1 ]] && exec "$root/scripts/gate" fast ;;
+    tighten) shift; exec "$root/scripts/gate" tighten "$@" ;;
+esac
+echo "Usage: scripts/ratchet check | tighten [--timings]" >&2
+exit 2
