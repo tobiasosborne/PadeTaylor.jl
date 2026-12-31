@@ -1191,3 +1191,32 @@ commit from its most advanced passing commit, and lists the known defects in
 `PLAN.md`. The three Opus workers rebase onto `main` afterwards and finish.
 Then C5 (Julia) and C6 start. Quota at 09:31: Claude +4.1, Fable +10.1, Codex
 +5.9.
+
+## 2026-12-31 02:17 — C3 kernel study (Astra, implementation)
+
+Branch `cap/c3-kernels`, based on reviewed F0. `scripts/gate fast` passed
+in 47.484 s. `scripts/gate full` passed in 84.855 s with 24,218 assertions
+on Julia 1.13.3 and 1.10.0, zero broken, 80 library declarations replayed,
+zero admissions or nonstandard axioms. The suite measured 22.3701 s in
+the full gate on Julia 1.13.3. The serial [15/15] read benchmark in that
+gate measured 28.14 ns against a 22.23 ns floor (1.266×). The build including
+the profile was 7,212 ns against 1,149 ns (6.274×).
+
+`scripts/cap julia --project=. research/evidence/c3/acceptance.jl` measured
+the five-centre, twelve-direction Float64 maxima. At R the mixed errors
+were 3.238e-12 Padé and 4.505e-14 tau, at 1.25 R tau gave 5.580e-12.
+Pole errors were 3.133e-12 and 1.436e-17 respectively.
+`scripts/cap julia --project=. research/evidence/c3/honesty.jl` passed the
+five meromorphic and entire cases for all kernels at both precisions.
+For the square root the tau density was flagged at both precisions. The
+256-bit Padé profile covered all samples but exceeded the median cap.
+The grid forces a ratio of at least 7,836 for every monotone depth-only
+estimate meeting coverage, as derived in `research/evidence/c3/README.md`.
+No floor changed. The C1+C2 Series and convolution integration and
+independent review remain open.
+
+Quota from `scripts/quota` at dispatch, Codex Weekly used 3.0, margin +7.2.
+Vendor cross-checks via `~/.claude/skills/quota/scripts/quota.sh` after stale
+readings gave used/margin 3.0/+7.3 at 01:52, 3.0/+7.4 at 01:57,
+4.0/+6.4 at 02:02, 4.0/+6.5 at 02:08 and 4.0/+6.5 at 02:13.
+The measured movement through 02:13 was one point across concurrent work.

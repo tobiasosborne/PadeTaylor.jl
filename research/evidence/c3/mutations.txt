@@ -1,0 +1,9 @@
+All table entries - shift convolution rows
+Density signs, scaling and physical derivatives - reverse tau recurrence
+Density signs, scaling and physical derivatives - drop factorial
+Density signs, scaling and physical derivatives - drop second scale
+Laurent data and Froissart warnings - lose multiplicity
+Laurent data and Froissart warnings - invert rank criterion
+Workspace and profile - decreasing truncation
+Darboux and abstention - biased pole classification
+Laurent data and Froissart warnings - invert residue warning

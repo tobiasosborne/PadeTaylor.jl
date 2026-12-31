@@ -13,7 +13,7 @@ unit = "distinct axioms"
 measure = "scripts/gate lean"
 
 [metrics.julia_test_count]
-value = 2
+value = 24218
 direction = "min"
 unit = "passing assertions"
 measure = "scripts/gate fast"

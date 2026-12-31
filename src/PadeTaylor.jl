@@ -9,4 +9,16 @@ The concepts are fixed in `DESIGN.md` and the capabilities in `PLAN.md`.
 """
 module PadeTaylor
 
+export LocalJet, TaylorKernel, PadeKernel, TauKernel, KernelTolerance, KernelWorkspace
+export SimplePole, DoublePole, LogDensity, Approximant, ClosedForm, DensityMismatch, densitycheck
+export build, build!, derivatives, evaluation_error, radius, singularities, functionzeros
+export errorprofile, radius_at
+
+include("approximants/interface.jl")
+include("approximants/build.jl")
+include("approximants/evaluate.jl")
+include("approximants/profile.jl")
+include("approximants/radius.jl")
+include("approximants/roots.jl")
+
 end
