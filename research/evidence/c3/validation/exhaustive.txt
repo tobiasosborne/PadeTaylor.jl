@@ -1,0 +1,2 @@
+Test Summary: |  Pass  Total  Time
+Padé blocks   | 23065  23065  4.7s

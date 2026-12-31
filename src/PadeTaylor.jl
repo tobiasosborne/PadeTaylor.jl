@@ -17,6 +17,11 @@ export Problem, ODE, System, Opaque
 export jet, jet!, JetWorkspace, TaylorState
 export UntraceableRHS, InconsistentRHS, SingularGerm, JetOverflow, UndecidedBranch
 
+export LocalJet, TaylorKernel, PadeKernel, TauKernel, KernelTolerance, KernelWorkspace
+export SimplePole, DoublePole, LogDensity, Approximant, ClosedForm, DensityMismatch, densitycheck
+export build, build!, derivatives, evaluation_error, radius, singularities, functionzeros
+export errorprofile, radius_at, read_domain, radial_error, CutFeature, UnboundedTail
+
 include("errors.jl")
 
 include("series/scalars.jl")
@@ -37,6 +42,16 @@ include("jets/jet.jl")
 include("jets/cost.jl")
 include("jets/local.jl")
 include("jets/doubling.jl")
+
+include("approximants/interface.jl")
+include("approximants/tail.jl")
+include("approximants/build.jl")
+include("approximants/evaluate.jl")
+include("approximants/profile.jl")
+include("approximants/domains.jl")
+include("approximants/radius.jl")
+include("approximants/roots.jl")
+include("approximants/precompile.jl")
 
 # This runs when the package is precompiled, not when it is loaded. It puts the
 # code that every equation shares into the package image: each operation for each
