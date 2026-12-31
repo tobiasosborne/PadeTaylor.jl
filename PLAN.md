@@ -15,7 +15,7 @@ relaxes a floor to pass.
 
 ## Layer 0 — the floor
 
-### F0. Gate, ratchet and Lean project — `in progress`
+### F0. Gate, ratchet and Lean project — `done` (follow-up in progress)
 
 The machinery that keeps quality from sliding, so that later work can move fast.
 
@@ -209,4 +209,4 @@ given to one worker as a single task. No capability is split further.
 
 | Capability | Evidence | Reproduce |
 |---|---|---|
-| — | — | — |
+| F0 | `gate fast` warm 21.7 to 26.3 s, 6.6× its derived floor of 3.27 s (`scripts/gate floor`); `gate full` 44.1 s, running Julia 1.13.3 and 1.10.0 and replaying every Lean declaration through the kernel; 31 of 31 deliberately broken commits fail their check; a fresh worktree builds the Lean project with 0 Mathlib modules compiled and nothing downloaded. Reviewed by Opus: 12 holes found and closed. | `scripts/gate fast`, `scripts/gate full`, `scripts/gate selftest`, `scripts/gate floor` |

@@ -328,3 +328,55 @@ C3 goes to Astra and not Opus because Claude is the scarce vendor (below).
 minutes since two Opus workers started (a third, the F0 reviewer, for the last
 4): about 3 points an hour while they run. At that rate the Claude margin
 reaches 3 near 03:30. No further Claude task starts until a running one ends.
+
+## 2026-12-31 02:14 — F0 merged (Claude Fable 5.2, orchestrator)
+
+**Merged** `f5c6343`: F0 by Sol (`11c0e22`) with the Opus review's fixes
+(`da4e6c5`), verdict MERGE. Pushed.
+
+**Evidence re-run by the orchestrator** on the merged tree: `scripts/gate
+full`, every check PASS, 44.09 s (`gate_fast_seconds` 26.3); 0 `sorry`, 0
+non-standard axioms; Julia 1.13.3 and 1.10.0. By the reviewer: `scripts/gate
+selftest` 31/31 in 177 s; `scripts/gate floor` 3.27 s; cold fresh worktree
+40.07 s with 0 Mathlib modules built. Not checked by anyone: GitHub Actions
+(the workflow has never run), a real cold Mathlib download.
+
+**What the review found** (all fixed, each with a selftest case unless noted):
+the oracle check saw only `Test.@test`, never plain `@test`; `lake build`
+hung at about 24 modules under the 30 GB address-space limit (now a cgroup
+limit on memory in use); a proof of `False` made with `debug.skipKernelTC`
+passed the sorry and axiom audits (`gate full` now replays every declaration
+through the kernel); docstring examples were never run; a branch could loosen
+`ratchet.toml`; unreached test files, `@test_broken`, `@test_skip` and
+`@test true` passed; a suite skipped on Julia 1.10 passed; a test helper could
+shadow the gate's own function; a `native_decide` whitelist existed; `lake
+update` in one worktree could move the shared packages; the formatter skipped
+directories; new proofs compiled inside the warm timer (no selftest case).
+One mutation survived and is harmless at this size (address-space limit
+restored with 8 threads kept).
+
+**Decision.** "The gate" for a merge is `scripts/gate full`, because only
+`full` replays proofs through the kernel.
+
+**F0 follow-up** dispatched to Sol at 02:14 on `cap/f0-gate-2`, in the F0
+thread: benchmark registry with derived floors, ratio limits in the ratchet
+and a noise policy; `lib/*/test` run by the gate; `[compat]` for every
+dependency; `--check-bounds=yes`; one memory limit shared by all workers; the
+three evasions the reviewer left open; a correction entry for the journal.
+
+**C5-Lean** rebased onto `main` by the orchestrator (`db3fb89`, journal
+conflict only). `scripts/gate full` there: every check PASS, 52.73 s, 6,701
+Lean jobs, 551 declarations audited, 0 `sorry`, 0 non-standard axioms, kernel
+replay 15.3 s. Opus review dispatched at 02:14 (`review/c5-lean`).
+
+**Workers told** F0 has landed and that done means `gate full`: C1+C2, C4, C3.
+
+**Quota at 02:13** (vendor poll; the cached Claude reading was 38 minutes
+stale): Claude Weekly 11.0 %, margin 8.8; Fable 10.0 %, 9.8; Codex 4.0 %, 6.5.
+
+**Measured cost.** F0 review (Opus, high, 36 min): Claude Weekly rose 1.0 over
+its run with two other Opus workers active, so a review costs at most 1.0.
+Expected cost of an Opus review is now 1. Claude burned 1.0 points in the 41
+minutes to 02:13 (9.4 to 8.8 in margin), slower than the first half hour.
+
+**Ambition audit** is due after the next merge (the second).
