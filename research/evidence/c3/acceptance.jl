@@ -10,7 +10,7 @@ function wp_run(t, c, C)
     p = build(PadeKernel(15, 15), j)
     @assert !h.suspect
     function pole(a)
-        poles = filter(x -> !x.spurious && !x.unresolved && x.multiplicity == 2, singularities(a))
+        poles = filter(x -> PadeTaylor._trusted(x) && x.multiplicity == 2, singularities(a))
         @assert !isempty(poles)
         return abs(first(poles).location)
     end

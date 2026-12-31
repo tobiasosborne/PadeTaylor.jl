@@ -1,5 +1,8 @@
 # Second review of C3
 
+This refers to commit 47dbb42. The estimator, the read domain and the flags have been replaced since. See `../tails`.
+`mutate.py` here and `../mutate.sh` alter code which no longer exists. `../tails/mutate.py` supersedes them.
+
 Evidence of the reviewer, on the rework `37ea169` plus the fixes of the commit that adds this file.
 None of these functions or seeds occurs elsewhere in the repository.
 

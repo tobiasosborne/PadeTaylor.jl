@@ -1,0 +1,6 @@
+random: rays 11998, beyond an exit 0, missed 0, functions without a bound 0
+humps: rays 1954, beyond an exit 0, missed 0, functions without a bound 0
+random: rays 11999, beyond an exit 0, missed 0, functions without a bound 0
+humps: rays 1887, beyond an exit 0, missed 0, functions without a bound 0
+random: rays 11999, beyond an exit 0, missed 0, functions without a bound 0
+humps: rays 1975, beyond an exit 0, missed 0, functions without a bound 0

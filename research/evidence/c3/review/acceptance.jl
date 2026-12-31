@@ -19,7 +19,7 @@ function floors(T, c, R, corners)
         s = setprecision(() -> singularities(a), 256)
         p = s[argmin([abs(x.location - pole) for x in s])]
         d = Float64(abs(p.location - pole))
-        (d, p.multiplicity, d > p.error, p.spurious || p.unresolved, Float64(p.error))
+        (d, p.multiplicity, d > p.error, !PadeTaylor._trusted(p), Float64(p.error))
     end
     ratios = sort(abs.(corners .- c))
     return worst, near, Float64(ratios[1] / ratios[2]), Float64(ratios[1] / ratios[8])

@@ -23,7 +23,7 @@ function check_all()
             for (i, features) in pairs((singularities(a), functionzeros(a)))
                 for p in features
                     counts[i, 1] += 1
-                    if p.spurious || p.unresolved
+                    if !PadeTaylor._trusted(p)
                         counts[i, 2] += 1
                         continue
                     end

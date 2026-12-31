@@ -1,5 +1,8 @@
 # Kernel experiments
 
+The estimator of the missing terms, its read domains and the flags of poles are studied in `tails`.
+The folders `validation`, `review` and `recheck` record earlier versions of them.
+
 Run at repository root on the pinned Julia release. Each study uses a fresh
 process and explicit numerical inputs. The text files beside the scripts
 are complete stdout from these commands.
@@ -9,7 +12,7 @@ scripts/cap julia --project=. research/evidence/c3/acceptance.jl
 scripts/cap julia --project=. research/evidence/c3/honesty.jl
 scripts/cap julia --project=. research/evidence/c3/performance.jl
 scripts/cap julia --project=. research/evidence/c3/fields.jl
-research/evidence/c3/mutate.sh
+python3 research/evidence/c3/tails/mutate.py
 scripts/gate fast
 scripts/gate full
 ```
