@@ -155,6 +155,8 @@ called at most once every five minutes.
 - Every weekly window (Claude Weekly, Claude Fable, Codex Weekly, Gemini
   Weekly) stays at a margin of **at least 2** at all times. The owner first set
   5 and relaxed it to 2 on 2026-12-31.
+- Only weekly windows count. A 5-hour session window may run over pace; the
+  owner ruled on 2026-12-31 that session windows do not matter.
 - Start a task on a vendor only if its margin is at least 2 + the expected cost
   of the task + 1. The expected cost is the largest change in `USED` measured
   so far for a task of that kind on that vendor, and 2 until one has been

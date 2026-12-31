@@ -33,7 +33,9 @@ the `x`-sphere of an algebraic curve minus its branch points.
 
 **Problem.** What makes a function a solution: an ODE `u⁽ᵈ⁾ = f(z, u, …)`, a
 system, an algebraic relation `P(x, y) = 0`. Mathematically a problem defines a
-sheaf `𝒮` on the base: `𝒮(U)` is the set of solutions on the open set `U`.
+sheaf `𝒮` on the base: `𝒮(U)` is the set of *meromorphic* solutions on the open
+set `U`. Meromorphic, because a Padé or tau chart contains poles, and no
+holomorphic solution exists on a disc that contains one.
 
 **Germ.** A point, a state, an error estimate for the state, and a sheet. The
 state is whatever the problem needs to pin the solution down near the point:
@@ -79,6 +81,7 @@ set of the base and `s ∈ 𝒮(U)`. There is a morphism `(V, t) → (U, s)` whe
 they agree on all of it (identity theorem). Discs have convex, hence connected,
 intersections. So a chart is determined by any one of its germs, and a chart
 made by continuation from a germ of its parent matches the parent automatically.
+In general, check one germ in each connected component of the overlap.
 
 **Gluing.** A matching family `{(Uᵢ, sᵢ)}` glues to exactly one section on
 `⋃ Uᵢ`. So an atlas is *one chart, presented by pieces too big to hold in one
@@ -99,8 +102,11 @@ germ it started from, two charts can have overlapping discs and different
 values. They are different objects over the same region of the base. The glue
 graph has an edge only between charts that overlap *and* match. That graph (the
 nerve of the atlas) is a combinatorial model of the Riemann surface of the
-solution, and the monodromy is its holonomy around cycles. A chart's sheet
-label is the homotopy class of its lineage in the punctured base.
+solution. A connected glue graph gives one section on the base only if no two
+of its charts disagree over a common point. Monodromy appears when a loop in
+the base lifts to a path in the graph whose end charts lie over the same region
+and disagree. A chart's sheet label is the homotopy class of its lineage in the
+punctured base.
 
 **Functoriality.** Three kinds of map act on charts, chart by chart, and
 commute with restriction and gluing, so they act on atlases.
@@ -119,8 +125,9 @@ commute with restriction and gluing, so they act on atlases.
 tolerances in Julia: `restrict ∘ restrict = restrict`; `pullback(φ ∘ ψ) =
 pullback(ψ) ∘ pullback(φ)`; `pullback` and `map` commute with `restrict`;
 gluing a matching family and restricting returns the pieces; ownership is well
-defined on a matching family; two atlases are equivalent exactly when their
-defect vanishes on the common support.
+defined on a matching family. Two atlases *agree* when their defect vanishes on
+the common support. This is an equivalence relation on atlases with the same
+cover. Agreement on common support alone is not transitive.
 
 **Numerical semantics.** A numerical chart is an exact chart thickened by its
 error profile. `restrict` never increases the error. `pullback` transports the
@@ -170,8 +177,8 @@ the predicted gain in cover.
 - **G4. Stay clear of what the source already sees.** Placement prefers
   clearance from the singularities reported by the source chart.
 - **G5. Least inherited error.** Among admissible sources choose the one
-  predicting the smallest inherited error (a shortest-path tree for an isotone
-  cost).
+  predicting the smallest inherited error (a shortest-path tree; greedy
+  settlement needs a cost that is isotone and never decreases along an edge).
 - **G6. The read domain comes from the error profile**, never from a fixed
   multiple of the scale, and a child placed on the germination boundary must be
   able to extend it.

@@ -14,30 +14,12 @@ part that is edited in place: it lists what needs the owner's decision.
    below and the quota readings. Say if you want either kept out.
 3. **Quota floor is 2.** Every weekly window stays at least 2 points behind
    pace, as you relaxed it. `scripts/quota` reads all three vendors, Gemini
-   included, from T3 Code's caches.
+   included, from T3 Code's caches. Only weekly windows count: you ruled
+   on 2026-12-31 that 5-hour session windows do not matter.
 4. **Licence.** AGPL-3.0 was carried over from the old package unchanged.
-5. **DESIGN §2 and §4 need six small rewordings.** The Lean development
-   (merged, `lean/PadeTaylor/{Charts,Atlas}/`) proves each point with a
-   counterexample; author Astra, confirmed by the Opus reviewer. Sections 1 to
-   4 are yours, so nothing was edited. Proposed wording:
-   - Rigidity: add "In general, check one germ in each connected component of
-     the overlap." (`disconnected_overlap`)
-   - Equivalence: "Two atlases *agree* when their defect vanishes on the common
-     support. This is an equivalence relation on atlases with the same cover."
-     Agreement on common support alone is not transitive. (`not_transitive`)
-   - Glue graph: "A connected glue graph gives one section on the base only if
-     no two of its charts disagree over a common point."
-     (`connected_nerve_failure`, `no_glue`)
-   - Monodromy: "is its holonomy around cycles" is not right, because a closed
-     walk in the glue graph returns to the same germ. Use: "Monodromy appears
-     when a loop in the base lifts to a path in the graph whose end charts lie
-     over the same region and disagree."
-   - G5: "a shortest-path tree; greedy settlement needs a cost that is isotone
-     and never decreases along an edge." An error step `Lδ + e` with `L < 1`
-     can violate this. (`isotone_insufficient`)
-   - §1 Problem: the sheaf must be of *meromorphic* solutions, since a Padé or
-     tau chart contains poles. No holomorphic section exists on a disc that
-     contains one. (`no_holomorphic_chart`)
+5. *Settled 2026-12-31.* You approved the six rewordings of DESIGN that the
+   Lean development called for. They are applied, with the two matching lines
+   of PLAN (C6, C11): `docs/adr/design-rewordings-from-lean.md`.
 6. **Same-family review is not enough, measured.** Series and jets were
    written by Opus and reviewed by a fresh Opus (70 mutations, MERGE). The Sol
    review that followed rejected them with three wrong-jet bugs neither had
@@ -1138,3 +1120,23 @@ new starts on Claude.
 
 **Measured cost.** Sol's review plus the first 35 minutes of its gate fix:
 Codex Weekly 8.0 to 9.0.
+
+## 2026-12-31 09:23 — two rulings from the owner, applied (Claude Fable 5.2, interactive session)
+
+The owner read the overnight summary and ruled on two open points.
+
+**Session windows do not matter, only weekly.** In the owner's words: "session
+windows don't matter, only weekly." `AGENTS.md` (Quota) says so now. This
+withdraws the interim hold recorded at 09:15 ("start nothing on a vendor whose session
+window is over pace").
+
+**The six rewordings of DESIGN are approved and applied.** `DESIGN.md` §1
+(meromorphic sheaf), §2 (rigidity per connected component; the glue graph and
+one section; monodromy from loops in the base; agreement of atlases and when it
+is an equivalence) and §4 (G5: isotone and never decreasing along an edge).
+`PLAN.md` C6 and C11 carried the same two false phrases and are corrected.
+Record: `docs/adr/design-rewordings-from-lean.md`, which names the Lean
+counterexample for each. "For the owner", item 5, is settled.
+
+Not run: no gate. The change touches `DESIGN.md`, `PLAN.md`, `AGENTS.md`, this
+journal and one ADR, and no code, test, proof or ratchet file.

@@ -125,7 +125,8 @@ point-set targets, with an honest coverage report. The Fornberg–Weideman rando
 path network as a baseline strategy in the same framework.
 
 - Lean: termination, and coverage of a compact target under a lower bound on
-  chart scale; optimality of the least-inherited-error tree for an isotone cost.
+  chart scale; optimality of the least-inherited-error tree for a cost that is
+  isotone and never decreases along an edge.
 - Acceptance: ℘ on a 60 × 60 box at tolerance `1e-10`: certified cover, every
   read within tolerance of the closed form, at most 8 charts per pole;
   Painlevé I near-tronquée (`u(0) = 0`, `u′(0) = 1.8518`) on an 80 × 80 box:
@@ -174,8 +175,10 @@ making a chart" true in code.
 
 ### C11. Sheets and monodromy — `open`
 
-Punctured bases, homotopy labels, the same-sheet relation, monodromy as
-holonomy of the glue graph. Oracles: hypergeometric monodromy matrices,
+Punctured bases, homotopy labels, the same-sheet relation, monodromy from
+loops in the base lifted to paths in the glue graph (a closed walk in the graph
+returns to the same germ, so it carries none). Oracles: hypergeometric
+monodromy matrices,
 the branching of Painlevé III, V and VI solutions.
 
 ### C12. Algebraic curves — `open`
