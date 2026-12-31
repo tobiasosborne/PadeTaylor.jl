@@ -3,6 +3,7 @@
 // The chart that owns a point is the disc of least depth |z - c| / r among the discs that contain it, and
 // the first of equals. Its value there is the pair P(t) : Q(t) at the local parameter
 // t = (z - centre) / scale, by Horner's rule. A pair is finite and nonzero at a pole, where Q vanishes.
+// A chart from a series at infinity has n = -1: its value is ξ^a Σ c[k] ξ^(-bk) at ξ = z^(1/q).
 //
 //     const atlas = readAtlas(arrayBuffer)
 //     const pair = new Float64Array(4)            // Re P, Im P, Re Q, Im Q
@@ -18,7 +19,7 @@
     for (let k = 0, p = 1; k < count; k++) {
       cx[k] = f[p]; cy[k] = f[p + 1]; radius[k] = f[p + 2]; inverse[k] = 1 / f[p + 2];
       tx[k] = f[p + 3]; ty[k] = f[p + 4]; scale[k] = f[p + 5]; m[k] = f[p + 6]; n[k] = f[p + 7];
-      at[k] = p + 8; p += 8 + 2 * (m[k] + 1) + 2 * (n[k] + 1);
+      at[k] = p + 8; p += 8 + 2 * (m[k] + 1) + (n[k] < 0 ? 0 : 2 * (n[k] + 1));
       x0 = Math.min(x0, cx[k] - radius[k]); x1 = Math.max(x1, cx[k] + radius[k]);
       y0 = Math.min(y0, cy[k] - radius[k]); y1 = Math.max(y1, cy[k] + radius[k]);
     }
@@ -48,8 +49,38 @@
       }
       return best <= 1 ? id : -1;
     }
+    // (x + iy)^e for an integer e >= 0, left in (ur, ui)
+    let ur = 0, ui = 0;
+    function power(x, y, e) {
+      ur = 1; ui = 0;
+      for (let j = 0; j < e; j++) { const a = ur * x - ui * y; ui = ur * y + ui * x; ur = a; }
+    }
+    // The sum of the series of chart k at x + iy, as the pair u : 1. Its exponents a, b, q are where a Padé
+    // chart keeps its centre and scale. ξ is the root about the positive axis, with one step of Newton's method.
+    function series(k, x, y, out) {
+      const a = tx[k], b = ty[k], q = scale[k];
+      let xr = x, xi = y;
+      if (q !== 1) {
+        const r = Math.hypot(x, y) ** (1 / q), th = Math.atan2(y, x) / q;
+        xr = r * Math.cos(th); xi = r * Math.sin(th);
+        power(xr, xi, q - 1);
+        const dr = q * ur, di = q * ui, fr = ur * xr - ui * xi - x, fi = ur * xi + ui * xr - y, d2 = dr * dr + di * di;
+        xr -= (fr * dr + fi * di) / d2; xi -= (fi * dr - fr * di) / d2;
+      }
+      const x2 = xr * xr + xi * xi, ir = xr / x2, ii = -xi / x2;
+      power(ir, ii, b);
+      const yr = ur, yi = ui, d = m[k], o = at[k];
+      let re = f[o + 2 * d], im = f[o + 2 * d + 1];
+      for (let j = d - 1; j >= 0; j--) {
+        const t = re * yr - im * yi + f[o + 2 * j];
+        im = re * yi + im * yr + f[o + 2 * j + 1]; re = t;
+      }
+      if (a >= 0) power(xr, xi, a); else power(ir, ii, -a);
+      out[0] = ur * re - ui * im; out[1] = ur * im + ui * re; out[2] = 1; out[3] = 0;
+    }
     // P and Q of chart k at x + iy
     function pair(k, x, y, out) {
+      if (n[k] < 0) return series(k, x, y, out);
       const tr = (x - tx[k]) / scale[k], ti = (y - ty[k]) / scale[k];
       for (let part = 0, o = at[k]; part < 2; part++) {
         const d = part ? n[k] : m[k];
