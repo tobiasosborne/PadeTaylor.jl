@@ -65,7 +65,8 @@ end
     return a.v > a.e ? Int8(1) : (-a.v > a.e ? Int8(-1) : UNKNOWN)
 end
 
-# Multiplication by a power of two is exact apart from underflow.
+# Multiplication by a power of two is exact apart from underflow. After an overflow the sign is
+# still right, and the next operation gives an infinite bound.
 @inline scaled(a::Approx, s::Float64) = Approx(a.v * s, a.e * s + TINY)
 
 sgn(a::Rational) = Int8(sign(numerator(a)))

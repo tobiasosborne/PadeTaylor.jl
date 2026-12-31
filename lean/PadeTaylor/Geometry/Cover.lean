@@ -12,7 +12,9 @@ pass is not covered.
 * `subset_iUnion_iff_frontier` : a nonempty connected target is covered by finitely many
   open sets exactly when it meets one of them and every boundary point inside the target
   lies in another member. Nothing has to be checked on the boundary of the target.
-* `not_criterion_closedBall` : the same sentence is false for closed discs.
+* `subset_iUnion_ball_iff` : the same for discs.
+* `not_criterion_closedBall`, `not_criterion_disconnected` : it is false for closed discs, and
+  for a target in two pieces.
 * `gate_subset_iff_tests` : the reduction to finitely many test points. This is the
   statement the Julia functions `iscovered`, `push!`, `extends` and `gain` implement. The *gate* `G`
   is the whole plane for the cover question, and the candidate disc for the gain question.
@@ -76,6 +78,31 @@ theorem not_criterion_closedBall :
   · intro h
     have := h (show (2 : ℂ) ∈ closedBall 0 2 by simp)
     simp at this
+
+/-- **The boundary criterion for discs**, the sentence of `PLAN.md`: a connected closed target
+met by at least one of finitely many open discs is covered exactly when every point of every
+boundary circle that lies in the target lies in another disc. A single point where circles
+touch counts. The finite form that the code decides is `Target.covered_iff`. -/
+theorem subset_iUnion_ball_iff {ι : Type*} [Finite ι] (c : ι → ℂ) (r : ι → ℝ)
+    (hr : ∀ i, 0 < r i) {T : Set ℂ} (_ : IsClosed T) (hT : IsConnected T)
+    (hmeet : (T ∩ ⋃ i, ball (c i) (r i)).Nonempty) :
+    T ⊆ ⋃ i, ball (c i) (r i) ↔
+      ∀ i, ∀ x ∈ sphere (c i) (r i) ∩ T, ∃ j, j ≠ i ∧ x ∈ ball (c j) (r j) := by
+  rw [subset_iUnion_iff_frontier (fun _ => isOpen_ball) hT.isPreconnected hT.nonempty,
+    and_iff_right hmeet]
+  simp only [fun i => frontier_ball (c i) (hr i).ne']
+
+/-- Without "connected" it is false: two points and one disc around the first. -/
+theorem not_criterion_disconnected :
+    ∃ (D : Unit → Set ℂ) (T : Set ℂ), (∀ i, IsOpen (D i)) ∧ IsClosed T ∧
+      (T ∩ ⋃ i, D i).Nonempty ∧ (∀ i, ∀ x ∈ frontier (D i) ∩ T, ∃ j, j ≠ i ∧ x ∈ D j) ∧
+      ¬ T ⊆ ⋃ i, D i := by
+  refine ⟨fun _ => ball 0 1, {0, 3}, fun _ => isOpen_ball, (Set.toFinite _).isClosed,
+    ⟨0, by simp⟩, ?_, ?_⟩
+  · rintro i x ⟨hx, h | h⟩ <;> rw [frontier_ball _ one_ne_zero] at hx <;> subst h <;> norm_num at hx
+  · intro h
+    have := h (show (3 : ℂ) ∈ ({0, 3} : Set ℂ) by simp)
+    norm_num at this
 
 section Discs
 

@@ -149,6 +149,18 @@ end
     end
 end
 
+# oracle: exact
+@testset "The owner of a point one rounding away from an edge" begin
+    rng = Xoshiro(5)
+    wrong = count(1:3000) do _
+        c, r = complex(rand(rng), rand(rng)), rand(rng) + 0.1
+        z = c + r * cispi(2rand(rng))
+        inside = abs2(q(z) - q(c)) < q(r)^2
+        return inside != (tryowner(DiscIndex([Disc(c, r)]), z) == 1)
+    end
+    @test wrong == 0
+end
+
 # oracle: law Lean: existsUnique_isOwner
 @testset "The owner does not depend on the order of insertion" begin
     rng = Xoshiro(8)

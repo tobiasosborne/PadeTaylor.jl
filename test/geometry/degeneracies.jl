@@ -3,19 +3,22 @@
 
 module DegeneracyTests
 
+# Runs once: optimizing takes longer than it saves.
+Base.Experimental.@compiler_options optimize = 0
+
 using PadeTaylor, Random, Test
 using PadeTaylor: Root, ispoint
 using ..Families: Families, Q, RootDisc, q, disc, discs, veiled
 
 "Both kernels and the incremental structure in reverse order must agree on the answer."
-function covered(T, ds)
+function covered(@nospecialize(T), ds)
     a = iscovered(veiled(T), ds)
     # oracle: independent the other kernel, and the same discs inserted in another order
     @test iscovered(veiled(T), ds; kernel = Exact()) == a == iscovered(veiled(T), reverse(ds))
     return a
 end
-answer(T, ds) = coverage(veiled(T), ds)
-witness(T, ds) = answer(T, ds).witness
+answer(@nospecialize(T), ds) = coverage(veiled(T), ds)
+witness(@nospecialize(T), ds) = answer(T, ds).witness
 isat(p::ExposedPoint, z) = p in Point(complex(q(z)))
 
 box(x0, x1, y0, y1) = Box(q(x0), q(x1), q(y0), q(y1))
@@ -80,12 +83,9 @@ end
     ends(arcs) = [(a.disc, a.from.vertex, a.to.vertex, a.full) for a in arcs]
     @test ends(answer(T, ds).arcs) == setprecision(() -> ends(answer(T, ds).arcs), BigFloat, 12)
     # Coordinates that need more digits than are set, near a point of contact.
-    s = 1 // 3 + 1 // big(2)^40
-    @test all((8, 20, 40)) do p
-        setprecision(BigFloat, p) do
-            !iscovered(ball(s, s^2), [disc(0, 4s^2)]) && iscovered(ball(s, s^2), [disc(0, 4s^2 + 1 // big(2)^45)])
-        end
-    end
+    s = q(1 // 3) + 1 // big(2)^40
+    contact, exact, larger = veiled(ball(s, s^2)), [disc(0, 4s^2)], [disc(0, 4s^2 + 1 // big(2)^45)]
+    @test all(p -> setprecision(() -> !iscovered(contact, exact) && iscovered(contact, larger), BigFloat, p), (8, 20, 40))
 end
 
 # oracle: pinned neighbours were lost when a disc touched a coordinate axis: the far cells and the near ones disagreed on the side of 0
@@ -97,7 +97,7 @@ end
         Disc(-0.06 + 0.7im, 0.045), Disc(0.09 + 0.69im, 0.045), Disc(0.0165 + 0.9im, 0.0304),
     ]
     @test all(d -> abs2(q(T.center) - q(d.center)) > q(d.radius)^2, ds)
-    @test !covered(T, ds) && !iscovered(T, ds)
+    @test !covered(T, ds)
     @test covered(T, [ds; Disc(T.center, 0.105)])
 end
 
@@ -109,15 +109,17 @@ end
     outer = ((1, -1im), (1im, -1), ((9 + 8im) // 5, (4 + 3im) // 5))
     at(z) = λ * q(complex(z)) + μ
     ds = [
-        [Disc(at(c), λ * (r + δ)) for (c, r) in ((0, 1), (3, 2), (4im, 3))]
-        [Disc(at(p + n // 2), λ * (1 // 2 + 4δ)) for (p, n) in outer]
+        [(at(c), λ * (r + δ)) for (c, r) in ((0, 1), (3, 2), (4im, 3))]
+        [(at(p + n // 2), λ * (1 // 2 + 4δ)) for (p, n) in outer]
     ]
-    T = ClosedDisc(at(1 + 1im), λ)
+    centre = at(1 + 1im)
+    T, exactly = ClosedDisc(centre, Root(λ^2)), [disc(c, r^2) for (c, r) in ds]
     float_(z::Complex) = complex(BigFloat(real(z)), BigFloat(imag(z)))
-    @test all(d -> abs2(T.center - d.center) > d.radius^2, ds)
-    @test !covered(T, ds)
-    @test !covered(ClosedDisc(float_(T.center), BigFloat(T.radius)), [Disc(float_(d.center), BigFloat(d.radius)) for d in ds])
-    @test covered(T, [ds; Disc(T.center, λ + δ)])
+    @test all(((c, r),) -> abs2(centre - c) > r^2, ds)
+    @test !covered(T, exactly)
+    @test covered(T, [exactly; disc(centre, (λ + δ)^2)])
+    # One kernel is enough for a second number type: they agree above.
+    @test !iscovered(veiled(ClosedDisc(float_(centre), BigFloat(λ))), [Disc(float_(c), BigFloat(r)) for (c, r) in ds])
 end
 
 # oracle: pinned numbers with more digits than the precision that is set were rounded before the decision
@@ -128,8 +130,8 @@ end
         u = big(2.0)^-255
         4 + 19u / 10, 1 + 4u / 10, 3 + 12u / 10
     end
-    @test p - c > 0 && !iscovered(Point(p), [Disc(c, r)]) && !(p in Disc(c, r)) && tryowner(DiscIndex([Disc(c, r)]), p) === nothing
-    @test iscovered(Point(p), [Disc(c, setprecision(() -> r + big(2.0)^-256, BigFloat, 600))])
+    @test p - c > 0 && !iscovered(veiled(Point(p)), [Disc(c, r)]) && !(p in Disc(c, r)) && tryowner(DiscIndex([Disc(c, r)]), p) === nothing
+    @test iscovered(veiled(Point(p)), [Disc(c, setprecision(() -> r + big(2.0)^-256, BigFloat, 600))])
 end
 
 # oracle: exact

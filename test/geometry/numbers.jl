@@ -3,7 +3,8 @@
 module NumberTests
 
 using PadeTaylor, Random, Test
-using PadeTaylor: Span, mid, width, Approx, Surd, exact, sgn, tofloat, twice, square, UNKNOWN
+using PadeTaylor: Root, Filtered, Exact, frame, circleframe, place, square_in, toapprox, Span, mid, width, Approx, Surd, exact, sgn
+using PadeTaylor: tofloat, twice, square, UNKNOWN, boundarycurve, circlequartic, realroots, curvepoint, enclose
 using ..Families: Q
 
 "A random expression, evaluated in `Approx` and exactly at once."
@@ -48,6 +49,51 @@ end
     # Overflow and underflow leave the sign open instead of guessing it.
     @test sgn(Approx(1.0e300) * Approx(1.0e300) - Approx(1.0e300) * Approx(1.0e300)) == UNKNOWN
     @test sgn(Approx(1.0e-300) * Approx(1.0e-300)) == UNKNOWN
+end
+
+# oracle: independent the exact point is enclosed at 200 bits
+@testset "Crossings with an ellipse enter the filter with their rounding" begin
+    rng = Xoshiro(8)
+    checked = 0
+    for _ in 1:60
+        a, b, c = complex(randn(rng), randn(rng)), complex(randn(rng), randn(rng)), complex(randn(rng), randn(rng))
+        e, d = BernsteinEllipse(a, b, 1.1 + rand(rng)), Disc(c, 0.5 + 2rand(rng))
+        fe, ρe = circleframe(Exact(), d)
+        f, ρ = circleframe(Filtered(), d)
+        x, y, w = boundarycurve(fe, e)
+        for r in realroots(circlequartic(x, y, w, ρe))
+            rounded = curvepoint(Filtered(), x, y, w, ρ, r, exact(f.scale))
+            point = curvepoint(x, y, w, ρe, r)
+            for (v, u, s) in ((rounded.x, point.x, exact(f.scale)), (rounded.y, point.y, exact(f.scale)), (rounded.w, point.w, Q(1)))
+                span = enclose(u, 200)
+                @test Q(v.v) - Q(v.e) <= span.lo * s && span.hi * s <= Q(v.v) + Q(v.e)
+                checked += 1
+            end
+        end
+    end
+    @test checked > 150
+end
+
+# After an overflow only the sign is claimed, and any operation on it has an infinite bound.
+holds(a::Approx, x) = a.e == Inf || (isinf(a.v) ? sign(a.v) == sign(x) && (a + a).e == Inf : abs(Q(a.v) - x) <= Q(a.e))
+
+# oracle: exact
+@testset "Data enter the filter with their rounding" begin
+    # Every number a predicate starts from: differences of coordinates, squares of lengths, constants.
+    rng = Xoshiro(6)
+    number() = ldexp(randn(rng), rand(rng, (-1060, -300, -60, 0, 0, 0, 60, 300)))
+    near(x) = x * (1 + rand(rng, -9:9) * 2.0^-rand(rng, (10, 30, 52)))
+    @test all(1:4000) do _
+        r = abs(number()) + 5.0e-324
+        o = complex(number(), number())
+        z = rand(rng, Bool) ? complex(near(real(o)), near(imag(o))) : complex(number(), number())
+        f, g = frame(Filtered(), o, r), frame(Filtered(), exact(o), r)
+        s, t = Q(f.scale), g.scale
+        w = exact(z) - exact(o)
+        all(k -> holds(place(f, z)[k], s * (k == 1 ? real(w) : imag(w))) && holds(place(g, z)[k], t * (k == 1 ? real(w) : imag(w))), 1:2) &&
+            holds(square_in(f, r), (Q(r) * s)^2) && holds(square_in(g, r), (Q(r) * t)^2) &&
+            holds(square_in(f, Root(r)), Q(r) * s^2) && holds(toapprox(Q(r) / 3), Q(r) / 3)
+    end
 end
 
 # oracle: exact

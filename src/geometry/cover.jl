@@ -486,7 +486,8 @@ end
     extends(cover, disc)
 
 Whether the open disc covers a point of the target that is not covered yet. The
-cover is not changed. Exact; the cost is that of an insertion.
+discs of the cover do not change, but its workspace does: one task at a time may
+ask a cover. Exact; the cost is that of an insertion.
 Lean: `Target.gain_iff`, `Target.gain_iff_thin`.
 
 ```jldoctest
