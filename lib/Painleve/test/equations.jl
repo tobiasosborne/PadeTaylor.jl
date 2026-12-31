@@ -1,6 +1,6 @@
+include("fixtures.jl")
+
 # A jet in each coordinate solves the equation written out in DLMF 32.2, exactly.
-const Q = Rational{BigInt}
-const CQ = Complex{Q}
 dlmf(::Equation{1}, z, u, p) = 6u^2 + z
 dlmf(e::Equation{2}, z, u, p) = 2u^3 + z * u + parameters(e)[1]
 dlmf(e::Equation{4}, z, u, p) = ((α, β) = parameters(e); p^2 / (2u) + 3u^3 / 2 + 4z * u^2 + 2 * (z^2 - α) * u + β / u)
@@ -11,7 +11,6 @@ dlmf(e::Equation{6}, z, u, p) = ((α, β, γ, δ) = parameters(e);
     (1 / u + 1 / (u - 1) + 1 / (u - z)) * p^2 / 2 - (1 / z + 1 / (z - 1) + 1 / (u - z)) * p +
         u * (u - 1) * (u - z) / (z^2 * (z - 1)^2) * (α + β * z / u^2 + γ * (z - 1) / (u - 1)^2 + δ * z * (z - 1) / (u - z)^2))
 
-vanishes(s) = all(iszero, s)
 @testset "$e over $T" for T in (Q, CQ), e in let i = T <: Complex ? im : 0
             a, b, c, d = 1 // 2 + 2i, -2 // 3 + i, big(3) // 4, -5 // 7 + i
             (PI(), PII(a), PIII(a, b, c, d), PIV(a, b), PV(a, b, c, d), PVI(a, b, c, d))
