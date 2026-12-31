@@ -70,6 +70,18 @@ makes them harder.
 | L3 | A Bäcklund transformation applied to an atlas agrees with the atlas of the transformed equation built directly. | `compare`, within the stated errors | open |
 | L4 | The classical solutions: Airy for P II, Bessel for P III, parabolic cylinder for P IV, Kummer for P V, hypergeometric for P VI. | `SpecialFunctions` and 256-bit series | open |
 
+## S: the science the package is for
+
+The programme is [Spectral Universality](https://github.com/tobiasosborne/spectral-universality):
+which local laws can be inferred from the singularities we observe?
+
+| | `main` computes | checked against | State |
+|---|---|---|---|
+| S1 | The Airy edge. For `q″ = xq + 2q³`, `q ~ √(1+e^E) Ai(x)`, the real poles of `q_E` as curves in `(E, x)`, thousands of them to 30 digits, with validated enclosures. | the zeros of the Fredholm determinant `det(I − (1+e^E) K_s)` of the Airy kernel, that is, the entanglement energies of the edge | open |
+| S2 | The poles of the Painlevé I tritronquée, thousands of them. | the cubic oscillators with prescribed monodromy that describe them | open |
+| S3 | The route back to Padé. From finitely many moments `Tr Ωᵐ` of a positive trace-class operator: the poles and residues of `∂_z log det(I + zΩ)`, with a certificate of which poles positivity forces and to what precision a multiplicity is determined. Scaling dimensions and degeneracies of the Ising and other minimal-model tori from `Z(im)/Z(i)ᵐ`, exact and with noise. | the closed-form partition functions | open |
+| S4 | The test beyond free particles in the programme: the weighted Airy kernel of the XXZ domain wall. | the programme's stated proposal | open |
+
 ## A: attack
 
 | | Task | State |
