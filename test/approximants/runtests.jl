@@ -32,4 +32,5 @@ end
 include("diagnostics.jl")
 include("numerics.jl")
 include("directions.jl")
+include("tails.jl")
 end

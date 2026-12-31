@@ -1,4 +1,31 @@
 abstract type AbstractFeature{S} end
+"""
+    Feature
+
+A pole or zero of the model: `location`, `multiplicity`, `error`, and for poles
+the `leading` Laurent coefficient and the `residue`. Four flags qualify it.
+
+- `extrapolated`: the feature lies beyond the read domain of the model. At one
+  resolution length `ρ = r/(N+1)` before a pole at depth `r`, the error estimate
+  exceeds the size of the pole there. At a zero it exceeds the size the function
+  has at the distance `ρ`. The location is a hint only.
+- `uncertain`: `error` does not bound the location. It exceeds `ρ`, or `ρ/10`
+  for a simple Padé pole, or another root lies within four times `error`, or
+  another Padé pole without a zero next to it within `2ρ`, or the order is
+  unresolved, or the density is suspect.
+- `small_residue`, `near_zero`: raw evidence of a spurious pole. `spurious`
+  combines them with the evidence of the jet.
+
+Without the first two flags, `error` contains the distance to the true pole or
+zero under the factor-ten model of `errorprofile`.
+
+```jldoctest; setup = :(using PadeTaylor)
+julia> p = only(singularities(build(PadeKernel(1, 1), ones(3))));
+
+julia> p.location, p.extrapolated, p.uncertain
+(1.0 + 0.0im, false, false)
+```
+"""
 struct Feature{S} <: AbstractFeature{S}
     location::Complex{S}
     multiplicity::Int
@@ -7,19 +34,29 @@ struct Feature{S} <: AbstractFeature{S}
     error::S
     small_residue::Bool
     near_zero::Bool
-    unresolved::Bool
+    extrapolated::Bool
+    uncertain::Bool
     supported::Bool
 end
 """
     CutFeature
 
-An alternating chain of poles and zeros with a putative branch endpoint,
-a direction and a physical location uncertainty. No isolated pole order
-is assigned to a cut.
+An alternating chain of poles and zeros on a ray with a putative branch point
+at `location`, its `direction`, an `error` and the number of `members`. No pole
+order is assigned to a cut. Poles which the model locates, those that are neither
+`extrapolated` nor `uncertain`, are never members of a cut, so a row of
+true poles is a cut at most beyond them. Such a cut is `extrapolated`: the
+estimate shortly before it exceeds the value of the model, and the coefficients
+of the jet do not show its distance.
 
-```julia
-f = [0.; -1 ./ (1:30)]
-any(p -> p isa CutFeature, singularities(build(PadeKernel(15,15), f)))
+The logarithm log(1-z) has a cut from 1:
+
+```jldoctest; setup = :(using PadeTaylor)
+julia> f = [0.; -1 ./ (1:30)];
+
+julia> [(c isa CutFeature, c.extrapolated) for c in singularities(build(PadeKernel(15, 15), f)) if !c.spurious]
+1-element Vector{Tuple{Bool, Bool}}:
+ (1, 0)
 ```
 """
 struct CutFeature{S} <: AbstractFeature{S}
@@ -27,10 +64,11 @@ struct CutFeature{S} <: AbstractFeature{S}
     direction::Complex{S}
     error::S
     members::Int
+    extrapolated::Bool
 end
 function Base.getproperty(c::CutFeature, s::Symbol)
     s === :spurious && return false
-    s === :unresolved && return true
+    s === :uncertain && return true
     s === :multiplicity && return 0
     return getfield(c, s)
 end
@@ -39,6 +77,12 @@ function Base.getproperty(p::Feature, k::Symbol)
     return getfield(p, k)
 end
 Base.propertynames(p::Feature, private::Bool = false) = (fieldnames(typeof(p))..., :spurious)
+# Physical location and error.
+function _place(a, z, err)
+    S = typeof(err)
+    x = a.scale * z
+    return a.centre + x, err * a.scale + eps(S) * (abs(a.centre) + abs(x))
+end
 struct _Root{S}
     z::Complex{S}
     count::Int
@@ -134,6 +178,24 @@ end
 # cluster. Every lower derivative must nearly vanish at the polished
 # centre, relative to its own absolute Horner majorant.
 struct AlgebraicRoots end
+# An error δu of the jet multiplies τ by exp(∬δu/w), with one integral at a simple
+# pole. This is the first order of that for a relative error of all coefficients,
+# in moduli and up to the degree of the model. Beyond the nearest pole it exceeds
+# the rounding of the evaluation by far.
+function _jet_shift(a, H, r)
+    weight = inv(abs(_logweight(a.kernel.density)))
+    for _ in 1:H
+        weight *= a.scale * r
+    end
+    # The coefficient u_j meets those of q up to degree n-H-j.
+    below = total = zero(r)
+    for i in 0:(a.n - H)
+        below += abs(float(a.q[i + 1])) * r^i
+        j = a.n - H - i
+        total += below * abs(float(a.data[j + 1])) * r^j / prod(l -> j + l, 1:H)
+    end
+    return total * weight
+end
 # A Padé difference c t^k/q² induces a perturbation c t^k/p of
 # the denominator. The tau model needs the omitted term before the
 # logarithmic derivatives. Add rounding in the absolute polynomial.
@@ -148,6 +210,7 @@ function _perturbation(a, z)
         amplitude /= v
     else
         H = _height(a.kernel.density)
+        arithmetic += e.roundoff * _jet_shift(a, H, r)
         amplitude /= abs(_logweight(a.kernel.density))
         for i in 1:H
             amplitude *= a.scale * r / (e.power + i)
@@ -314,69 +377,53 @@ function _single_mode(a, r)
     return z
 end
 
-function _feature(a, r, l, lead, res, small, close, supported = false, uncertain = false)
-    S = typeof(r.error)
-    err = r.error
-    if !iszero(lead)
-        δ = _perturbation(a, r.z)
-        k = r.count
-        c = abs(last(_horner(a.q, a.n, r.z, Val(k + 1))))
-        # The polished centre solves D^(k-1)q=0. Bound perturbations
-        # of this derivative on the local scale |z|/(N+1).
-        single = _single_mode(a, r)
-        if !(single isa NoFit)
-            err += abs(single - r.z) + eps(S) * abs(single) * (a.order + 1)
-        elseif iszero(c) || !isfinite(δ)
-            uncertain = true
-        else
-            err += δ * ((a.order + 1) / abs(r.z))^(k - 1) / (k * c)
-        end
-        uncertain |= !isfinite(err) || err * (a.order + 1) > abs(r.z) || a.suspect
-    end
-    z = a.centre + a.scale * r.z
-    physical = err * a.scale + eps(S) * (abs(a.centre) + abs(a.scale * r.z))
-    return Feature{S}(z, l, lead, res, physical, small, close, r.unresolved || uncertain, supported)
-end
-# The tail is measured at the first obstruction. Farther poles require
-# independent continuation. Keep their locations but make the extrapolation
-# explicit, including in the case of an unresolved first cluster.
-function _clearance(a, poles)
-    S = _measuretype(eltype(a.q))
-    if _isexact(eltype(a.q)) && a.kernel isa PadeKernel && a.m < a.kernel.m && a.n < a.kernel.n
-        return S(Inf)
-    end
-    r = S(Inf)
-    for p in poles
-        p.spurious && continue
-        r = min(r, abs(p.location - a.centre))
-    end
-    return r
-end
-function _limit_extrapolation!(poles, a, tol)
-    r = _clearance(a, poles)
-    for (i, p) in pairs(poles)
-        if p isa Feature && abs(p.location - a.centre) > r * (1 + tol.cluster)
-            poles[i] = Feature(
-                p.location, p.multiplicity, p.leading, p.residue, p.error,
-                p.small_residue, p.near_zero, true, p.supported
-            )
-        end
-    end
-    return poles
-end
+# Is ten times the estimate at depth x, which is what a read may be off by, small
+# compared with the size of the feature?
+_beyond(a, x, size) = !(10a.profile(x) < size)
 
+function _feature(a, r, l, lead, res, small, close, others, mates; supported = false)
+    S = typeof(r.error)
+    k = r.count
+    ρ = abs(r.z) / (a.order + 1)
+    err = r.error
+    uncertain = r.unresolved || a.suspect
+    δ = _perturbation(a, r.z)
+    c = abs(last(_horner(a.q, a.n, r.z, Val(k + 1))))
+    # The polished centre solves D^(k-1)q=0. Bound perturbations of this
+    # derivative on the local scale ρ, with the factor ten allowed for reads.
+    single = _single_mode(a, r)
+    if !(single isa NoFit)
+        err += abs(single - r.z) + eps(S) * abs(single) * (a.order + 1)
+    elseif iszero(c) || !isfinite(δ)
+        uncertain = true
+    else
+        err += 10δ * inv(ρ)^(k - 1) / (k * c)
+    end
+    uncertain |= !(err < ρ)
+    # A multiple pole which the table cannot resolve appears as a simple one nearby, and the
+    # linear bound knows nothing of the other order. Its error is then a notable part of ρ.
+    # The density fixes the order for tau.
+    uncertain |= a.kernel isa PadeKernel && k == 1 && !(10err < ρ)
+    # The linear bound fails if a neighbouring root is that close. Two simple poles
+    # within 2ρ may stand for one double pole.
+    uncertain |= any(s -> s.z != r.z && abs(s.z - r.z) < 4err, others)
+    uncertain |= any(s -> s.z != r.z && abs(s.z - r.z) < 2ρ, mates)
+    extrapolated = _beyond(a, r.z * (1 - inv(S(a.order + 1))), S(abs(lead) / (a.scale * ρ)^l))
+    z, error = _place(a, r.z, err)
+    return Feature{S}(z, l, lead, res, error, small, close, extrapolated, uncertain, supported)
+end
 function singularities(a::Model{<:TauKernel})
     tol = _settings(a.kernel, eltype(a.q))
     d = a.kernel.density
-    features = map(_poles(a, tol)) do r
+    poles = _poles(a, tol)
+    return map(poles) do r
         l = _height(d)
         lead = _logweight(d) * r.count
         for i in 1:(l - 1)
             lead *= -i
         end
-        _feature(a, r, l, lead, l == 1 ? lead : zero(lead), false, false)
+        _feature(a, r, l, lead, l == 1 ? lead : zero(lead), false, false, poles, ())
     end
-    return _limit_extrapolation!(features, a, tol)
 end
 # The residue of a multiple pole is the (l-1)st divided derivative of
 # p divided by the deflated denominator.
@@ -419,6 +466,7 @@ function _cut_axis(poles, zeros, N, tol)
     return NoFit()
 end
 
+_trusted(p) = !(p.spurious || p.extrapolated || p.uncertain)
 function _analysis(a::Model{<:PadeKernel})
     tol = _settings(a.kernel, eltype(a.q))
     p = complex.(float.(_numerator(a)))
@@ -429,46 +477,49 @@ function _analysis(a::Model{<:PadeKernel})
     a.n == 0 && return info, results
     zeros = all(iszero, p) ? _Root{S}[] : _roots(p, tol)
     poles = _poles(a, tol)
-    axis = _cut_axis(poles, zeros, a.order, tol)
+    cancelled(r) = any(x -> abs(x.z - r.z) <= tol.distance * abs(r.z), zeros)
+    mates = filter(!cancelled, poles)
+    features = map(poles) do r
+        lead, res = _laurent(p, q, r.z, r.count)
+        scale = maximum(i -> abs(float(a.data[i + 1])) * abs(r.z)^i, 0:min(a.order, 2))
+        small = abs(lead) <= tol.residue * scale * abs(r.z)^r.count
+        strong = info isa RadiusEstimate && info.kind == Pole && info.exponent_error < 1 &&
+            abs(info.exponent + r.count) <= info.exponent_error &&
+            abs(info.distance - a.scale * abs(r.z)) <= info.uncertainty + sqrt(eps(S)) * info.distance
+        # A tiny residue can be real if the jet independently resolves
+        # its pole. Preserve both raw flags and record that evidence.
+        _feature(a, r, r.count, lead * a.scale^r.count, res * a.scale, small, cancelled(r), poles, mates; supported = strong)
+    end
+    # The poles that stand for a cut move with the order. A pole whose location is
+    # certain is none of them, also if it is one of a row.
+    loose = poles[map(!_trusted, features)]
+    axis = _cut_axis(loose, zeros, a.order, tol)
     if !(axis isa NoFit)
         chain = [
-            r for r in poles if abs(r.z / abs(r.z) - axis) * (a.order + 1) <= 2 &&
-                !any(z -> abs(z.z - r.z) <= tol.distance * abs(r.z), zeros)
+            r for r in loose if abs(r.z / abs(r.z) - axis) * (a.order + 1) <= 2 && !cancelled(r)
         ]
         isempty(chain) && throw(KernelFailure("Unresolved pole-zero chain. Increase the jet precision."))
         distance = abs(first(chain).z) * a.scale
         width = distance / sqrt(S(a.order + 1))
+        x = first(chain).z * (1 - inv(S(a.order + 1)))
+        value = first(_horner(p, length(p) - 1, x, Val(1))) / first(_horner(q, a.n, x, Val(1)))
+        hint = _beyond(a, x, S(abs(value)))
         if info isa RadiusEstimate && info.kind != Pole && abs(info.distance - distance) <= width
             width = max(width, info.uncertainty)
             distance = info.distance
+            hint = false
         else
             if info isa RadiusEstimate
                 width = max(width, abs(info.distance - distance) + info.uncertainty)
             end
             info = UnresolvedRadius(distance, width)
         end
-        push!(results, CutFeature{S}(a.centre + distance * axis, axis, width, length(chain)))
-        filter!(r -> !(r in chain), poles)
+        push!(results, CutFeature{S}(a.centre + distance * axis, axis, width, length(chain), hint))
+        features = features[map(r -> !(r in chain), poles)]
     end
-    for r in poles
-        lead, res = _laurent(p, q, r.z, r.count)
-        scale = maximum(i -> abs(float(a.data[i + 1])) * abs(r.z)^i, 0:min(a.order, 2))
-        small = abs(lead) <= tol.residue * scale * abs(r.z)^r.count
-        close = any(x -> abs(x.z - r.z) <= tol.distance * abs(r.z), zeros)
-        strong = info isa RadiusEstimate && info.kind == Pole && info.exponent_error < 1 &&
-            abs(info.exponent + r.count) <= info.exponent_error &&
-            abs(info.distance - a.scale * abs(r.z)) <= info.uncertainty + sqrt(eps(S)) * info.distance
-        # A tiny residue can be real if the jet independently resolves
-        # its pole. Preserve both raw flags and record that evidence.
-        uncertain = info isa NoSingularity || (info isa RadiusEstimate && info.exponent_error >= 1)
-        if r.count == 1 && any(s -> s.z != r.z && abs(s.z - r.z) * (a.order + 1) < abs(r.z), poles)
-            uncertain = true
-        end
-        push!(results, _feature(a, r, r.count, lead * a.scale^r.count, res * a.scale, small, close, strong, uncertain))
-    end
-    _limit_extrapolation!(results, a, tol)
+    append!(results, features)
     if info isa UnresolvedRadius
-        i = findfirst(r -> !r.unresolved && !r.spurious, results)
+        i = findfirst(_trusted, results)
         if i !== nothing
             distance = abs(results[i].location - a.centre)
             info = UnresolvedRadius(distance, max(info.uncertainty, abs(distance - info.distance)))
@@ -482,7 +533,6 @@ function functionzeros(a::Model)
     tol = _settings(a.kernel, eltype(a.q))
     num = _numerator(a)
     roots = _roots(num, tol)
-    clearance = _clearance(a, singularities(a))
     if a.kernel isa TauKernel
         poles = _poles(a, tol)
         filter!(r -> !any(s -> s.count > 1 && abs(s.z - r.z) <= tol.cluster * abs(s.z), poles), roots)
@@ -498,12 +548,16 @@ function functionzeros(a::Model)
             q = q^_height(d)
             d isa LogDensity || (c *= abs(_logweight(d)) / a.scale^_height(d))
         end
+        S = typeof(r.error)
+        ρ = abs(r.z) / (a.order + 1)
         e = errorprofile(a)(r.z)
-        bad = iszero(c) || iszero(q) || !isfinite(e) || a.suspect ||
-            a.scale * abs(r.z) > clearance * (1 + tol.cluster)
-        δ = bad ? r.error : r.error + (10e * q / c)^(one(r.error) / k)
-        bad |= !isfinite(δ) || δ * (a.order + 1) > max(abs(r.z), a.profile.h)
-        x = _Root(r.z, k, δ, r.unresolved || bad)
-        _feature(a, x, k, zero(r.z), zero(r.z), false, false)
+        bad = r.unresolved || a.suspect || iszero(c) || iszero(q) || !isfinite(e)
+        err = bad ? r.error : r.error + (10e * q / c)^(one(S) / k)
+        # A zero at the centre has the resolution of the scale h.
+        bad |= !(err < max(ρ, a.profile.h / (a.order + 1)))
+        bad |= any(s -> s.z != r.z && abs(s.z - r.z) < 4err, roots)
+        z, error = _place(a, r.z, err)
+        zeroth = zero(r.z)
+        Feature{S}(z, k, zeroth, zeroth, error, false, false, _beyond(a, r.z, c / q * max(ρ, a.profile.h / (a.order + 1))^k), bad, false)
     end
 end

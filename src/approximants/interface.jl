@@ -60,9 +60,9 @@ struct WorkingPrecision end
 """
     PadeKernel(m, n[, tolerance])
 
-For a normal floating entry use one pivoted solve bordered by the
-preceding equation and two additional right-hand sides. Rank loss and
-exact arithmetic use the first dependent column of rows `m+1:m+n` of the jet convolution. Strip common
+For a normal floating entry use one pivoted solve. Rank loss and exact
+arithmetic use the first dependent column of rows `m+1:m+n` of the jet convolution. A recurrence
+through the entries below `[m/n]` records their innovations for `errorprofile`. Strip common
 initial zeros and normalise `q[0]=1`. The returned `defect` is the number of
 lost orders when Baker normalisation is impossible. The unreduced Frobenius
 pair is recovered by multiplying both polynomials by `t^defect`, up to a unit.
@@ -162,21 +162,27 @@ TauKernel(d) = TauKernel(d, WorkingPrecision())
     KernelWorkspace(T, N)
 
 Private storage for one task, reused by `build!` through order `N`. The two
-matrices store convolution columns and their polynomial witnesses.
+matrices store convolution columns and their polynomial witnesses. The concrete type
+is `KernelWorkspace{T, S}` with `S = float(real(T))`.
 
 ```julia
 ws = KernelWorkspace(ComplexF64, 30)
 ```
 """
-struct KernelWorkspace{T}
+struct KernelWorkspace{T, S}
     p::Vector{T}
     q::Vector{T}
     data::Vector{T}
-    projection::Vector{T}
     w::Vector{T}
+    reversed::Vector{T}
+    record::Vector{S}
+    envelope::Vector{S}
+    levels::Vector{Float64}
     columns::Matrix{T}
     witness::Matrix{T}
     pivot::Vector{Int}
+    spare::Vector{T}
+    sound::Vector{T}
 end
 
 """
@@ -226,6 +232,23 @@ struct DensityMismatch{S} <: Exception
 end
 Base.showerror(io::IO, e::DensityMismatch) = print(io, "Tau tail suggests a singularity at depth ", e.depth, ". Check the density or use Padé.")
 struct DecayObserved end
+
+"""
+    UnboundedTail
+
+The jet gives no bound on its missing terms, because its innovations start
+only in the second half of the record (see `errorprofile`). Thrown by `radius_at` and `read_domain`. The pointwise profile is
+`Inf` away from the centre.
+
+```julia
+p = errorprofile(build(TaylorKernel(), [0.0, 0.0, 0.0, 1.0]))
+try radius_at(p, 1e-8) catch e; e isa UnboundedTail end
+```
+"""
+struct UnboundedTail <: Exception
+    order::Int
+end
+Base.showerror(io::IO, e::UnboundedTail) = print(io, "The jet of order ", e.order, " does not bound its missing terms. Supply more coefficients or expand elsewhere.")
 struct KernelFailure <: Exception
     message::String
 end
@@ -296,22 +319,38 @@ function evaluation_error end
 """
     errorprofile(a)
 
-Estimate the absolute local error at the signed or complex parameter `t`.
-For Padé the directional denominator comes from
-`PadeTaylor.Approximants.Pade.adjacent`. This is a local estimate without
-inherited error. Use `radial_error` for discs and `read_domain` for rays.
+Estimate the absolute local error at the signed or complex parameter `t`, without
+inherited error. The true error may exceed the estimate up to ten times.
+Use `radial_error` for discs and `read_domain` for rays.
 
-```julia
-e = errorprofile(build(TaylorKernel(), [1.,1.,1.]))
-e(0.5) <= e(1.)
+The missing terms are forecast by one rule. Order `k` of the jet brings an innovation: `uₖ`
+for Taylor, `τₖ` for tau, and for Padé the first missed coefficient of the
+entry of the table with contact through order `k-1`, over the square of the size of its
+denominator. The rule assumes that their moduli have a log-concave envelope, touched at least once in
+every five consecutive orders. The least line above the last ten logarithms then lies above
+all later ones and gives a geometric tail. See Lean `PadeTaylor.Approximants.Tail.tail_le`
+and, for the denominator, `PadeTaylor.Approximants.Pade.adjacent`.
+
+The estimate is `Inf` where the jet gives no bound, and `radius_at` and `read_domain` throw
+`UnboundedTail`. A jet whose second half vanishes is taken for a polynomial. No jet
+can tell a series with growing gaps, such as `Σ z^(4^k)`, from one.
+
+The jet of 1/(1-t) has the exact tail t³¹/(1-t):
+
+```jldoctest; setup = :(using PadeTaylor)
+julia> e = errorprofile(build(TaylorKernel(), ones(31)));
+
+julia> isapprox(e(0.5), 0.5^31 / (1 - 0.5); rtol = 1e-4)
+true
 ```
 """
 function errorprofile end
 """
     radius_at(profile,tol[,direction])
 
-Largest centred read disc in local units, or first exit along a ray. Throws for an empty sublevel set.
-An unbounded set has radius `Inf`.
+Depth of a centred disc in local units on which the estimate stays below `tol`, or its first
+exit along a ray. The disc is found from an upper bound of the estimate, which costs it a few per cent.
+Throws for an empty sublevel set and an `UnboundedTail`. An unbounded set has radius `Inf`.
 
 ```julia
 radius_at(errorprofile(build(TaylorKernel(), ones(8))), 1e-4) < 1
@@ -322,8 +361,8 @@ function radius_at end
 """
     radial_error(profile, ρ)
 
-Monotone maximum error over the closed local disc. Numerical angular
-maximisation is used up to the nearest denominator zero.
+Upper bound of the estimate over the closed local disc, nondecreasing in `ρ`. It is `Inf` from
+shortly before the first zero of the denominator.
 
 ```julia
 radial_error(errorprofile(build(TaylorKernel(),ones(8))),0.5)>0
@@ -336,7 +375,8 @@ function radial_error end
 
 Star-shaped part of the pointwise sublevel set visible along segments
 from zero. A point beyond an intervening pole is excluded even if the
-pointwise error there is small.
+pointwise error there is small. Construction finds the disc of `radius_at`. In this disc `in` is one
+comparison, elsewhere it costs some five to twenty reads of the model.
 
 ```julia
 0.1im in read_domain(errorprofile(build(TaylorKernel(),ones(12))),1e-8)
@@ -372,10 +412,9 @@ function radius end
 """
     singularities(a)
 
-Physical locations, multiplicities, leading Laurent coefficients, uncertainty,
-residue and proximity flags for the model. A `CutFeature` represents a
-pole-zero chain. A flagged candidate is not evidence
-of a pole of the germ. Root analysis is diagnostic and may allocate.
+The poles of the model as `PadeTaylor.Feature`s, and at most one `CutFeature` for a chain of poles
+and zeros. Read a location only within its `error`, and only if the feature is neither `extrapolated` nor
+`uncertain` nor `spurious`. Root analysis allocates.
 
 ```julia
 only(singularities(build(PadeKernel(1,1), ones(3)))).multiplicity == 1
@@ -385,7 +424,7 @@ function singularities end
 """
     functionzeros(a)
 
-Zeros of the model with multiplicity and location uncertainty. Excludes
+Zeros of the model as `PadeTaylor.Feature`s, with the same flags as `singularities`. Excludes
 removable numerator factors at multiple tau zeros.
 
 ```julia

@@ -1,13 +1,19 @@
 function KernelWorkspace(::Type{T}, N::Integer) where {T}
     N >= 0 || throw(ArgumentError("Supply a nonnegative order."))
     return KernelWorkspace(
-        zeros(T, N + 3), zeros(T, N + 3), zeros(T, N + 1), zeros(T, N + 1), zeros(T, N + 2),
-        zeros(T, N + 4, N + 1), zeros(T, N + 1, N + 1), zeros(Int, N + 1)
+        zeros(T, N + 3), zeros(T, N + 8), zeros(T, N + 1), zeros(T, N + 2),
+        zeros(T, 2N + 12), zeros(_measuretype(T), N + 3), zeros(_measuretype(T), N + 3), zeros(N + 3),
+        zeros(T, 2N + 12, max(N + 1, 4)), zeros(T, N + 1, N + 1), zeros(Int, N + 1),
+        zeros(T, N + 8), zeros(T, N + 8)
     )
 end
 
 _measuretype(::Type{T}) where {T} = float(real(T))
 _isexact(::Type{T}) where {T} = real(T) <: Rational
+_fixed(::Type{T}) where {T} = real(T) <: Rational{<:Base.BitInteger}
+# Within a factor √2 of the modulus, without its square root.
+@inline _size(x::Real) = abs(float(x))
+@inline _size(x) = abs(float(real(x))) + abs(float(imag(x)))
 function KernelTolerance(::Type{T}) where {T}
     S = _measuretype(T)
     e = eps(S)
@@ -22,23 +28,60 @@ function _order(k::PadeKernel, N)
 end
 
 # A binary change of independent variable. Multiplying f_j by 2^(sj)
-# subtracts s from this exponent, even with missing terms.
+# subtracts s from this exponent, even with missing terms. Take it from the
+# least line above all exponents at the middle order, so that faint
+# coefficients at either end have no say.
 function _balance(a, N)
-    i, j = 0, N
-    while i < j && iszero(a[i + 1])
-        i += 1
-    end
-    while i < j && iszero(a[j + 1])
+    i = _first(a, N)
+    i < 0 && return 0
+    j = N
+    while iszero(a[j + 1])
         j -= 1
     end
     i == j && return 0
-    return fld(exponent(abs(float(a[i + 1]))) - exponent(abs(float(a[j + 1]))), j - i)
+    c = i + j
+    while true
+        l, r, d = i, j, j - i
+        yi, yj = _exponent(a[i + 1]), _exponent(a[j + 1])
+        yl, yr = yi, yj
+        for k in 0:N
+            iszero(a[k + 1]) && continue
+            y = _exponent(a[k + 1])
+            if 2k <= c
+                (y - yl) * d > (yj - yi) * (k - l) && ((l, yl) = (k, y))
+            else
+                (y - yr) * d > (yj - yi) * (k - r) && ((r, yr) = (k, y))
+            end
+        end
+        # Round to the nearest binade, ties towards the lower.
+        l == i && r == j && return fld(2 * (yi - yj) + d - 1, 2d)
+        i, j = l, r
+    end
+    return
 end
 _binary(x::Real, b) = ldexp(x, b)
 _binary(x::Complex, b) = complex(ldexp(real(x), b), ldexp(imag(x), b))
 _weight(x, b) = iszero(b) ? x : _binary(x, b)
-_weight(x::Rational, b) = x
-_weight(x::Complex{<:Rational}, b) = x
+_weight(x::Union{Rational, Complex{<:Rational}}, b) = b < 0 ? x // big(2)^-b : x * big(2)^b
+_weight(x::Union{Rational{I}, Complex{Rational{I}}}, b) where {I <: Base.BitInteger} = x
+# w_j = 2^(bj) v_j. Multiplication by a power of two is exact and faster than
+# ldexp as long as the power itself is a normal number.
+function _balance!(w, v, N, b)
+    S = _measuretype(eltype(v))
+    if S <: Base.IEEEFloat && abs(b) * N < exponent(floatmax(S))
+        h = c = ldexp(one(S), b)
+        w[1] = v[1]
+        @inbounds for j in 1:N
+            w[j + 1] = v[j + 1] * c
+            c *= h
+        end
+    else
+        @inbounds for j in 0:N
+            w[j + 1] = _weight(v[j + 1], b * j)
+        end
+    end
+    return
+end
 
 build(k, v::AbstractVector) = build(k, LocalJet(v))
 function build(k, j::LocalJet)
@@ -57,22 +100,25 @@ function build!(ws::KernelWorkspace{T}, k, j::LocalJet) where {T}
         ws.data[i] = x
     end
     tol = _settings(k, T)
-    b = _balance(ws.data, N)
-    stride, offset = _support!(ws.data, ws.projection, N, b, tol)
-    stride > 1 && (b = _balance(ws.data, N))
-    m, n, d, cond, spread = _construct!(ws, k, N, j.scale, tol, b, stride)
+    # A power of two may overflow a machine rational.
+    b = _fixed(T) ? 0 : _balance(ws.data, N)
+    _balance!(ws.w, ws.data, N, b)
+    exact = _isexact(T)
+    loss = exact ? zero(_measuretype(T)) : _denoise!(ws, N, 128tol.rank)
+    origin = exact ? loss : _origin!(ws.levels, ws.w, N, _measuretype(T))
+    m, n, d, cond = _construct!(ws, k, N, j.scale, tol, b)
     for (v, l) in ((ws.p, m), (ws.q, n)), i in 1:(l + 1)
         isfinite(v[i]) || throw(KernelFailure("Coefficient overflow. Rescale or increase precision."))
     end
     suspect, limit = _decay(ws, k, N, n, b, tol)
-    profile = _profile(ws, k, N, m, n, d, spread, b, j.scale, stride, offset, tol, suspect, limit)
+    profile = _profile(ws, k, N, m, n, d, cond, loss, origin, b, j.scale, suspect, limit, tol)
     return Model(k, j.centre, j.scale, ws.data, ws.p, ws.q, N, m, n, d, cond, profile, suspect, limit)
 end
 
-function _construct!(ws::KernelWorkspace{T}, ::TaylorKernel, N, R, tol, b, stride) where {T}
+function _construct!(ws::KernelWorkspace{T}, ::TaylorKernel, N, R, tol, b) where {T}
     copyto!(ws.p, 1, ws.data, 1, N + 1)
     ws.q[1] = one(T)
-    return N, 0, 0, one(_measuretype(T)), zero(_measuretype(T))
+    return N, 0, 0, one(_measuretype(T))
 end
 
 # The signed residual of column j is A*witness[:,j]. No normality
@@ -102,7 +148,7 @@ function _dependence!(ws::KernelWorkspace{T}, m, n, tol) where {T}
         end
         pivot = 0
         for i in 1:n
-            if !iszero(A[i, j]) && (pivot == 0 || abs2(A[i, j]) > abs2(A[pivot, j]))
+            if !iszero(A[i, j]) && (pivot == 0 || _size(A[i, j]) > _size(A[pivot, j]))
                 pivot = i
             end
         end
@@ -132,95 +178,79 @@ function _dependence!(ws::KernelWorkspace{T}, m, n, tol) where {T}
     throw(KernelFailure("No finite convolution relation. Rescale the jet or increase precision."))
 end
 
-# Solve the normalised system by row-pivoted elimination. One border
-# (row m, column n+1) and a right hand side e₁ give both neighbours
-# without two further factorisations. Store rows contiguously.
-function _border!(ws::KernelWorkspace{T}, m, n, tol) where {T}
-    A, f, q = ws.columns, ws.w, ws.q
-    S = real(T)
+# Solve the normalised system of the entry [m/n] by row-pivoted elimination, with
+# rows stored contiguously and the right hand side as last column. The reversed
+# jet has order N ≥ m+n.
+function _solve!(ws::KernelWorkspace{T}, q, N, m, n, tol) where {T}
+    A, f, t = ws.columns, ws.w, ws.reversed
+    S = _measuretype(T)
     peak, small = zero(S), S(Inf)
-    @inbounds for i in 1:(n + 1)
-        k = i == n + 1 ? m : m + i
-        for j in 1:(n + 1)
-            A[j, i] = j > k ? zero(T) : f[k + 1 - j]
+    lead = size(A, 1)
+    @inbounds for i in 1:n
+        row = (i - 1) * lead
+        for k in _blocks(n - 1)
+            _store!(A, row + k, _load(t, N - m - i + k + 1))
         end
-        A[n + 2, i] = -f[k + 1]
-        A[n + 3, i] = i == 1 ? one(T) : zero(T)
+        A[row + n + 1] = -f[m + i + 1]
     end
     @inbounds for j in 1:n
-        l = j
+        l, x = j, _size(A[j, j])
         for i in (j + 1):n
-            if abs(A[j, i]) > abs(A[j, l])
-                l = i
-            end
+            y = _size(A[j, i])
+            l = ifelse(y > x, i, l)
+            x = max(x, y)
         end
-        x = abs(A[j, l])
         peak = max(peak, x)
         small = min(small, x)
+        pivot = inv(A[j, l])
         # Numerical rank loss returns to the homogeneous algorithm.
-        x > tol.rank * peak || return false, one(S), zero(S)
+        x > tol.rank * peak && isfinite(pivot) || return false, one(S)
         if l != j
-            for k in j:(n + 3)
-                A[k, j], A[k, l] = A[k, l], A[k, j]
+            for k in (4 * ((j - 1) ÷ 4)):4:n
+                upper, lower = _load(A, (j - 1) * lead + k), _load(A, (l - 1) * lead + k)
+                _store!(A, (j - 1) * lead + k, lower)
+                _store!(A, (l - 1) * lead + k, upper)
             end
         end
-        for i in (j + 1):(n + 1)
-            c = A[j, i] / A[j, j]
-            @simd for k in (j + 1):(n + 3)
-                A[k, i] -= c * A[k, j]
-            end
+        A[j, j] = pivot
+        # Whole blocks also overwrite entries left of the pivot, which
+        # are not used again.
+        for i in (j + 1):n
+            first = 4 * (j ÷ 4)
+            _axpy!(A, (i - 1) * lead + first, -A[j, i] * pivot, (j - 1) * lead + first, n - first)
         end
+    end
+    @inbounds for l in (n + 2):(n + 4)
+        q[l] = zero(T)
     end
     @inbounds for i in n:-1:1
-        s = A[n + 2, i]
-        for j in (i + 1):n
-            s -= A[j, i] * q[j + 1]
-        end
-        q[i + 1] = s / A[i, i]
+        s = A[n + 1, i] - (i < n ? _correlate(A, (i - 1) * lead + i, q, i + 1, n - i - 1) : zero(T))
+        q[i + 1] = s * A[i, i]
     end
     q[1] = one(T)
-    # Right neighbour: cancel qₙ by adding a multiple of A⁻¹e₁.
-    # Left neighbour: divide the residual in row m by the Schur pivot.
-    invcorner = A[n + 3, n] / A[n, n]
-    schur = A[n + 1, n + 1]
-    if iszero(invcorner) || iszero(schur) || !isfinite(peak / small)
-        return false, one(S), zero(S)
-    end
-    # Divide before multiplying: the square of a small residual underflows.
-    left = abs(A[n + 2, n + 1])
-    c = abs2(q[n + 1]) / abs(invcorner) + left * (left / abs(schur))
-    return isfinite(c), peak / small, c
+    return true, peak / small
 end
 
-function _construct!(ws::KernelWorkspace{T}, k::PadeKernel, N, R, tol, b, stride) where {T}
+function _construct!(ws::KernelWorkspace{T}, k::PadeKernel, N, R, tol, b) where {T}
     m, n = k.m, k.n
-    h = _isexact(T) ? 0 : b
-    # Minimise the spread of the equilibrated endpoints for pivoting.
-    # This rounds to the nearest binade, breaking ties towards the lower.
-    if !_isexact(T) && N > 0 && !iszero(ws.data[1]) && !iszero(ws.data[N + 1])
-        diff = exponent(abs(ws.data[1])) - exponent(abs(ws.data[N + 1]))
-        h += 2 * (diff - h * N) > N
-    end
+    # Reverse the jet, so that a convolution runs forward in both factors.
+    V, q, t = ws.witness, ws.q, ws.reversed
+    dropped = false
     @inbounds for i in 0:N
-        ws.w[i + 1] = _weight(ws.data[i + 1], h * i)
+        t[N + 1 - i] = ws.w[i + 1]
+        dropped |= iszero(ws.w[i + 1]) & !iszero(ws.data[i + 1])
     end
-    V, p, q = ws.witness, ws.p, ws.q
+    @inbounds for i in (N + 2):length(t)
+        t[i] = zero(T)
+    end
     S = _measuretype(T)
     d = 0
-    normal, cond, spread = if !_isexact(T) && stride == 1 && min(m, n) > 0
-        _border!(ws, m, n, tol)
-    else
-        false, one(S), zero(S)
-    end
+    normal, cond = !_isexact(T) && min(m, n) > 0 ? _solve!(ws, q, N, m, n, tol) : (false, one(S))
     if normal
-        spread = ldexp(spread, (b - h) * (N + 1))
-    else
-        if !_isexact(T) && h != b
-            h = b
-            @inbounds for i in 0:N
-                ws.w[i + 1] = _weight(ws.data[i + 1], h * i)
-            end
+        while n > 0 && iszero(q[n + 1])
+            n -= 1
         end
+    else
         j, cond = _dependence!(ws, m, n, tol)
         while d < j - 1 && iszero(V[d + 1, j])
             d += 1
@@ -229,33 +259,45 @@ function _construct!(ws::KernelWorkspace{T}, k::PadeKernel, N, R, tol, b, stride
         @inbounds for l in 0:n
             q[l + 1] = V[d + l + 1, j] / V[d + 1, j]
         end
-        spread = zero(S)
-    end
-    @inbounds for l in 1:n
-        q[l + 1] = _weight(q[l + 1], -h * l)
     end
     q[1] = one(T)
-    m -= d
-    if m < 0
-        p[1] = zero(T)
-        return 0, n, d, cond, spread
+    @inbounds for l in (n + 2):(n + 4)
+        q[l] = zero(T)
     end
-    @inbounds for i in 0:m
-        s = zero(T)
-        scale = zero(_measuretype(T))
-        for l in 0:min(i, n)
-            x = q[l + 1] * ws.data[i - l + 1]
-            s += x
-            if !_isexact(T)
-                scale += abs(x)
-            end
+    # Coefficients dropped from the equations still belong to the numerator.
+    if dropped
+        t = ws.spare
+        _balance!(ws.sound, ws.data, N, b)
+        @inbounds for i in 0:N
+            t[N + 1 - i] = ws.sound[i + 1]
         end
-        p[i + 1] = !_isexact(T) && abs(s) <= tol.rank * scale ? zero(T) : s
+        @inbounds for i in (N + 2):length(t)
+            t[i] = zero(T)
+        end
     end
+    m = _numerator!(ws, t, N, m - d, n, tol, b)
+    _balance!(q, q, n, -b)
+    return m, n, d, cond
+end
+
+# The numerator of degree at most m from the balanced denominator and the
+# reversed balanced jet t of order N. Return its true degree.
+function _numerator!(ws::KernelWorkspace{T}, t, N, m, n, tol, b) where {T}
+    p, q = ws.p, ws.q
+    p[1] = zero(T)
+    m < 0 && return 0
+    @inbounds for i in 0:m
+        x = _correlate(q, 0, t, N - i, min(i, n))
+        if !_isexact(T) && abs(x) <= tol.rank * _correlate_size(q, 0, t, N - i, min(i, n))
+            x = zero(T)
+        end
+        p[i + 1] = x
+    end
+    _balance!(p, p, m, -b)
     while m > 0 && iszero(p[m + 1])
         m -= 1
     end
-    return m, n, d, cond, spread
+    return m
 end
 
 _height(::SimplePole) = 1
@@ -294,7 +336,7 @@ function _density!(w, u, N, R, ::DoublePole)
     end
 end
 
-function _construct!(ws::KernelWorkspace{T}, k::TauKernel, N, R, tol, b, stride) where {T}
+function _construct!(ws::KernelWorkspace{T}, k::TauKernel, N, R, tol, b) where {T}
     w, q = ws.w, ws.q
     L = N + _height(k.density)
     length(w) >= L || throw(ArgumentError("Use a workspace of order N+J-2 for a Jth log derivative."))
@@ -308,19 +350,24 @@ function _construct!(ws::KernelWorkspace{T}, k::TauKernel, N, R, tol, b, stride)
         end
         q[i + 1] = s / i
     end
-    # Inspect only the terminal run. Interior gaps may be genuine symmetry.
-    if !_isexact(T)
-        @inbounds while degree > 0
-            scale = zero(real(T))
-            for j in 1:degree
-                scale += abs(w[j]) * abs(q[degree + 1 - j])
-            end
-            degree * abs(q[degree + 1]) > tol.noise * scale && break
-            degree -= 1
+    # A coefficient below the rounding error of its own sum says nothing about the
+    # later ones. The estimate charges its error through the jet.
+    S = _measuretype(T)
+    r = ws.record
+    r[1] = one(S)
+    @inbounds for i in 1:L
+        x, scale = S(_size(q[i + 1])), zero(S)
+        for j in 1:i
+            scale += S(_size(w[j])) * S(_size(q[i + 1 - j]))
         end
+        r[i + 1] = _isexact(T) || i * x > tol.noise * scale ? x : zero(S)
+    end
+    # Drop only the terminal run. Interior gaps may be genuine symmetry.
+    while degree > 0 && iszero(r[degree + 1])
+        degree -= 1
     end
     ws.p[1] = one(T)
-    return 0, degree, 0, one(_measuretype(T)), zero(_measuretype(T))
+    return 0, degree, 0, one(_measuretype(T))
 end
 
 function Base.show(io::IO, a::Model)

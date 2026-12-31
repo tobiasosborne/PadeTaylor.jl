@@ -12,9 +12,10 @@ module PadeTaylor
 export LocalJet, TaylorKernel, PadeKernel, TauKernel, KernelTolerance, KernelWorkspace
 export SimplePole, DoublePole, LogDensity, Approximant, ClosedForm, DensityMismatch, densitycheck
 export build, build!, derivatives, evaluation_error, radius, singularities, functionzeros
-export errorprofile, radius_at, read_domain, radial_error, CutFeature
+export errorprofile, radius_at, read_domain, radial_error, CutFeature, UnboundedTail
 
 include("approximants/interface.jl")
+include("approximants/tail.jl")
 include("approximants/build.jl")
 include("approximants/evaluate.jl")
 include("approximants/profile.jl")

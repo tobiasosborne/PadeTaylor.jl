@@ -13,9 +13,9 @@
         e = errorprofile(a)
         z = 1.05cis(0.4)
         @test abs(a(z) - exp(z^3)) <= 10e(z)
-        @test e.power == 33 && 0 < e.tail
+        @test 0 < e.tail
         @test radius(a) isa PadeTaylor.NoSingularity
-        @test all(p -> p.unresolved || p.spurious, singularities(a))
+        @test all(p -> (p.extrapolated || p.uncertain) || p.spurious, singularities(a))
         @test 0.5 < radius_at(e, 1.0e-10) < 1.5
         for k in (TaylorKernel(), TauKernel(SimplePole(1)))
             b = build(k, f)
@@ -59,7 +59,9 @@ end
     end
     a = build(PadeKernel(15, 15), f)
     @test any(p -> p isa CutFeature, singularities(a))
-    @test all(p -> p.unresolved || p.spurious, singularities(a))
+    # The coefficients of the jet show where the cut begins.
+    @test !only(filter(p -> p isa CutFeature, singularities(a))).extrapolated
+    @test all(p -> (p.extrapolated || p.uncertain) || p.spurious, singularities(a))
     mixed = build(PadeKernel(15, 15), f .+ [1.1^-k for k in 0:30])
     r = radius(mixed)
     @test r isa PadeTaylor.UnresolvedRadius
@@ -83,49 +85,21 @@ end
     end
 end
 
-# oracle: exact The two bordered entries have independently known cross coefficients. The roundoff scale follows from expanding q².
-@testset "Bordered solve and noise" begin
-    u = Q[1, 2, -1, 3, 5, -2, 7]
-    left = build(PadeKernel(2, 4), u)
-    middle = build(PadeKernel(3, 3), u)
-    right = build(PadeKernel(4, 2), u)
-    a = build(PadeKernel(3, 3), Float64.(u))
-    c = abs(left.q[5] * middle.p[4]) + abs(right.p[5] * middle.q[4])
-    @test a.profile.tail / a.profile.h^7 ≈ Float64(c)
-    @test all(isapprox.(a.q[1:4], Float64.(middle.q[1:4])))
-    noise = sum(1:6) do i
-        abs(sum(middle.q[j + 1] * middle.q[i - j + 1] for j in max(0, i - 3):min(i, 3)) * u[8 - i])
-    end
-    ws = KernelWorkspace(Float64, 6)
-    build!(ws, PadeKernel(3, 3), Float64.(u))
-    @test PadeTaylor._spread_noise(ws, 3, 6, 0, eps()) ≈ eps() * Float64(noise)
+# oracle: exact A value computed with its neighbours inherits their rounding.
+@testset "Rounding at the centre" begin
     v = [Float64(big(10)^i / factorial(big(i))) for i in 0:30]
     v[1] += eps() * v[4]
     t = build(TaylorKernel(), v)
     @test abs(t(0.0) - 1) <= 10errorprofile(t)(0.0)
-    @test isinf(radius_at(errorprofile(build(TaylorKernel(), [1.0])), 1.0e-10))
-    lac = [ispow2(i) ? 1.0 : 0.0 for i in 0:30]
-    @test radius_at(errorprofile(build(TaylorKernel(), lac)), 1.0e-10) < 1
 end
 
-# oracle: exact The projection cost covers even a genuine perturbation of a sparse jet.
-@testset "Gaps and their uncertainty" begin
+# oracle: exact A faint term off the lattice of a sparse jet counts.
+@testset "A faint term" begin
     u = zeros(31)
     u[1:3:31] .= [1 / Float64(factorial(k)) for k in 0:10]
     u[2] = 1.0e-10
     a = build(PadeKernel(15, 15), u)
     @test errorprofile(a)(0.1) >= abs(a(0.1) - (exp(0.1^3) + 1.0e-11)) / 2
-    lac = [ispow2(i) ? 0.5^i : 0.0 for i in 0:30]
-    for i in 0:30
-        lac[i + 1] += eps() * maximum(lac[max(1, i - 2):min(31, i + 4)])
-    end
-    p = errorprofile(build(TaylorKernel(), lac))
-    @test 0.5 < radius_at(p, 1.0e-10) < 1.5
-    # A two-mode sequence can have a tiny final term. Its following
-    # term is recovered exactly by the three-term recurrence.
-    s = [cospi(k / 60) for k in 0:30]
-    s[end] = eps()
-    @test PadeTaylor._two_mode(s, 30, 0, 1, KernelTolerance(Float64)) ≈ abs(cospi(31 / 60))
     g = errorprofile(build(PadeKernel(3, 3), ones(7)))
     @test g(0.95) > 100g(-0.95)
 end
@@ -173,9 +147,9 @@ end
     @test all(i -> i % 3 == 0 || iszero(a.q[i + 1]), 0:a.n)
     # 1/(1 - 2t cos θ + t²) has a pole pair at angle θ from the ray. q is 1 at both t=0 and t=2.
     θ = 0.01
-    e = errorprofile(build(PadeKernel(3, 3), [sin(k * θ) / sin(θ) for k in 1:7]))
-    @test e(2.0) <= 1.0e-11 && 2.0 ∉ read_domain(e, 1.0e-11)
-    @test radius_at(e, 1.0e-11, 1) < cos(θ)
+    e = errorprofile(build(PadeKernel(8, 8), [sin(k * θ) / sin(θ) for k in 1:17]))
+    @test e(2.0) <= 1.0e-7 && 2.0 ∉ read_domain(e, 1.0e-7)
+    @test radius_at(e, 1.0e-7, 1) < cos(θ)
     # Σ cos(kφ) tᵏ with cos(30φ) = 1e-4: the last ratio understates the next term 5·10⁶ times.
     φ = (big(π) / 2 - big"1e-4") / 30
     b = build(TaylorKernel(), [Float64(cos(k * φ)) for k in 0:30])
@@ -191,15 +165,15 @@ end
 
 # oracle: exact The poles and branch points are those of the closed forms.
 @testset "What a feature may claim" begin
-    # Double poles at 1 and -1.5 plus exp(t). The jet's own radius test cannot see past the first.
+    # Double poles at 1 and -1.5 plus exp(t).
     v = [Float64((k + 1) * (1 + big"-1.5"^-(k + 2)) + 1 / factorial(big(k))) for k in 0:30]
     near, far = filter(p -> !p.spurious && abs(p.location) < 1.6, singularities(build(PadeKernel(15, 15), v)))
-    @test !near.unresolved && far.unresolved
+    @test all(p -> !p.extrapolated && !p.uncertain && p.multiplicity == 2, (near, far))
     @test abs(near.location - 1) <= near.error && abs(far.location + 1.5) <= far.error
     # Two simple poles closer than one resolution element of the jet, at 1 and 1.02.
     pair = [Float64(1 + big"1.02"^-(k + 1) + 1 / factorial(big(k))) for k in 0:30]
     s = filter(p -> abs(p.location - 1.01) < 0.05, singularities(build(PadeKernel(15, 15), pair)))
-    @test length(s) == 2 && all(p -> p.unresolved, s)
+    @test length(s) == 2 && all(p -> (p.extrapolated || p.uncertain), s)
     f, g = ones(31), ones(31)
     for k in 1:30
         f[k + 1] = (k - 1.5) * f[k] / k

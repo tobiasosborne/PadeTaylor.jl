@@ -54,7 +54,7 @@ end
     @test a.q[1:10] == Q[1, 1, 0, 0, 0, 0, 0, 0, 0, 0]
     @test derivatives(a, Q(2), Val(4)) == (-3, 3, -6, 18)
     b = build(TauKernel(DoublePole()), LocalJet(Q[iseven(i) ? (i + 1) // 2 : 0 for i in 0:10], Q(-1), Q(2)))
-    @test b.q == Q[1, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    @test b.q[1:13] == Q[1, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     @test derivatives(b, Q(0), Val(3)) == (1 + 1 // 9, 2 - 2 // 27, 6 + 6 // 81)
     p = build(PadeKernel(2, 2), LocalJet(Q[1, 1, 1, 1, 1], Q(3), Q(2)))
     @test derivatives(p, Q(4), Val(5)) == (2, 2, 4, 12, 48)

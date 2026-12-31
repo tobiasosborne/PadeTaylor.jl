@@ -97,7 +97,7 @@ function _compensated(v, n, t, ::Val{D}) where {D}
     end
     return map(pair -> pair[1] + pair[2], h)
 end
-@inline _needs_compensation(a, t) = real(promote_type(eltype(a.q), typeof(t))) <: Base.IEEEFloat && !iszero(a.profile.cut)
+@inline _needs_compensation(a, t) = real(promote_type(eltype(a.q), typeof(t))) <: Base.IEEEFloat && a.profile.compensate
 @inline function _localjet(a, k::PadeKernel, t, d)
     if _needs_compensation(a, t)
         return _divide(_compensated(a.p, a.m, t, d), _compensated(a.q, a.n, t, d), d)

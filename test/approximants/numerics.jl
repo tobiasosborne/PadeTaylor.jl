@@ -42,7 +42,7 @@ end
         @test abs(r.exponent + 2) <= r.exponent_error < 1.0e-2
         if !(k isa TaylorKernel)
             pole = first(singularities(a))
-            @test !pole.spurious && !pole.unresolved && pole.multiplicity == 2
+            @test !pole.spurious && !pole.extrapolated && !pole.uncertain && pole.multiplicity == 2
             @test abs(pole.location) < (k isa TauKernel ? 1.0e-14 : 1.0e-10)
             @test abs(pole.location) <= pole.error
         end

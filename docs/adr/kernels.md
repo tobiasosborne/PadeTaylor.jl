@@ -38,8 +38,8 @@ A Laurent germ is outside the interface.
 
 ## Floating arithmetic and diagnostics
 
-Balance the columns by a binary change of variable estimated from the first
-and last occupied powers. For a pivot candidate v test each remaining row
+Balance the columns by a binary change of variable, the slope of the least line above the
+exponents of the coefficients at the middle order. For a pivot candidate v test each remaining row
 against the corresponding entry of `|A| |v|`. A deficient column stops the
 search for a denominator. The pivot spread is an indicator of conditioning.
 A pole's warning flags distinguish a small Laurent coefficient and a nearby
@@ -63,8 +63,7 @@ For a putative k-fold root the proposal radius is proportional to
 perturbation against the first surviving Taylor term. Test the lower
 derivatives at the proposed centre. For a rational model a difference
 `c t^L/q²` corresponds to a denominator perturbation `c t^L/p` by
-linearising in q. For tau invert the derivative weights of the predicted
-tail and compare against an order-two envelope over the last window.
+linearising in q.
 These estimates include root-finder roundoff. Weak residue and close
 zero flags remain visible even if a separate coefficient fit supports
 a genuine weak pole. Alternating chains of at least three pole-zero

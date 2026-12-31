@@ -50,7 +50,7 @@ end
         @test !isempty(singularities(a))
         p = first(singularities(a))
         @test abs(p.location - 1) < 1.0e-12 && p.multiplicity == 2
-        @test !p.spurious && !p.unresolved && p.leading ≈ 1 && abs(p.residue) < 1.0e-12
+        @test !p.spurious && !p.extrapolated && !p.uncertain && p.leading ≈ 1 && abs(p.residue) < 1.0e-12
     end
     a = build(PadeKernel(1, 1), [1.0, 2.0, 2.0])
     @test only(singularities(a)).residue ≈ -2
@@ -78,7 +78,9 @@ end
     for k in 2:6
         model = build(PadeKernel(0, k), [Float64(binomial(k - 1 + i, i)) for i in 0:k])
         p = only(singularities(model))
-        @test p.multiplicity == k && !p.unresolved && abs(1 - p.location) < 1.0e-10
+        @test p.multiplicity == k && abs(1 - p.location) < 1.0e-10
+        # No coefficient is left to check the approximant with.
+        @test p.extrapolated
         @test abs(p.leading - (-1)^k) < 1.0e-10
     end
     # Close roots inside the proposal distance still have resolvable curvature.

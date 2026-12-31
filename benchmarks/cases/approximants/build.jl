@@ -1,7 +1,7 @@
 include(joinpath(@__DIR__, "../../kernel_inputs.jl"))
 
 struct Build15
-    ws::KernelWorkspace{Float64}
+    ws::KernelWorkspace{Float64, Float64}
     input::Vector{Float64}
     f::Vector{Float64}
 end
