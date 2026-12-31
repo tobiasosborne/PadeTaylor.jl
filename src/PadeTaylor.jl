@@ -9,4 +9,72 @@ The concepts are fixed in `DESIGN.md` and the capabilities in `PLAN.md`.
 """
 module PadeTaylor
 
+using StaticArrays: SVector
+
+export AnalysisError, SingularSeries, NotRepresentable
+export Series, order, valuation, derivative, integral, rescale, affine, compose, reversion
+export Problem, ODE, System, Opaque
+export jet, jet!, JetWorkspace, TaylorState
+export UntraceableRHS, InconsistentRHS, SingularGerm, JetOverflow, UndecidedBranch
+
+include("errors.jl")
+
+include("series/scalars.jl")
+include("series/kernels.jl")
+include("series/series.jl")
+include("series/arithmetic.jl")
+include("series/reparametrise.jl")
+
+include("problems/constants.jl")
+include("problems/tape.jl")
+include("problems/problems.jl")
+include("problems/trace.jl")
+
+include("jets/errors.jl")
+include("jets/units.jl")
+include("jets/push.jl")
+include("jets/jet.jl")
+include("jets/cost.jl")
+include("jets/local.jl")
+include("jets/doubling.jl")
+
+# This runs when the package is precompiled, not when it is loaded. It puts the
+# code that every equation shares into the package image: each operation for each
+# common number type. The module itself is interpreted. Compiling it would take
+# as long as all the rest and is of no use later.
+module Workload
+    Base.Experimental.@compiler_options compile = min optimize = 0 infer = false
+    using ..PadeTaylor
+
+    function run()
+        rational(z, u, p) = (z * u - p / 2)^2 + inv(1 + u^2) / z - 3 * sqrt(z) * u^3 * p
+        general(z, u, p) = rational(z, u, p) + exp(p) * sin(u) + cos(z) * tan(u) + tanh(p) * log(z) + z^u +
+            atan(u) - asin(u / 9) * sinh(p) + cosh(u) + u^(1 // 3)
+        rotation(z, u) = (u[2], z * u[1] - u[2])
+        for T in (Float64, ComplexF64, BigFloat, Complex{BigFloat}, Rational{BigInt})
+            R, state = one(real(T)) / 2, (T(1), T(2))
+            f = T <: Rational ? rational : general
+            jet(ODE(f; order = 2), T(1), state, R, 4)
+            jet(ODE(Opaque(f); order = 2), T(1), state, R, 4)
+            jet(System(rotation, 2), T(1), state, R, 4)
+            jet(System(Opaque(rotation), 2), T(1), state, R, 4)
+            a = Series([k == 0 ? zero(T) : one(T) / k for k in 0:4])
+            for g in (exp, sin, cos, sinh, cosh, tan, tanh, atan, asin, reversion, derivative, integral)
+                g(a)
+            end
+            b = 1 + a
+            foreach(g -> g(b), (inv, sqrt, log, x -> x^3, x -> x^(2 // 3), x -> a / x - 2 * x + x * a))
+            compose(b, a)
+            rescale(affine(b, R, R), R)
+            sprint(show, b)
+        end
+        for f in (rational, (z, u, p) -> z^4 * u^2 - u / p, (z, u, p) -> 6u^2 + z, (z, u, p) -> sqrt(u) + z / (1 + z^2))
+            PadeTaylor.write_all_code(PadeTaylor.tape(ODE(f; order = 2)), Float64)
+        end
+        return
+    end
+
+end
+Workload.run()
+
 end

@@ -13,7 +13,7 @@ unit = "distinct axioms"
 measure = "scripts/gate lean"
 
 [metrics.julia_test_count]
-value = 2
+value = 682
 direction = "min"
 unit = "passing assertions"
 measure = "scripts/gate fast"
@@ -74,6 +74,48 @@ measure = "scripts/gate full"
 
 [metrics.benchmark_horner30]
 value = 1.25
+direction = "max"
+unit = "ratio to calibrated floor"
+measure = "scripts/gate full"
+
+[metrics.benchmark_painleve1_jet30]
+value = 10
+direction = "max"
+unit = "ratio to calibrated floor"
+measure = "scripts/gate full"
+
+[metrics.benchmark_painleve1_jet10]
+value = 25
+direction = "max"
+unit = "ratio to calibrated floor"
+measure = "scripts/gate full"
+
+[metrics.benchmark_painleve1_jet60]
+value = 15
+direction = "max"
+unit = "ratio to calibrated floor"
+measure = "scripts/gate full"
+
+[metrics.benchmark_weierstrass_jet30]
+value = 15
+direction = "max"
+unit = "ratio to calibrated floor"
+measure = "scripts/gate full"
+
+[metrics.benchmark_painleve2_jet30]
+value = 40
+direction = "max"
+unit = "ratio to calibrated floor"
+measure = "scripts/gate full"
+
+[metrics.benchmark_painleve4_jet30]
+value = 80
+direction = "max"
+unit = "ratio to calibrated floor"
+measure = "scripts/gate full"
+
+[metrics.benchmark_euler_top_jet30]
+value = 30
 direction = "max"
 unit = "ratio to calibrated floor"
 measure = "scripts/gate full"

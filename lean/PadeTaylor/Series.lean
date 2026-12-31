@@ -1,10 +1,12 @@
 module
 
-public import Mathlib.RingTheory.PowerSeries.Basic
+public import PadeTaylor.Series.Recurrences
+public import PadeTaylor.Series.Elementary
+public import PadeTaylor.Series.Reparametrisation
 
-namespace PadeTaylor.Series
+/-!
+# Truncated power series
 
-/-- The exact model for coefficients before truncation. -/
-public abbrev FormalModel (R : Type*) := PowerSeries R
-
-end PadeTaylor.Series
+The recurrences of `src/series/`, as identities between coefficients of Mathlib's
+`PowerSeries`, and their operation counts.
+-/
