@@ -32,6 +32,10 @@ system, an algebraic relation `P(x, y) = 0`. Mathematically a problem defines a
 sheaf `𝒮` on the base: `𝒮(U)` is the set of *meromorphic* solutions on the open
 set `U`. Meromorphic, because a Padé or tau chart contains poles, and no
 holomorphic solution exists on a disc that contains one.
+For a regular system with a holomorphic right hand side bounded by `M` on
+a product of balls of radii `r` and `5b`, `Painleve.exists_holomorphic_ivp`
+constructs a solution throughout the first ball when `M r ≤ b`. It stays
+within `M |z − c|` of the initial state.
 
 **Germ.** A point, a state, an error estimate for the state, and a sheet. The
 state is whatever the problem needs to pin the solution down near the point:

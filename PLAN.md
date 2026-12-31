@@ -59,7 +59,7 @@ makes them harder.
 |---|---|---|---|
 | V1 | Charts whose error bound is a theorem: ball arithmetic through series and jets, and an enclosure of the true solution on a disc that contains poles. | the closed form of ℘ lies in every enclosure, and the enclosures are tight to `1e-10` | open |
 | V2 | A theorem checked by Lean's kernel: digits of a Painlevé I solution at a point beyond several poles, and the number of poles in a box, from a certificate that Julia writes. | Lean | open |
-| V3 | In Lean: every solution of Painlevé I, II and IV is meromorphic on ℂ, and its τ function is entire. De Montessus de Ballore's theorem for rows of the Padé table. The error bounds behind Padé and tau charts. | Lean | In progress. Regular-disc bounds `Bounds.taylor_of_deriv`, `taylor_inexact`, `pade_inexact`, `quotient`, `ratio`, `ode_taylor`, `ode_pade`, `ode_thickens`. Padé contact and interpolation `Pair.cleared_error`, `Montessus.hermite_bound` |
+| V3 | In Lean: every solution of Painlevé I, II and IV is meromorphic on ℂ, and its τ function is entire. De Montessus de Ballore's theorem for rows of the Padé table. The error bounds behind Padé and tau charts. | Lean | In progress. Regular-disc bounds `Bounds.taylor_of_deriv`, `taylor_inexact`, `pade_inexact`, `quotient`, `ratio`, `ode_taylor`, `ode_pade`, `ode_thickens`. Padé contact and interpolation `Pair.cleared_error`, `Montessus.hermite_bound`. Complex IVP `exists_holomorphic_ivp`. Entire τ from principal parts `existsUnique_tau_normalized`, `exists_logDensity_tau`, `exists_tau_finite`, `tau_eqOn_of_density`, `hasLogPole_of_factor` |
 
 ## L: the Painlevé library (C15)
 

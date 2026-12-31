@@ -6,3 +6,4 @@ public import PadeTaylor.Approximants
 public import PadeTaylor.Geometry
 public import PadeTaylor.Charts
 public import PadeTaylor.Atlas
+public import PadeTaylor.Painleve
