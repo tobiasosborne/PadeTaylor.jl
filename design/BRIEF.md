@@ -6,6 +6,11 @@
 
 > (i mean he came forom a line of lithographic draughtsmen! that is too good!)
 
+On the proposed leads and the audience, 2027-01-01 (relayed: "which three leads", with the recommendation to take the three
+proposed, and "whether the audience is right"):
+
+> yes and yes. go for it
+
 ## Subject
 
 PadeTaylor.jl computes the Painlevé transcendents in the complex plane. A solution is an **atlas of charts**: overlapping
@@ -15,7 +20,7 @@ as available as Bessel functions.
 What the design must be able to draw, whatever its lead: a complex function. Its modulus runs from a zero to a pole. Its
 phase is cyclic. A pole is a point with a residue. Charts are overlapping discs, and each has an error.
 
-Audience (from the project; not confirmed by the owner): people who use special functions, integrable systems and random
+Audience (confirmed by the owner): people who use special functions, integrable systems and random
 matrices; numerical analysts; Julia users.
 
 Media: landing page and WebGL viewer, README and documentation, announcement as a PDF, figures of pole fields, a short film,
@@ -23,8 +28,9 @@ cards for social media and slides.
 
 ## Mockup brief, the same for every candidate
 
-The tritronquée solution of Painlevé I. Data: `web/data/tritronquee.json` and `tritronquee.atlas.bin` of the main checkout
-(read only), read with `web/atlas.js`. Every figure is computed from them.
+The tritronquée solution of Painlevé I. Data: `design/data/tritronquee.json` (poles, box, measured
+numbers), `tritronquee.atlas.bin` (the charts, read with `web/atlas.js`) and `tritronquee.err.bin` (stated and true error on a
+200 × 200 grid, layout in `web/export.jl`). Every figure is computed from them.
 
 Two runs are quoted. Do not mix their numbers.
 
