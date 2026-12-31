@@ -380,3 +380,31 @@ Expected cost of an Opus review is now 1. Claude burned 1.0 points in the 41
 minutes to 02:13 (9.4 to 8.8 in margin), slower than the first half hour.
 
 **Ambition audit** is due after the next merge (the second).
+
+## 2026-12-31 02:19 — C3 reported (Claude Fable 5.2, orchestrator)
+
+**C3** (Astra, xhigh, 44 minutes) reported: branch `cap/c3-kernels`, commit
+`f30998e`, 33 files, 3,105 lines, based on `main` with F0. **Worker's
+numbers, not yet re-run by the orchestrator or a reviewer**: `gate full` pass
+in 84.9 s with 24,218 assertions per Julia version; order-30 ℘ over five
+centres and twelve directions, worst case in `Float64`: Padé at `R` 3.2e-12
+(floor 1e-11), tau at `R` 4.5e-14 (1e-13), tau at `1.25R` 5.6e-12 (1e-11),
+Padé pole 3.1e-12 (1e-10), tau pole 1.4e-17 (1e-14); one read 1.27× its
+derived floor, one `[15/15]` build 6.27×; nine of nine self-mutations caught.
+
+**Open on C3.** (1) The worker says the honesty criterion of DESIGN §3 cannot
+be met by any monotone radial profile for Padé on a square-root branch point
+at 256 bits (median ratio at least 7,836 where 100 is allowed) and proposes an
+alternative in `research/evidence/c3/README.md`; the reviewer rules on it. (2)
+A valley control missed a Padé target (2.9e-9). (3) The build is 6.27× its
+floor. (4) Integration with C1+C2 (shared series type and recurrences) waits
+for C1+C2 to land. (5) Review by Opus waits for a Claude slot: three Opus
+tasks are running (C1+C2, C4, C5-Lean review) and the Claude margin was 8.8
+at 02:13.
+
+**Quota at 02:19** (`scripts/quota`): Codex Weekly 4.0 %, margin +6.6. The
+cached Claude reading is 45 minutes stale; last vendor poll 02:13.
+
+**Measured cost.** C3 on Astra: Codex rose from 3.0 to 4.0 across its 44
+minutes, with Sol's F0 follow-up running for the last five. An Astra
+capability has now twice cost at most 1 to 2 points.
