@@ -30,6 +30,7 @@ include("errors.jl")
 
 include("series/scalars.jl")
 include("series/kernels.jl")
+include("series/twofold.jl")
 include("series/series.jl")
 include("series/arithmetic.jl")
 include("series/reparametrise.jl")
