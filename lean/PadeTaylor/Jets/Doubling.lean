@@ -80,17 +80,18 @@ theorem linear_recurrence {J δ : Fin N → K⟦X⟧} {f r : K⟦X⟧} {n : ℕ}
   congr 1
   exact sum_congr rfl fun j _ => (Series.coeff_mul_range _ _ _).symm
 
-/-- **Doubling.** `u` solves `u' = F(u)`. The iterate `y` agrees with `u` in its
-first `m` coefficients (`m ≥ 1`), and `δ` solves the linearised equation in its
-first `2m` orders (which is all the truncated solve provides). Then `y + δ`
-agrees with `u` in its first `2m + 1` coefficients. -/
-theorem newton_doubling {F : Fin N → (Fin N → K⟦X⟧) → K⟦X⟧} {u y δ : Fin N → K⟦X⟧}
-    {J : Fin N → Fin N → K⟦X⟧} {m : ℕ} (hm : 1 ≤ m)
+/-- **One step of `newton_step`**, solved to `n ≤ 2m` orders. `u` solves
+`u' = F(u)`. The iterate `y` agrees with `u` in its first `m` coefficients
+(`m ≥ 1`), and `δ` solves the linearised equation in its first `n` orders (which
+is all the truncated solve provides). Then `y + δ` agrees with `u` in its first
+`n + 1` coefficients. The last step of the iteration has `n < 2m`. -/
+theorem newton_partial {F : Fin N → (Fin N → K⟦X⟧) → K⟦X⟧} {u y δ : Fin N → K⟦X⟧}
+    {J : Fin N → Fin N → K⟦X⟧} {m n : ℕ} (hm : 1 ≤ m) (hn : n ≤ 2 * m)
     (hu : ∀ i, d⁄dX (u i) = F i u) (hJ : ∀ i, SecondOrder (F i) y (J i) m)
     (hy : ∀ i, X ^ m ∣ u i - y i)
-    (hδ : ∀ i, X ^ (2 * m) ∣ d⁄dX (δ i) - (∑ j, J i j * δ j + (F i y - d⁄dX (y i))))
+    (hδ : ∀ i, X ^ n ∣ d⁄dX (δ i) - (∑ j, J i j * δ j + (F i y - d⁄dX (y i))))
     (hδ0 : ∀ i, coeff 0 (δ i) = 0) :
-    ∀ i, X ^ (2 * m + 1) ∣ u i - (y i + δ i) := by
+    ∀ i, X ^ (n + 1) ∣ u i - (y i + δ i) := by
   have huy : u = y + (u - y) := by ext1 i; simp
   refine linear_order (w := fun i => u i - (y i + δ i)) (J := J)
     (r := fun i => (F i u - F i y - ∑ j, J i j * (u j - y j))
@@ -101,12 +102,22 @@ theorem newton_doubling {F : Fin N → (Fin N → K⟦X⟧) → K⟦X⟧} {u y �
       rw [← sum_sub_distrib]; exact sum_congr rfl fun j _ => by ring
     simp only [map_sub, map_add]
     rw [h1, hu i]; ring
-  · refine dvd_sub ?_ (hδ i)
+  · refine dvd_sub ((pow_dvd_pow X hn).trans ?_) (hδ i)
     have := hJ i (u - y) (by simpa using hy)
     rwa [← huy] at this
   · have h1 := (X_pow_dvd_iff.1 (hy i)) 0 hm
     rw [map_sub] at h1
     rw [map_sub, map_add, hδ0 i, add_zero, h1]
+
+/-- **Doubling.** A step solved to all `2m` orders gives `2m + 1` coefficients. -/
+theorem newton_doubling {F : Fin N → (Fin N → K⟦X⟧) → K⟦X⟧} {u y δ : Fin N → K⟦X⟧}
+    {J : Fin N → Fin N → K⟦X⟧} {m : ℕ} (hm : 1 ≤ m)
+    (hu : ∀ i, d⁄dX (u i) = F i u) (hJ : ∀ i, SecondOrder (F i) y (J i) m)
+    (hy : ∀ i, X ^ m ∣ u i - y i)
+    (hδ : ∀ i, X ^ (2 * m) ∣ d⁄dX (δ i) - (∑ j, J i j * δ j + (F i y - d⁄dX (y i))))
+    (hδ0 : ∀ i, coeff 0 (δ i) = 0) :
+    ∀ i, X ^ (2 * m + 1) ∣ u i - (y i + δ i) :=
+  newton_partial hm le_rfl hu hJ hy hδ hδ0
 
 /-- The number of correct coefficients after `s` steps from the initial value. -/
 theorem doubling_count (s : ℕ) : (fun m => 2 * m + 1)^[s] 1 = 2 ^ (s + 1) - 1 := by

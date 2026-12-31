@@ -12,11 +12,10 @@ ulps(u, reference) = Float64(abs(u - reference) / abs(reference) / eps(real(type
 
 "The jet about `z` in the type of `z` and at 256 bits, the oracle at 400 bits, and its own defect."
 function weierstrass_jets(z)
-    setprecision(BigFloat, 400)
-    state, ζ, c = germ(typeof(z), z)
-    reference = taylor(ζ, c, 40) .* big(0.5) .^ (0:40)
-    defect = abs(taylor(ζ, c, 1)[2] - state[2])
-    setprecision(BigFloat, 256)
+    state, reference, defect = setprecision(BigFloat, 400) do
+        state, ζ, c = germ(typeof(z), z)
+        state, taylor(ζ, c, 40) .* big(0.5) .^ (0:40), abs(taylor(ζ, c, 1)[2] - state[2])
+    end
     u = jet(weierstrass, 0.0, state, 0.5, 40)
     return u, jet(weierstrass, big(0.0), map(big, state), big(0.5), 40), reference, defect
 end
@@ -54,6 +53,58 @@ end
     u = jet(eq, T(0), T(1.0e-150), 1.0e-3, 20)
     v = jet(eq, big(0.0), big(1.0e-150), big(1.0e-3), 20)
     @test spread(u, v) <= 8
+end
+
+# The unit of `u` comes from its first coefficients. Were it 2^-99, the size of
+# u(0), the powers of u would overflow although no coefficient of the jet does.
+# oracle: independent the same germ at 256 bits, where there are no units
+@testset "A small value and a large slope" begin
+    eq = ODE((z, u) -> 1 + u^60; order = 1)
+    @test spread(jet(eq, 0.0, 1.0e-30, 0.5, 60), jet(eq, big(0.0), big(1.0e-30), big(0.5), 60)) <= 8
+end
+
+# A square root takes one factor of two into its unit when the unit of its operand
+# is odd, as for 1.5625 and 6.25.
+# oracle: exact u′ = √u has the solution (√u₀ + z/2)², and nothing here rounds
+@testset "Square roots of both parities: $r" for r in (1.25, 1.5, 2.5, 3.5, 0.625)
+    @test jet(ODE((z, u) -> sqrt(u); order = 1), 0.0, r^2, 0.5, 6) == Series([r^2, r / 2, 1 / 16, 0, 0, 0, 0])
+end
+
+# Irrational constants stay symbolic until the precision is known, also in sums
+# and products with others, and nodes that differ only in one stay apart.
+# oracle: independent the value of the right-hand side by MPFR
+@testset "Irrational constants at 256 bits" begin
+    u₀ = big(0.75)
+    for f in ((z, u) -> (u + π) + 2, (z, u) -> (3 + π * u) * ℯ, (z, u) -> 1 / (ℯ * u) - π, (z, u) -> sin(π * u) + 2 * sin(ℯ * u), (z, u) -> u^π - u^ℯ)
+        u = jet(ODE(f; order = 1), big(0.0), u₀, big(1.0), 1)
+        @test abs(u[1] - f(big(0.0), u₀)) <= 16 * eps(big(1.0))
+    end
+end
+
+"Taylor coefficients of `f` about `c` by Cauchy's integral on a circle of radius `r`."
+function cauchy(f, c, r, n)
+    N = 64
+    values = [f(c + r * cispi(2j / N)) for j in 0:(N - 1)]
+    return [sum(values[j + 1] * cispi(-2j * k / N) for j in 0:(N - 1)) / N for k in 0:n]
+end
+const others = [exp2, exp10, expm1, log1p, log2, log10, sec, csc, cot, sech, csch, coth, acos, asin, atan]
+# oracle: independent Cauchy's integral over the functions of `Base`
+@testset "Functions defined by others: $f" for (i, f) in enumerate(others)
+    c, r = 0.4 + 0.1im, 0.125
+    reference = cauchy(f, c, r, 9)
+    for rhs in ((z, u) -> others[i](z), Opaque((z, u) -> others[i](z)))
+        u = jet(ODE(rhs; order = 1), c, 0.0im, r, 10)
+        @test maximum(k -> abs(u[k] * k / r - reference[k]), 1:10) <= 1.0e-13 * maximum(abs, reference)
+    end
+end
+
+# On a cut, √(1 - u²) has the sign of one side and `asin(u)` that of the other.
+# oracle: law `Series.asin_spec`: sin(asin(u)) = u
+@testset "Inverse sine on its branch cuts: $u₀" for u₀ in (2.0 + 0im, -2.0 + 0im, complex(2.0, -0.0), complex(-3.0, -0.0))
+    for rhs in ((z, u) -> asin(u), Opaque((z, u) -> asin(u)))
+        u = jet(ODE(rhs; order = 1), 0.0im, u₀, 0.25, 12)
+        @test sin(4 * derivative(u)) ≈ Series(u[0:11])
+    end
 end
 
 "The germ of a case in the type `T`; complex types get a complex germ."

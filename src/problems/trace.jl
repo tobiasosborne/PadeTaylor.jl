@@ -231,6 +231,7 @@ for (f, g) in ((:sin, :cos), (:sinh, :cosh))
     @eval Base.$g(x::Tracer) = isconstant(x) ? constant_call($g, x) : ($f(x); node(x.recorder, x.recorder.index[(Chain, $g, materialise(x))]))
 end
 Base.sincos(x::Tracer) = (sin(x), cos(x))
+Base.fma(x::Tracer, y::Tracer, z::Tracer) = x * y + z
 Base.tan(x::Tracer) = chain((rec, i, a) -> materialise(1 + node(rec, i)^2), tan, x)
 Base.tanh(x::Tracer) = chain((rec, i, a) -> materialise(1 - node(rec, i)^2), tanh, x)
 
@@ -242,8 +243,9 @@ chainsign(::typeof(cos)) = -1
 function integrate_quotient(f, x::Tracer, w::Tracer)
     rec = x.recorder
     a = materialise(x)
-    e = record!(rec, Div(record!(rec, Theta(a)), materialise(w)))
-    return node(rec, record!(rec, Integ(f, a, e, 0)))
+    y = materialise(w)
+    e = record!(rec, Div(record!(rec, Theta(a)), y))
+    return node(rec, record!(rec, Integ(f, a, e, y, 0)))
 end
 Base.log(x::Tracer) = isconstant(x) ? constant_call(log, x) : integrate_quotient(log, x, x)
 Base.atan(x::Tracer) = isconstant(x) ? constant_call(atan, x) : integrate_quotient(atan, x, 1 + x^2)
@@ -364,7 +366,7 @@ function assemble(rec::Recorder, results, ::Val{N}, ::Val{D}) where {N, D}
     renumber(op::Inv) = Inv(number[op.b])
     renumber(op::Theta) = Theta(number[op.a])
     renumber(op::Chain) = Chain(op.f, number[op.a], number[op.e], number[op.y], slots(Exact(chainsign(op.f))))
-    renumber(op::Integ) = Integ(op.f, number[op.a], number[op.e], slots(ONE))
+    renumber(op::Integ) = Integ(op.f, number[op.a], number[op.e], number[op.y], slots(ONE))
     renumber(op::PowKey) = (push!(exponents, op.r); Pow(number[op.a], length(exponents)))
     renumber(op::Sqrt) = Sqrt(number[op.a], slots(ONE))
     ops = Tuple(renumber(rec.ops[i]) for i in eachindex(rec.ops) if used[i])

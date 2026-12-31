@@ -16,5 +16,10 @@ equation of the suite.
 Derivatives `u⁽ʲ⁾` of a germ may leave the range where `R^j u⁽ʲ⁾/j!` does not.
 `TaylorState` passes the latter.
 
+The unit of a component is raised when the right-hand side shows that its later
+coefficients are larger by more than a 64th of the exponent range. An error in
+the unit is multiplied by the degree of the equation. With an eighth of the
+range, `u′ = 1 + u¹²` at `u = 1e-30` threw `JetOverflow` for a jet of size one.
+
 A coefficient of the result that is not representable throws `JetOverflow`.
 `BigFloat` and exact types have no units, because their range suffices.

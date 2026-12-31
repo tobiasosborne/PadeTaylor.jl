@@ -79,6 +79,8 @@ function split_binade(x::Number)
 end
 
 evaluate(::Type{T}, c::Literal) where {T} = convert(T, c.value)
+evaluate(::Type{T}, c::Literal{<:AbstractIrrational}) where {T <: Exactly} =
+    throw(NotRepresentable("the constant $(c.value) of the right-hand side: the value", c.value, T))
 evaluate(::Type{T}, c::Evaluated) where {T} = evaluate_call(c.f, map(a -> evaluate(T, a), c.args)...)
 evaluate_call(f, args...) = f(args...)
 evaluate_call(f, x) = f === inv ? inv(x) : leading(f, x)

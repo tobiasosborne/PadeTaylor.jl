@@ -16,6 +16,8 @@ scalartype(::Type{Complex{T}}) where {T <: Real} = T
 fieldtype_of(::Type{T}) where {T <: Number} = typeof(one(T) / one(T))
 
 const Floating = Union{AbstractFloat, Complex{<:AbstractFloat}}
+"Exact numbers of `Base`."
+const Exactly = Union{Rational, Complex{<:Rational}}
 "The numbers of `Base`. Mixed methods name them, so that they meet no other package's."
 const Plain = Union{Real, Complex}
 
@@ -31,6 +33,7 @@ exponent_in(::Type{T}, r::Real) where {T <: Number} = rationalize_exactly(r)
 exponent_in(::Type{T}, r::Integer) where {T <: Floating} = r
 exponent_in(::Type{T}, r::Real) where {T <: Floating} = convert(scalartype(T), r)
 exponent_in(::Type{T}, r::Rational) where {T <: Floating} = convert(scalartype(T), r)
+exponent_in(::Type{T}, r::AbstractIrrational) where {T <: Exactly} = throw(NotRepresentable("the exponent $r: the power", r, T))
 exponent_in(::Type{T}, r::Complex) where {T <: Number} = convert(T, r)
 
 rationalize_exactly(r::AbstractFloat) = Rational{BigInt}(r)

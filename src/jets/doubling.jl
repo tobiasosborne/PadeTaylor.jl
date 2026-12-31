@@ -3,10 +3,10 @@
 # The problem is read as a first-order system y⃗′ = F⃗(z, y⃗) with M components
 # (y⃗ = (u, u′, …) for an equation of order M). If y⃗ has m correct coefficients,
 # solving δ⃗′ = J δ⃗ + (F⃗(y⃗) - y⃗′) to 2m orders and adding δ⃗ gives 2m + 1 correct
-# coefficients: Lean `Jets.newton_doubling`. The truncated solve is
-# `Jets.linear_recurrence`, and evaluating F on `Local` numbers gives F(y⃗) and J
-# with the property the theorem needs: `Jets.SecondOrder` and its closure
-# lemmas. From one coefficient, s steps give 2^{s+1} - 1 (`Jets.doubling_count`).
+# coefficients: Lean `Jets.newton_doubling`. The last step is solved to fewer
+# orders: `Jets.newton_partial`. The truncated solve is `Jets.linear_recurrence`,
+# and evaluating F on `Local` numbers gives F(y⃗) and J with the property the
+# theorem needs: `Jets.SecondOrder` and its closure lemmas. From one coefficient, s steps give 2^{s+1} - 1 (`Jets.doubling_count`).
 #
 # Cost: one evaluation of F on series of length 2m with M partials, and a solve
 # with at most M² (2m)²/2 products, per step. Lengths double, so the whole
@@ -18,19 +18,22 @@ struct NewtonWorkspace{T, P <: Problem} <: JetWorkspace{T}
 end
 make_workspace(problem::P, ::Opaque, ::Type{T}, n::Int) where {P <: Problem, T} = NewtonWorkspace{T, P}(problem, n)
 
-function jet!(ws::NewtonWorkspace{T, P}, centre::Number, state, scale::Number) where {N, D, T, P <: Problem{N, D}}
-    c, R = convert(T, centre), convert(scalartype(T), scale)
+function jet!(@nospecialize(ws::NewtonWorkspace{T}), centre::Number, state, scale::Number) where {T}
+    problem = ws.problem
+    return shaped(problem, newton_jets(problem, ws.order, convert(T, centre), state, convert(scalartype(T), scale)))
+end
+@noinline function newton_jets(@nospecialize(problem::Problem{N, D}), order::Int, c::T, state, R) where {N, D, T}
     check_germ(c, R)
     y = initial_iterate(T, state, R, N * D, D > 1)
-    goal = ws.order + 2 - D # coefficients of u⁽ᴰ⁻¹⁾ that fix the jet
+    goal = order + 2 - D # coefficients of u⁽ᴰ⁻¹⁾ that fix the jet
     m = 1
     while m < goal
         n = min(2m, goal - 1)
-        y = newton_step(ws.problem, c, R, y, n)
+        y = newton_step(problem, c, R, y, n)
         m = n + 1
     end
-    jets = assemble_jets(ws, y, state, R) # first, as it reports coefficients out of range
-    check_solution(ws.problem, c, R, y)
+    jets = assemble_jets(order, y, state, R, D) # first, as it reports coefficients out of range
+    check_solution(problem, c, R, y)
     return jets
 end
 
@@ -93,7 +96,7 @@ function newton_step(@nospecialize(problem::Problem), c::T, R, y::Vector{Scaled{
         isempty(f[i].partials) || is_nothing(f[i].partials[j]) ? T[] : pad_series(multiply(ρ, f[i].partials[j]), n, μ[i] - μ[j])
             for i in 1:M, j in 1:M
     ]
-    δ = [fill(zero(T), n + 1) for _ in 1:M]
+    δ = [fill(-zero(T), n + 1) for _ in 1:M] # adding -0.0 keeps a -0.0 on its side of a branch cut
     for k in 0:(n - 1), i in 1:M # Lean: Jets.linear_recurrence
         s = residual[i][k + 1]
         for j in 1:M
@@ -118,6 +121,8 @@ function check_solution(@nospecialize(problem::Problem), c::T, R, y::Vector{Scal
     n = order(y[1].s)
     f = first_order(problem, c, R, y, n; partials = false)
     ρ = scale_factor(T, R)
+    plain_values = values_at_germ(problem, c, map(at_germ, y))
+    M, N = length(y), length(plain_values)
     for i in eachindex(y)
         a = multiply(ρ, f[i].value)
         μ = max(size_of(a), y[i].e)
@@ -125,24 +130,38 @@ function check_solution(@nospecialize(problem::Problem), c::T, R, y::Vector{Scal
         solved = all(0:(n - 1)) do k
             closely(p[k + 1], (k + 1) * q[k + 2], maximum(abs_or_one, view(p, 1:(k + 1))), k + 1)
         end
+        i <= M - N || agrees_with_numbers(f[i].value, plain_values[i - M + N]) ||
+            throw(InconsistentRHS("at z = $c the right-hand side gives $(plain_values[i - M + N]) for numbers of type $T, but $(at_germ(f[i])) for series"))
         solved || throw(InconsistentRHS("Newton's iteration did not converge to a solution of the equation at z = $c, so repeated evaluations of the right-hand side disagree"))
     end
     return
 end
+# The right-hand side on plain numbers, or nothing to compare where it has no value.
+function values_at_germ(@nospecialize(problem::Problem), c, u)
+    all(is_finite, u) || return ()
+    values = try
+        evaluate_rhs(problem, problem.rhs.f, c, Tuple(u))
+    catch err
+        err isa OutsideDomain ? (return ()) : rethrow()
+    end
+    return all(is_finite, values) ? values : ()
+end
+agrees_with_numbers(a::Scaled{T}, y) where {T <: Floating} = agree(at_germ(a), y, max(abs(y), unit(scalartype(T), a.e)))
+agrees_with_numbers(a::Scaled, y) = agree(at_germ(a), y, nothing)
+
 closely(x, y, size, k) = x == y
 closely(x::T, y::T, size, k) where {T <: Floating} = abs(x - y) <= sqrt(eps(scalartype(T))) * k * max(size, one(size))
 abs_or_one(x) = true
 abs_or_one(x::Floating) = abs(x)
 
-function assemble_jets(ws::NewtonWorkspace{T, P}, y, state, R) where {N, D, T, P <: Problem{N, D}}
-    n = ws.order
-    jets = ntuple(Val(N)) do c
+function assemble_jets(n::Int, y::Vector{Scaled{T}}, state, R, D::Int) where {T}
+    return map(1:(length(y) ÷ D)) do c
         u = Vector{T}(undef, n + 1)
         if D == 1
             u .= pad_series(y[c], n + 1, 0)
         else
             # u⁽ᴰ⁻¹⁾ determines the rest: U_k = R^{D-1} (y_D)_{k-D+1} / ((k-D+2)⋯k)
-            initial_coefficients!(u, y, R, Val(D))
+            initial_coefficients!(u, y, R, D)
             e = binade(R)
             m = shift(R, -e)^(D - 1)
             for k in D:n
@@ -152,9 +171,8 @@ function assemble_jets(ws::NewtonWorkspace{T, P}, y, state, R) where {N, D, T, P
         all(is_finite, u) || throw(JetOverflow("a coefficient of the jet with scale $R is not representable"))
         u
     end
-    return shaped(ws.problem, jets)
 end
-function initial_coefficients!(u, y, R, ::Val{D}) where {D}
+function initial_coefficients!(u, y, R, D::Int)
     e = binade(R)
     m = shift(R, -e)
     for j in 0:(D - 1)

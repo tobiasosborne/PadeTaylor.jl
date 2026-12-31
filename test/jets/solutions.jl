@@ -12,14 +12,15 @@ coefficients(u) = Tuple(map(collect, u))
 exact_jet(p, c::Case, scale, n) = jet(p, c.centre, c.state, scale, n)
 
 "Substitute the jet in the equation with series arithmetic only."
-function solves(c::Case{F, D, 1}, u, scale) where {F, D}
+solves(c::Case, u, scale) = solves(c, c.shape, u, scale)
+function solves(c::Case, ::Val{D}, u, scale) where {D}
     z = Series([k == 0 ? c.centre : k == 1 ? big(scale) : zero(c.centre) for k in 0:order(u)])
     derivatives = accumulate((s, _) -> derivative(s) / scale, 1:D; init = u)
     m = order(u) - D
     cut(s) = Series(s[0:m])
     return c.f(cut(z), cut(u), map(cut, derivatives[1:(D - 1)])...) == derivatives[D]
 end
-function solves(c::Case{F, 0, N}, u, scale) where {F, N}
+function solves(c::Case, ::Val{0}, u, scale)
     z = Series([k == 0 ? c.centre : k == 1 ? big(scale) : zero(c.centre) for k in 0:order(u[1])])
     cut(s) = Series(s[0:(order(s) - 1)])
     return all(map(==, c.f(cut(z), map(cut, u)), map(s -> derivative(s) / scale, u)))

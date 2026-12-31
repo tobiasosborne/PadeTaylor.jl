@@ -9,13 +9,14 @@ using PadeTaylor
 
 export Case, problem, opaque, stretched, painleve, cases, chazy, exact_cases, rows, spread, side_by_side, plain
 
-struct Case{F, D, N, Z, U}
+# Without type parameters, so that the code that handles cases is compiled once.
+struct Case
     name::String
-    f::F
-    shape::Val{D}      # order of a scalar equation; 0 for a system of N
-    size::Val{N}
-    centre::Z
-    state::U
+    f::Function
+    shape::Val      # order of a scalar equation; 0 for a system
+    size::Val       # number of components
+    centre::Any
+    state::Any
 end
 scalar(name, f, d, centre, state) = Case(name, f, Val(d), Val(1), centre, state)
 coupled(name, f, centre, state) = Case(name, f, Val(0), Val(length(state)), centre, state)
@@ -30,13 +31,12 @@ The equation of `v(ζ) = u(ζ / λ) / A`, written out by the chain rule. Its ger
 `(λ z, u / A, u′ / (A λ), …)`, and the Taylor coefficients of its solution in
 `t`, with scale `λ R`, are those of `u` with scale `R`, divided by `A`.
 """
-function stretched(c::Case{F, D, 1}, λ, A) where {F, D}
-    f = c.f
+stretched(c::Case, λ, A) = stretched(c.f, c.shape, c.size, λ, A)
+function stretched(f, ::Val{D}, ::Val{1}, λ, A) where {D}
     g(ζ, v...) = f(ζ / λ, ntuple(j -> v[j] * (A * λ^(j - 1)), Val(D))...) / (A * λ^D)
     return ODE(g; order = D)
 end
-function stretched(c::Case{F, 0, N}, λ, A) where {F, N}
-    f = c.f
+function stretched(f, ::Val{0}, ::Val{N}, λ, A) where {N}
     return System((ζ, v) -> map(w -> w / (A * λ), f(ζ / λ, map(x -> x * A, v))), N)
 end
 

@@ -36,10 +36,12 @@ anyway.
 - State that changes while `f` runs is caught by tracing twice.
 - A dispatch on the number type, and a captured variable that changed after the
   trace, are caught by comparing the tape with `f` at the first germ of every
-  workspace. If the plain formula leaves the range of the number type there, the
+  workspace, and at a second point near it. The germ alone misses `a` in
+  `a z + u` at `z = 0`. If the plain formula leaves the range of the number type there, the
   comparison waits for the next germ.
 
 A captured variable that changes after that is not seen. The docstring says so.
+An `Opaque` function is compared with its values on plain numbers at every germ.
 
 ## No silent fallback
 

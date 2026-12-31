@@ -7,7 +7,7 @@ Base.Experimental.@compiler_options compile = min optimize = 0 infer = false
 using PadeTaylor, Test
 using ..Numbers
 
-const N = 24
+const N = 34
 const x = Series([k == 1 ? big(1) // 1 : big(0) // 1 for k in 0:N])
 series(f) = Series([Rational{BigInt}(f(k)) for k in 0:N])
 fact(k) = factorial(big(k))
@@ -83,6 +83,9 @@ end
     p = affine(a, α, β)
     @test all(p(t) == a(α * t + β) for t in (0 // 1, 2 // 3, -4 // 1, 9 // 5))
     @test p[N] == a[N] * α^N && order(p) == N
+    @test affine(a, α, 0) == rescale(a, α)
+    @test affine(a, 0, β) == a(β) * one(a)
+    @test affine(a, α, 1) == rescale(affine(a, 1, 1), α)
     @test rescale(a, α) == series(k -> a[k] * α^k)
     @test rescale(rescale(a, α), β) == rescale(a, α * β)
     b₀ = b - b[0]

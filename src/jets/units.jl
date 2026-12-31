@@ -134,7 +134,7 @@ Base.@propagate_inbounds function start!(op::Integ, i, x, b::Bound{T}, p) where 
     y = leading_of(op.f, x[1, op.a], b.units[op.a], op.a, p)
     e = max(binade(y), b.units[op.e])
     b.units[i] = e
-    b.weights[op.w] = unit(T, b.units[op.e] - e)
+    b.weights[op.w] = branch_sign(op.f, y, x[1, op.y]) * unit(T, b.units[op.e] - e)
     return shift(y, -e)
 end
 Base.@propagate_inbounds function start!(op::Pow, i, x, b, p)

@@ -23,6 +23,14 @@ in the ratchet and can only fall. What stands between, measured on the parts:
 - about 140 ns are the recurrence. Two loads per product and cycle alone take
   52 ns in scalar code, which the model of the floor leaves out.
 
+The same recurrence written out as straight-line scalar code for order 30 takes
+55 ns, with the same result to rounding
+(`research/evidence/c1c2/straight_line.jl`). That is its 450 loads at two per
+cycle. So the rest of the 140 ns is control flow: the length of every sum is
+taken apart at run time, 28 times per jet. The floor stands, and 3× (about 90 ns)
+needs both the order as a compile-time constant and germ, units and result in
+about 35 ns.
+
 Tried on the kernel without a gain in the jet: four-lane sums, a computed jump
 instead of the ladder of block lengths, other orders of summation, and
 compilation without the vectoriser of straight-line code.

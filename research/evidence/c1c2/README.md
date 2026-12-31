@@ -8,13 +8,16 @@ numbers that are not assertions. Run them from the root of the repository.
 |---|---|
 | Does the suite notice a broken implementation? | `scripts/cap python3 -I research/evidence/c1c2/mutations.py ENV` with a Julia environment that develops this package and has `Test`, `SpecialFunctions`, `StaticArrays` |
 | Where the time of a jet goes | `scripts/cap julia --project=. research/evidence/c1c2/floors.jl` |
+| The recurrence without control flow | `scripts/cap julia --project=. research/evidence/c1c2/straight_line.jl` |
+| Zero allocation and equal bits for every equation of the suite | `scripts/cap julia --project=. research/evidence/c1c2/compiled.jl` |
 | Accuracy of the shift `t ↦ αt + β` | `scripts/cap julia --project=. research/evidence/c1c2/affine.jl` |
 | Allocations in `BigFloat` | `scripts/cap julia --project=. research/evidence/c1c2/bigfloat.jl` |
 
 ## Mutations
 
-26 deliberate faults, each caught. The control without a fault passes.
-The first failing test is listed; only the files expected to notice were run.
+The author's 26 faults come first, and the reviewer's 44 are in the second table.
+The control without a fault passes. The first failing test is listed; only the
+files expected to notice were run.
 
 | Fault | Caught by |
 |---|---|
@@ -49,6 +52,59 @@ Two faults of a first list survived and changed the list. Dropping the highest
 order of Newton's Jacobian changes nothing, as it multiplies corrections that
 are zero. Forgetting the unit in the logarithm of a value below the range of
 `Float64` was a hole in the suite, closed by the test named above.
+
+Faults added in review, all caught by the suite as it is now. Seven survived the
+suite as it was: the theta weight at order 30, the shift by one, powers that
+differ in the exponent, the sum of an irrational and another constant, the odd
+unit of a square root, the result when its unit is out of range, and the
+reciprocal of a complex constant.
+
+| Fault | Caught by |
+|---|---|
+| sqrt: middle term only for k%4==0 | series/exact.jl, “Closed forms” |
+| sqrt: factor 2 at k=1 | series/exact.jl, “Closed forms” |
+| divcoeff: drops highest term k>=20 | series/exact.jl, “Closed forms” |
+| invcoeff: b0=1 assumed | series/exact.jl, “Defining equations on a generic series” |
+| log: divisor 1 assumed | series/interface.jl, “order 1” |
+| Miller: a0 = 1 assumed | series/exact.jl, “Defining equations on a generic series” |
+| theta weight wrong at order 30 | series/exact.jl, “Defining equations on a generic series” |
+| sqr k=2 middle term | series/exact.jl, “Closed forms” |
+| var: R sign lost | jets/covariance.jl, “Exact covariance: Painlevé I” |
+| var: R^2 on z | jets/solutions.jl, “The equation holds: Painlevé I” |
+| gain: R^1 for order d >= 3 | jets/exact.jl, “Closed-form solutions” |
+| gain exponent d-1 for d>=3 | jets/exact.jl, exception while computing the jets |
+| derivative weight: R power | jets/exact.jl, “Closed-form solutions” |
+| system outputs swapped | jets/exact.jl, “Linear systems” |
+| sums that differ in a constant merged | jets/exact.jl, “Nodes that differ only in a constant” |
+| powers that differ in the exponent merged | jets/exact.jl, “Nodes that differ only in a constant” |
+| quotient confused with its inverse | jets/exact.jl, exception while computing the jets |
+| pi and e merged | jets/numeric.jl, “Irrational constants at 256 bits” |
+| fold: constant+0 loses | jets/numeric.jl, “Irrational constants at 256 bits” |
+| Newton: last partial step one short | jets/failures.jl, “Branches at a germ” |
+| Newton: last step overruns by one | jets/failures.jl, “Branches at a germ” |
+| stale weights: Lin constant kept | jets/exact.jl, exception while computing the jets |
+| stale units: first_units keeps max | jets/numeric.jl, “Logarithm of a value out of range: Float64” |
+| shift by one skips the scaling | series/exact.jl, “Reparametrisation, composition, reversion” |
+| rescale zero: constant term lost | series/exact.jl, “Reparametrisation, composition, reversion” |
+| rescale zero: tail kept | series/exact.jl, “Reparametrisation, composition, reversion” |
+| affine loops to n-2 | series/exact.jl, “Reparametrisation, composition, reversion” |
+| cos chain sign | jets/numeric.jl, “Functions defined by others: sec” |
+| tanh partner sign | jets/numeric.jl, “Functions defined by others: coth” |
+| pow exponent rounded to Float32 | jets/exact.jl, “Nodes that differ only in a constant” |
+| sqrt odd unit weight | jets/numeric.jl, “Square roots of both parities: 1.25” |
+| integ weight unit | jets/numeric.jl, “Logarithm of a value out of range: Float64” |
+| rising: Newton factorial | jets/exact.jl, “Closed-form solutions” |
+| result: subnormal branch | jets/failures.jl, “Range and arguments” |
+| asin: sign of the root on the cut | jets/numeric.jl, “Inverse sine on its branch cuts: 2.0 + 0.0im” |
+| asin in Newton: sign of the root on the cut | jets/numeric.jl, “Inverse sine on its branch cuts: 2.0 + 0.0im” |
+| units may be off by an eighth of the range | jets/numeric.jl, “A small value and a large slope” |
+| trace compared at the germ only | jets/failures.jl, “Right-hand sides that are not functions” |
+| opaque function not compared with numbers | jets/failures.jl, “Right-hand sides that are not functions” |
+| Newton loses the sign of zero | jets/numeric.jl, “Inverse sine on its branch cuts: 2.0 - 0.0im” |
+| acos with the wrong constant | jets/numeric.jl, “Functions defined by others: acos” |
+| reciprocal of complex constant | jets/exact.jl, “Complex constants” |
+| integer power: odd factor | jets/exact.jl, exception while computing the jets |
+| reversion constant | series/interface.jl, “order 2” |
 
 ## Time of the order-30 jet of Painlevé I
 

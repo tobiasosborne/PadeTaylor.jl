@@ -13,12 +13,21 @@ include("series/numbers.jl")
 include("jets/equations.jl")
 include("jets/weierstrass.jl")
 
-include("series/exact.jl")
-include("series/numeric.jl")
+# Nearly all the time is compilation, which threads can share. A test set records
+# from several tasks since Julia 1.13. Earlier versions run one file at a time.
+function side_by_side(files...)
+    VERSION < v"1.13" && return foreach(run -> run(), files)
+    return @sync foreach(run -> Threads.@spawn(run()), files)
+end
+side_by_side(
+    () -> include(joinpath(@__DIR__, "series/exact.jl")),
+    () -> include(joinpath(@__DIR__, "series/numeric.jl")),
+    () -> include(joinpath(@__DIR__, "jets/exact.jl")),
+    () -> include(joinpath(@__DIR__, "jets/solutions.jl")),
+    () -> include(joinpath(@__DIR__, "jets/numeric.jl")),
+    () -> include(joinpath(@__DIR__, "jets/covariance.jl")),
+    () -> include(joinpath(@__DIR__, "jets/failures.jl")),
+)
+# These measure allocations and count operations, so nothing else may run.
 include("series/interface.jl")
-include("jets/exact.jl")
-include("jets/solutions.jl")
-include("jets/numeric.jl")
-include("jets/covariance.jl")
 include("jets/workspace.jl")
-include("jets/failures.jl")

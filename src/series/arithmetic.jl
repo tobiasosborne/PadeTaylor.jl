@@ -397,11 +397,17 @@ function Base.tanh(a::Series)
     return Series(tanh!(scratch(c), c.coefficients, scratch(c), scratch(c)))
 end
 
+# The derivative of `asin` at `a` is 1/cos(asin(a)). The principal √(1 - a²) can
+# differ from the cosine in sign, but only on the branch cuts |a| > 1.
+branch_sign(f, x₀, w₀) = 1
+branch_sign(::typeof(asin), x₀::Complex{<:AbstractFloat}, w₀) = real(conj(cos(x₀)) * w₀) < 0 ? -1 : 1
+
 # x = f(a) from t x' = t a' / w. Lean: `Series.atan_spec`, `Series.asin_spec`.
 function from_derivative(f, a::Series, w::Series)
     x = Series(theta!(scratch(a), a.coefficients)) / w
     x₀ = leading(f, a[0])
-    return Series([k == 0 ? x₀ : x[k] / k for k in 0:order(x)])
+    σ = branch_sign(f, x₀, w[0])
+    return Series([k == 0 ? x₀ : σ * x[k] / k for k in 0:order(x)])
 end
 function Base.atan(a::Series)
     c = infield(a)

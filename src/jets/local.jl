@@ -127,6 +127,7 @@ Base.:^(x::Local{T}, r::Plain) where {T} = exp(Local{T}(r) * log(x))
 Base.:^(x::L, y::L) where {L <: Local} = exp(y * log(x))
 Base.:^(x::Plain, y::L) where {L <: Local} = L(x)^y
 Base.:^(::Irrational{:ℯ}, y::Local) = exp(y)
+Base.fma(x::L, y::L, z::L) where {L <: Local} = x * y + z
 function Base.sqrt(x::Local{T}) where {T}
     v = root(x.value)
     return through(x, v, divide(Scaled(Series([one(T)]), 0), add(v, v)))
@@ -155,11 +156,15 @@ function Base.tanh(x::Local)
 end
 unit_over(a::Scaled{T}) where {T} = divide(Scaled(Series([one(T)]), 0), a)
 Base.atan(x::Local) = through(x, apply(atan, x.value), unit_over(square_plus(x.value, 1, 1)))
-Base.asin(x::Local) = through(x, apply(asin, x.value), unit_over(root(square_plus(x.value, -1, 1))))
+function Base.asin(x::Local)
+    v = apply(asin, x.value)
+    return through(x, v, unit_over(apply(cos, v))) # not √(1 - x²), whose sign is wrong on a branch cut
+end
 
 # --- Control flow ----------------------------------------------------------
 
-at_germ(x::Local) = shift(x.value.s[0], x.value.e)
+at_germ(x::Scaled) = shift(x.s[0], x.e)
+at_germ(x::Local) = at_germ(x.value)
 
 "The value of a function that is not analytic. It may steer a branch but not enter the result."
 struct Observed{S <: Real} <: Real
@@ -238,6 +243,6 @@ for L in (:Tracer, :Local)
         Base.sech(x::$L) = inv(cosh(x))
         Base.csch(x::$L) = inv(sinh(x))
         Base.coth(x::$L) = inv(tanh(x))
-        Base.acos(x::$L) = acos(zero(x)) - asin(x)
+        Base.acos(x::$L) = one(x) * π / 2 - asin(x)
     end
 end

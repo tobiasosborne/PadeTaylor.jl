@@ -139,10 +139,11 @@ function step_all!(tape::Listed, x, b, k)
 end
 
 """
-Binary exponents that a row may grow by before the computation is in danger:
-an eighth of the range of the type.
+Binary exponents by which the unit of a component may be too small. A product of
+`m` factors is off by `m` times as much, so this is a 64th of the range of the
+type, enough for right-hand sides of degree 60.
 """
-headroom(::Type{T}) where {T <: Base.IEEEFloat} = exponent(floatmax(T)) ÷ 8
+headroom(::Type{T}) where {T <: Base.IEEEFloat} = max(1, exponent(floatmax(T)) ÷ 64)
 headroom(::Type{Complex{T}}) where {T} = headroom(T)
 headroom(::Type{T}) where {T <: Number} = 0
 
@@ -210,7 +211,7 @@ end
 @noinline function check_first_germ!(ws, p, state)
     w, tape = ws.buffers, ws.problem.rhs.tape
     u = initial_values(eltype(w.table), state, Tuple(shape(tape)))
-    ws.checked[] = check_trace(w, ws.problem, p, u, state isa TaylorState)
+    ws.checked[] = check_trace!(w, Listed(tape), ws.problem, p, u, state isa TaylorState)
     return
 end
 
@@ -371,8 +372,8 @@ end
 @inline restore!(u, x, e::Int) = all(is_finite, copyto!(u, x))
 @inline zero_if_finite(x::Real) = x - x
 @inline zero_if_finite(z::Complex) = zero_if_finite(real(z)) + zero_if_finite(imag(z))
-shaped(::ODE, jets) = Series(jets[1])
-shaped(::System{N}, jets) where {N} = SVector(ntuple(c -> Series(jets[c]), Val(N)))
+shaped(@nospecialize(problem::ODE), jets) = Series(jets[1])
+shaped(@nospecialize(problem::System{N}), jets) where {N} = SVector(ntuple(c -> Series(jets[c]), Val(N)))
 
 @noinline function overflowed(u, p)
     k = findfirst(!is_finite, u) - 1
@@ -384,19 +385,57 @@ Compare the tape with the right-hand side itself at the first germ. The tracer
 sees every operation on its arguments but not a dispatch on their type, and not
 a captured variable that changed since the trace.
 
+The germ alone does not suffice: at `z = 0` nothing is seen of the factor `a` in
+`a z + u`. So the two are compared at a second point as well.
+
 The author's formula has no units, so it may overflow or underflow where the
 tape does not. Then there is nothing to compare, and the check waits for the
 next germ.
 """
-@noinline function check_trace(w::Buffers{T}, @nospecialize(problem::Problem), p::Point, u::Vector{T}, scaled::Bool) where {T}
-    b, c, R = w.bound, p.centre, shift(p.mantissa, p.exponent)
-    in_range(T, b.units) && in_range(T, b.binades) || return false
+@noinline function check_trace!(w::Buffers{T}, ops::Listed, @nospecialize(problem::Problem), p::Point, u::Vector{T}, scaled::Bool) where {T}
+    in_range(T, w.bound.units) && in_range(T, w.bound.binades) || return false
+    v, R = copy(u), shift(p.mantissa, p.exponent)
     if scaled
         for i in 2:size(w.lead, 1), l in 1:(i - 1)
-            u[i] = u[i] * l / R
+            v[i] = v[i] * l / R
         end
     end
-    values = evaluate_rhs(problem, problem.rhs.f, c, Tuple(u))::Tuple
+    compare(w, p, evaluate_rhs(problem, problem.rhs.f, p.centre, Tuple(v))::Tuple)
+    compare_nearby!(w, ops, problem, p, v)
+    set_lead!(w, shape(ops), u, scaled, p) # back to the germ
+    balance!(w, ops, p)
+    return true
+end
+
+# The second point is off by a fraction of the scale in `z`, and of the unit of
+# its component in every initial value. It may be singular or out of the domain
+# of a function, which says nothing about the trace. Then another one is tried.
+function compare_nearby!(w::Buffers{T, S}, ops::Listed, @nospecialize(problem::Problem), p::Point, v::Vector{T}) where {T, S}
+    units, D = w.bound.units[1:length(w.jets)], lowest(shape(ops))
+    for θ in (one(S) * 3 / 8, -one(S) * 5 / 16)
+        q = Point{T, S}(p.centre + θ * shift(p.mantissa, p.exponent), p.mantissa, p.exponent, p.tape)
+        x = map(eachindex(v)) do i
+            c, j = D == 1 ? (i, 0) : (1, i - 1)
+            v[i] + shift(one(T) * θ / i, units[c] == NO_BINADE ? 0 : units[c] - j * p.exponent)
+        end
+        values = try
+            set_lead!(w, shape(ops), x, false, q)
+            balance!(w, ops, q)
+            in_range(T, w.bound.units) || continue
+            evaluate_rhs(problem, problem.rhs.f, q.centre, Tuple(x))::Tuple
+        catch err
+            err isa OutsideDomain ? continue : rethrow()
+        end
+        all(is_finite, values) || continue
+        return compare(w, q, values)
+    end
+    return
+end
+"What a function throws where it has no value."
+const OutsideDomain = Union{AnalysisError, DomainError, DivideError, OverflowError, InexactError, ArgumentError}
+
+@noinline function compare(w::Buffers, p::Point, values::Tuple)
+    b, c = w.bound, p.centre
     for l in eachindex(w.jets)
         i = outputs(p.tape)[l]::Int
         recorded = shift(w.table[1, i], b.units[i])
@@ -404,7 +443,7 @@ next germ.
             InconsistentRHS("at z = $c the right-hand side gives $(values[l]) for component $l, but its trace gives $recorded")
         )
     end
-    return true
+    return
 end
 # Half of the exponent range leaves room for one product of any two values.
 in_range(::Type{T}, exponents) where {T <: MachineNumber} =
@@ -417,8 +456,8 @@ magnitude(w::Buffers{T}, i) where {T <: MachineNumber} = unit(scalartype(T), w.b
 magnitude(w::Buffers{T}, i) where {T <: Floating} = maximum(abs, view(w.table, 1, :))
 magnitude(w::Buffers, i) = nothing
 
-agree(x::T, y::T, ::Nothing) where {T <: Number} = x == y
-agree(x::Number, y::Number, ::Nothing) = isapprox(x, y; rtol = sqrt(eps())) # a constant of the author is a float
+# Exact, unless a constant of the author made the right-hand side a float.
+agree(x::Number, y::Number, ::Nothing) = y isa Floating ? isapprox(x, y; rtol = sqrt(eps())) : x == y
 agree(x::T, y::Number, size::Real) where {T <: Floating} = abs(x - y) <= sqrt(eps(scalartype(T))) * size
 
 """
@@ -440,12 +479,13 @@ julia> jet(tangent, 0 // 1, 0 // 1, 1 // 1, 5)
 t + (1//3)t³ + (2//15)t⁵ + O(t⁶)
 ```
 """
-function jet(problem::Problem, centre::Number, state, scale::Number, n::Integer)
+function jet(@nospecialize(problem::Problem), centre::Number, state, scale::Number, n::Integer)
     T = fieldtype_of(promote_type(typeof(centre), typeof(scale), map(typeof, Tuple(entries(state)))...))
     return single_jet(problem, problem.rhs, T, centre, state, scale, enough(n, order(problem)))
 end
-single_jet(problem, rhs, ::Type{T}, centre, state, scale, n) where {T} = jet!(make_workspace(problem, rhs, T, n), centre, state, scale)
-function single_jet(problem, rhs::Traced, ::Type{T}, centre, state, scale, n) where {T}
+single_jet(@nospecialize(problem), @nospecialize(rhs), ::Type{T}, centre, state, scale, n) where {T} =
+    jet!(make_workspace(problem, rhs, T, n), centre, state, scale)
+function single_jet(@nospecialize(problem), @nospecialize(rhs::Traced), ::Type{T}, centre, state, scale, n) where {T}
     S = scalartype(T)
     u, scaled = initial_values(T, state, Tuple(shape(rhs.tape))), state isa TaylorState
     return shaped(problem, walk(Buffers{T, S}, rhs.tape, problem, convert(T, centre), u, scaled, convert(S, scale), n))
@@ -460,7 +500,7 @@ end
     p = locate(w, tape, centre, scale)
     set_lead!(w, shape(ops), u, scaled, p)
     balance!(w, ops, p)
-    check_trace(w, problem, p, u, scaled)
+    check_trace!(w, ops, problem, p, u, scaled)
     run!(w, ops, p)
     output!(w, shape(ops), p)
     return w.jets

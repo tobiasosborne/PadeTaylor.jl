@@ -9,7 +9,8 @@ with it are run. The copies live in a temporary directory.
 import concurrent.futures, pathlib, re, shutil, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-SERIES, JETS = "series", "jets"
+EVERY_SERIES = ["series/exact", "series/numeric", "series/interface"]
+EVERY_JET = ["jets/exact", "jets/solutions", "jets/numeric", "jets/covariance", "jets/workspace", "jets/failures"]
 MUTATIONS = [
     ("none", "src/PadeTaylor.jl", "", "", ["series/exact", "jets/exact"]),
     ("product drops a_k b_0", "src/series/kernels.jl", "conv(a, 1, b, k + 1, k + 1)", "conv(a, 1, b, k + 1, max(k, 1))", ["series/exact"]),
@@ -31,14 +32,66 @@ MUTATIONS = [
     ("swallowed failure is lost", "src/problems/trace.jl", "    rec.failure === nothing || throw(rec.failure)\n    outputs", "    outputs", ["jets/failures"]),
     ("cancelling subexpressions merged", "src/problems/trace.jl", "fold(*, c, w) for (i, w)", "w for (i, w)", ["jets/exact", "jets/solutions"]),
     ("Newton's Jacobian cut at order 3", "src/jets/doubling.jl", "conv(J[i, j], 1, δ[j], k + 1, k + 1)", "conv(J[i, j], 1, δ[j], k + 1, min(k + 1, 3))", ["jets/solutions"]),
-    ("Newton's solution is not checked", "src/jets/doubling.jl", "    check_solution(ws.problem, c, R, y)\n", "", ["jets/failures"]),
+    ("Newton's solution is not checked", "src/jets/doubling.jl", "    check_solution(problem, c, R, y)\n", "", ["jets/failures"]),
     ("tie between branches decided silently", "src/jets/local.jl", "x == y && !settled && throw", "false && throw", ["jets/failures"]),
     ("fixed and movable singularities confused", "src/problems/tape.jl", "return !(op isa Union{Component, Derivative}) &&", "return !(op isa Derivative) &&", ["jets/failures"]),
     ("cost formula off by one", "src/jets/cost.jl", "OperationCount(k, 0, 1, k)", "OperationCount(k, 0, 1, k - 1)", ["jets/workspace"]),
     ("boxed value in the hot loop", "src/jets/jet.jl", "    gains = rates(w, s, outs, p)\n", "    gains = rates(w, s, outs, p)\n    push!(Any[], gains)\n", ["jets/workspace"]),
     ("order and size confused in the walk", "src/problems/tape.jl", "lowest(s::NTuple{2, Int}) = s[2]", "lowest(s::NTuple{2, Int}) = max(s[1], s[2])", ["jets/exact"]),
     ("compiled code differs from the walk", "src/jets/jet.jl", "x[k + D + 1, c] = x[k + 1, outs[c]] *", "x[k + D + 1, c] = (s isa Shape && k == 28 ? nextfloat(x[k + 1, outs[c]]) : x[k + 1, outs[c]]) *", ["jets/workspace"]),
+    # Added in review.
+    ("sqrt: middle term only for k%4==0", "src/series/kernels.jl", "        if iseven(k)\n            m = s[k ÷ 2 + 1]", "        if k % 4 == 0\n            m = s[k ÷ 2 + 1]", EVERY_SERIES),
+    ("sqrt: factor 2 at k=1", "src/series/kernels.jl", "return x / (s[1] + s[1])", "return k == 1 ? x / s[1] : x / (s[1] + s[1])", EVERY_SERIES),
+    ("divcoeff: drops highest term k>=20", "src/series/kernels.jl", "(a[k + 1] - conv(b, 2, q, k, k)) / b[1]", "(a[k + 1] - conv(b, 2, q, k, k - (k >= 20))) / b[1]", EVERY_SERIES),
+    ("invcoeff: b0=1 assumed", "src/series/kernels.jl", "return -conv(b, 2, q, k, k) / b[1]", "return -conv(b, 2, q, k, k)", EVERY_SERIES),
+    ("log: divisor 1 assumed", "src/series/kernels.jl", "return @inbounds x / a[1]", "return x", EVERY_SERIES),
+    ("Miller: a0 = 1 assumed", "src/series/kernels.jl", "return s / (k * a[1])", "return s / k", EVERY_SERIES),
+    ("theta weight wrong at order 30", "src/series/kernels.jl", "@inbounds k * a[k + 1]\n\n", "@inbounds (k == 30 ? 29 : k) * a[k + 1]\n\n", EVERY_SERIES + EVERY_JET),
+    ("sqr k=2 middle term", "src/series/kernels.jl", "k == 2 && return muladd(twice, a[3], m * m)", "k == 2 && return muladd(twice, a[3], a[1] * m)", EVERY_SERIES),
+    ("var: R sign lost", "src/jets/units.jl", "b.weights[op.w + 1] = shift(convert(T, p.mantissa), p.exponent - e)", "b.weights[op.w + 1] = shift(convert(T, abs(p.mantissa)), p.exponent - e)", EVERY_JET),
+    ("var: R^2 on z", "src/jets/units.jl", "b.weights[op.w + 1] = shift(convert(T, p.mantissa), p.exponent - e)", "b.weights[op.w + 1] = shift(convert(T, p.mantissa), p.exponent - e) * p.mantissa", EVERY_JET),
+    ("gain: R^1 for order d >= 3", "src/jets/jet.jl", "repeated_product(p.mantissa, lowest(s))", "repeated_product(p.mantissa, min(lowest(s), 2))", EVERY_JET),
+    ("gain exponent d-1 for d>=3", "src/jets/jet.jl", "lowest(s) * p.exponent + units[outs[c]] - units[c]", "min(lowest(s), 2) * p.exponent + units[outs[c]] - units[c]", EVERY_JET),
+    ("derivative weight: R power", "src/jets/units.jl", "inv(p.mantissa^op.j)", "inv(p.mantissa)", EVERY_JET),
+    ("system outputs swapped", "src/problems/trace.jl", "Tuple(number[i] for i in results)", "reverse(Tuple(number[i] for i in results))", EVERY_JET),
+    ("sums that differ in a constant merged", "src/problems/trace.jl", "Base.:(==)(a::LinKey, b::LinKey) = a.constant == b.constant && a.terms == b.terms\nBase.hash(a::LinKey, h::UInt) = hash(a.terms, hash(a.constant, h))", "Base.:(==)(a::LinKey, b::LinKey) = a.terms == b.terms\nBase.hash(a::LinKey, h::UInt) = hash(a.terms, h)", EVERY_JET),
+    ("powers that differ in the exponent merged", "src/problems/trace.jl", "Base.:(==)(a::PowKey, b::PowKey) = a.a == b.a && a.r == b.r\nBase.hash(a::PowKey, h::UInt) = hash(a.a, hash(a.r, h))", "Base.:(==)(a::PowKey, b::PowKey) = a.a == b.a\nBase.hash(a::PowKey, h::UInt) = hash(a.a, h)", EVERY_JET),
+    ("quotient confused with its inverse", "src/problems/trace.jl", "record!(recorder(x, y), Div(a, b))", "record!(recorder(x, y), Div(minmax(a, b)...))", EVERY_JET),
+    ("pi and e merged", "src/problems/constants.jl", "hash(a.value, hash(:Literal, h))", "hash(:Literal, h)\nBase.:(==)(a::Literal{Irrational{:π}}, b::Literal{Irrational{:ℯ}}) = true\nBase.:(==)(a::Literal{Irrational{:ℯ}}, b::Literal{Irrational{:π}}) = true", EVERY_JET),
+    ("fold: constant+0 loses", "src/problems/constants.jl", "return isexactly(a, 0) ? b : isexactly(b, 0) ? a : Evaluated(+, (a, b))", "return isexactly(a, 0) ? b : a", EVERY_JET),
+    ("Newton: last partial step one short", "src/jets/doubling.jl", "while m < goal\n", "while m < goal - 1\n", EVERY_JET),
+    ("Newton: last step overruns by one", "src/jets/doubling.jl", "m = n + 1\n    end\n    jets", "m = n + 2\n    end\n    jets", EVERY_JET),
+    ("stale weights: Lin constant kept", "src/jets/units.jl", "b.weights[op.w] = shift(b.constants[op.w], b.binades[op.w] - e)", "iszero(b.weights[op.w]) && (b.weights[op.w] = shift(b.constants[op.w], b.binades[op.w] - e))", EVERY_JET),
+    ("stale units: first_units keeps max", "src/jets/jet.jl", "        w.bound.units[c] = e\n    end\n    return\nend\n@noinline function place", "        w.bound.units[c] = max(e, w.bound.units[c])\n    end\n    return\nend\n@noinline function place", EVERY_JET),
+    ("shift by one skips the scaling", "src/series/reparametrise.jl", "    return rescale!(a, α)\nend", "    return isone(β) ? a : rescale!(a, α)\nend", EVERY_SERIES),
+    ("rescale zero: constant term lost", "src/series/reparametrise.jl", "b[2:end] .= zero(eltype(b))", "b[1:end] .= zero(eltype(b))", EVERY_SERIES),
+    ("rescale zero: tail kept", "src/series/reparametrise.jl", "b[2:end] .= zero(eltype(b))", "nothing", EVERY_SERIES),
+    ("affine loops to n-2", "src/series/reparametrise.jl", "for i in 0:(n - 1), j in (n - 1):-1:i", "for i in 0:(n - 1), j in (n - 1):-1:max(i, 1)", EVERY_SERIES),
+    ("cos chain sign", "src/problems/trace.jl", "chainsign(::typeof(cos)) = -1", "chainsign(::typeof(cos)) = 1", EVERY_JET),
+    ("tanh partner sign", "src/problems/trace.jl", "materialise(1 - node(rec, i)^2), tanh", "materialise(1 + node(rec, i)^2), tanh", EVERY_JET),
+    ("pow exponent rounded to Float32", "src/jets/units.jl", "r = b.exponents[op.r]\n", "r = b.exponents[op.r]; b.exponents[op.r] = oftype(r, Float32(r))\n", EVERY_JET),
+    ("sqrt odd unit weight", "src/jets/units.jl", "b.weights[op.w] = unit(T, b.units[op.a] - 2e)", "b.weights[op.w] = unit(T, 0)", EVERY_JET),
+    ("integ weight unit", "src/jets/units.jl", "branch_sign(op.f, y, x[1, op.y]) * unit(T, b.units[op.e] - e)", "branch_sign(op.f, y, x[1, op.y]) * unit(T, 0)", EVERY_JET),
+    ("rising: Newton factorial", "src/jets/doubling.jl", "prod((k - D + 2):k)", "prod((k - D + 2):(k - (k > 25)))", EVERY_JET),
+    ("result: subnormal branch", "src/jets/jet.jl", "u[k] = shift(x[k], e)", "u[k] = x[k]", EVERY_JET),
+    ("asin: sign of the root on the cut", "src/series/arithmetic.jl", "real(conj(cos(x₀)) * w₀) < 0 ? -1 : 1", "1", ["jets/numeric"]),
+    ("asin in Newton: sign of the root on the cut", "src/jets/local.jl", "unit_over(apply(cos, v))", "unit_over(root(square_plus(x.value, -1, 1)))", ["jets/numeric"]),
+    ("units may be off by an eighth of the range", "src/jets/jet.jl", "÷ 64)", "÷ 8)", ["jets/numeric"]),
+    ("trace compared at the germ only", "src/jets/jet.jl", "    compare_nearby!(w, ops, problem, p, v)\n", "", ["jets/failures"]),
+    ("opaque function not compared with numbers", "src/jets/doubling.jl", "i <= M - N ||", "true ||", ["jets/failures"]),
+    ("Newton loses the sign of zero", "src/jets/doubling.jl", "fill(-zero(T), n + 1)", "fill(zero(T), n + 1)", ["jets/numeric"]),
+    ("acos with the wrong constant", "src/jets/local.jl", "one(x) * π / 2 - asin(x)", "one(x) * π - asin(x)", ["jets/numeric"]),
+    ("reciprocal of complex constant", "src/problems/constants.jl", "Exact(Complex(x / m, -y / m))", "Exact(Complex(x / m, y / m))", EVERY_JET),
+    ("integer power: odd factor", "src/problems/trace.jl", "result === nothing ? base : result * base", "result === nothing ? base : (m > 2 ? result * base : result * x)", EVERY_JET),
+    ("reversion constant", "src/series/reparametrise.jl", "        c *= r\n", "        c *= (k == 1 ? r : h[1] * r * r)\n", EVERY_SERIES),
 ]
+
+
+def start(copy, project):
+    return subprocess.run(
+        ["julia", "--threads=2", "--startup-file=no", f"--project={project}", str(copy / "run.jl")],
+        capture_output=True, text=True, timeout=600,
+    )
 
 
 def run(item, environment, scratch):
@@ -65,10 +118,11 @@ def run(item, environment, scratch):
     shutil.copy(pathlib.Path(environment) / "Project.toml", project)
     manifest = (pathlib.Path(environment) / "Manifest.toml").read_text()
     (project / "Manifest.toml").write_text(re.sub(r'path = ".*"', f'path = "{copy}"', manifest))
-    done = subprocess.run(
-        ["julia", "--threads=2", "--startup-file=no", f"--project={project}", str(copy / "run.jl")],
-        capture_output=True, text=True, timeout=900,
-    )
+    try:
+        done = start(copy, project)
+    except subprocess.TimeoutExpired:
+        return name, "caught: does not terminate"
+
     if done.returncode == 0:
         return name, "SURVIVED"
     output = done.stdout + done.stderr
@@ -84,6 +138,6 @@ def run(item, environment, scratch):
 if __name__ == "__main__":
     only = sys.argv[2:]
     items = [(i, m) for i, m in enumerate(MUTATIONS) if not only or any(o in m[0] for o in only)]
-    with tempfile.TemporaryDirectory() as scratch, concurrent.futures.ThreadPoolExecutor(6) as pool:
+    with tempfile.TemporaryDirectory() as scratch, concurrent.futures.ThreadPoolExecutor(12) as pool:
         for name, outcome in pool.map(lambda item: run(item, sys.argv[1], scratch), items):
             print(f"{name:48s} {outcome}", flush=True)

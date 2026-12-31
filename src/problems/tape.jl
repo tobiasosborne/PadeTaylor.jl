@@ -56,11 +56,15 @@ struct Chain{F} <: Operation
     y::Int
     w::Int
 end
-"`x = f(x_a)` through `t x' = x_e`. Weight: the ratio of the two units."
+"""
+`x = f(x_a)` through `t x' = x_e`, where `e` is `Theta(a)` divided by node `y`.
+Weight: the ratio of the two units, with the sign of the branch of `y`.
+"""
 struct Integ{F} <: Operation
     f::F
     a::Int
     e::Int
+    y::Int
     w::Int
 end
 "`x_a ^ r`, with `r` in the exponent table at `r`."
@@ -80,7 +84,7 @@ operands(op::Union{Mul, Div}) = (op.a, op.b)
 operands(op::Union{Sqr, Theta, Pow, Sqrt}) = (op.a,)
 operands(op::Inv) = (op.b,)
 operands(op::Chain) = (op.a, op.e, op.y)
-operands(op::Integ) = (op.a, op.e)
+operands(op::Integ) = (op.a, op.e, op.y)
 
 weightslots(::Operation) = 0
 weightslots(::Var) = 2

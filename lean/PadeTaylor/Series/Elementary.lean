@@ -212,8 +212,9 @@ theorem atan_spec {x a t : K⟦X⟧} (hx : (1 + a * a) * d⁄dX x = d⁄dX a)
   refine sub_eq_zero.1 (eq_zero_of_linear (g := (t + a) * d⁄dX x) ?_ (by simp [map_sub, h0]))
   rw [map_sub, ht, ← hx]; ring
 
-/-- `asin`: integrating `a' / √(1 - a²)` gives an `x` with `sin x = a` and
-`cos x = √(1 - a²)`. -/
+/-- `asin`: integrating `a' / w` with `w² = 1 - a²` gives an `x` with `sin x = a`
+and `cos x = w`, provided that this holds for the constant terms. The principal
+root need not be `cos x₀` on the branch cuts, so `branch_sign` compares the two. -/
 theorem asin_spec {x a w : K⟦X⟧} (hw : w * w = 1 - a * a) (hw0 : w ≠ 0)
     (hx : w * d⁄dX x = d⁄dX a) :
     a = C (coeff 0 a) * cosTail x + C (coeff 0 w) * sinTail x ∧

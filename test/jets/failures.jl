@@ -54,7 +54,16 @@ end
     eq = first_order((z, u) -> a[] * u)
     a[] = 2.0
     @test says(() -> jet(eq, 0.0, 1.0, 1.0, 5), InconsistentRHS, "its trace gives 1.0")
+    # the same where the parameter does not matter at the germ itself
+    a[] = 1.0
+    eq = first_order((z, u) -> a[] * z + u)
+    a[] = 2.0
+    @test says(() -> jet(eq, 0.0, 1.0, 1.0, 5), InconsistentRHS)
+    @test says(() -> jet(eq, big(0) // 1, big(1) // 1, 1 // 1, 5), InconsistentRHS)
+    @test says(() -> jet!(JetWorkspace(eq, Float64, 5), 0.0, 1.0, 1.0), InconsistentRHS)
     # a branch on the type, which no tracer can see
+    @test says(() -> jet(first_order((z, u) -> u isa Real ? 1 + u^2 : 1 + u), 0.0, 0.0, 1.0, 5), InconsistentRHS)
+    @test says(() -> jet(first_order(Opaque((z, u) -> u isa Real ? 2u : u)), 0.0, 1.0, 1.0, 5), InconsistentRHS, "for series")
     eq = first_order((z, u) -> u isa Real ? 2u : u)
     @test says(() -> jet(eq, 0.0, 1.0, 1.0, 5), InconsistentRHS)
     @test says(() -> jet(eq, big(0) // 1, big(1) // 1, 1 // 1, 5), InconsistentRHS)
@@ -100,8 +109,17 @@ end
     square = first_order((z, u) -> u^2)
     @test says(() -> jet(square, 0.0, 1.0, 1.0e40, 20), JetOverflow, "coefficient 8")
     @test says(() -> jet(first_order(Opaque((z, u) -> u^2)), 0.0, 1.0, 1.0e40, 20), JetOverflow)
+    # the unit itself is not representable at either end, and the values are
+    for u₀ in (2.0^-1030, floatmax())
+        @test jet(first_order((z, u) -> u), 0.0, u₀, 0.5, 1) == Series([u₀, u₀ / 2])
+    end
     @test says(() -> jet(first_order((z, u) -> exp(u)), 0.0, 1.0e3, 1.0, 5), JetOverflow, "exp")
     @test says(() -> jet(first_order((z, u) -> exp(u)), big(0) // 1, big(1) // 1, 1 // 1, 5), PadeTaylor.NotRepresentable, "exp")
+    # an exact type holds no irrational number, and must not round one
+    for f in ((z, u) -> π * u, (z, u) -> u^π)
+        @test says(() -> jet(first_order(f), big(0) // 1, big(1) // 1, 1 // 1, 1), PadeTaylor.NotRepresentable, "π")
+    end
+    @test says(() -> Series([1 // 1, 1 // 1] .* big(1))^π, PadeTaylor.NotRepresentable, "π")
     for (z, u, R) in ((NaN, 1.0, 1.0), (0.0, Inf, 1.0), (0.0, 1.0, 0.0), (0.0, 1.0, NaN))
         @test_throws ArgumentError jet(square, z, u, R, 5)
     end

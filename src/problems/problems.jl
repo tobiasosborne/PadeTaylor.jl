@@ -18,7 +18,9 @@ Marks a right-hand side that is not to be traced. Its jets come from Newton's
 iteration on whole series: `f` is called about `log2(n)` times per jet with
 numbers that carry a truncated series. `f` may branch on values. The branch that
 holds at the germ is followed, and a germ that sits exactly on the boundary
-between two branches throws [`UndecidedBranch`](@ref).
+between two branches throws [`UndecidedBranch`](@ref). A loop that stops when a
+value has converged has not converged in the higher coefficients: give it a fixed
+number of steps, enough for the order of the jet.
 
 ```jldoctest
 julia> eq = ODE(Opaque((z, u) -> real(u) > 0 ? u : -u); order = 1)
@@ -104,8 +106,8 @@ function System(f, ::Val{N}) where {N}
 end
 
 "Call the right-hand side the way its author wrote it, returning a tuple."
-evaluate_rhs(::ODE{D}, f, z, u::NTuple{D, Any}) where {D} = (f(z, u...),)
-evaluate_rhs(::System{N}, f, z, u::NTuple{N, Any}) where {N} = results(System, f(z, SVector(u)), Val(N))
+evaluate_rhs(@nospecialize(problem::ODE), @nospecialize(f), z, u::Tuple) = (f(z, u...),)
+evaluate_rhs(@nospecialize(problem::System), @nospecialize(f), z, u::NTuple{N, Any}) where {N} = results(System, f(z, SVector(u)), Val(N))
 
 order(::Problem{N, D}) where {N, D} = D
 

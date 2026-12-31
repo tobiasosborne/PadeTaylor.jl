@@ -18,10 +18,11 @@ module JetWorkspaces
     # Glue code runs once, so it is interpreted and not compiled.
     Base.Experimental.@compiler_options compile = min optimize = 0 infer = false
 
-    # Code compiled for the equation: one short tape, which has its kernels inlined,
-    # and long ones of every order, shape and operation.
-    const compiled_cases = [c for c in cases if c.name in ("Painlevé I", "Painlevé III", "Painlevé VI", "Chazy", "fourth order", "four components", "all functions")]
-    @assert length(compiled_cases) == 7
+    # Code compiled for the equation takes seconds each: one short tape, which has
+    # its kernels inlined, a higher order, a system, and every operation. All
+    # equations of the suite are in `research/evidence/c1c2/compiled.jl`.
+    const compiled_cases = [c for c in cases if c.name in ("Painlevé I", "Chazy", "four components", "all functions")]
+    @assert length(compiled_cases) == 4
 
     warm = map(compiled_cases) do c
         ws, germ = JetWorkspace(problem(c), Float64, 30), (Float64(c.centre), map(Float64, Tuple(c.state)))
@@ -68,7 +69,7 @@ module JetWorkspaces
     # Order 0 also chooses the units and is not in the formula, so the count of one
     # more order is the difference of two jets.
     # oracle: exact equality with a number type that counts
-    @testset "Operation counts: $(c.name)" for c in filter(c -> c in exact_cases, compiled_cases)
+    @testset "Operation counts: $(c.name)" for c in filter(c -> c.name in ("Painlevé I", "Painlevé III", "Chazy", "four components"), exact_cases)
         p = problem(c)
         n = PadeTaylor.order(p) + 1
         for k in 1:7
