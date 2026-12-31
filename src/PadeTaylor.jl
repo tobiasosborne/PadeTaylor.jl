@@ -74,6 +74,7 @@ include("surfaces/lifting.jl")
 include("surfaces/transport.jl")
 include("surfaces/overlap.jl")
 include("surfaces/character.jl")
+include("makers/makers.jl")
 
 # This runs when the package is precompiled, not when it is loaded. It puts the
 # code that every equation shares into the package image: each operation for each

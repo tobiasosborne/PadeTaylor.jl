@@ -41,9 +41,9 @@ makes them harder.
 
 | | `main` computes | checked against | State |
 |---|---|---|---|
-| M1 | The Hastings–McLeod solution of Painlevé II on the real line and in the plane, where continuation from a germ is hopeless. | Tracy–Widom `F₂` from a Fredholm determinant of the Airy kernel | open |
-| M2 | The tritronquée solution of Painlevé I on the whole plane with no hints: asymptotic charts in the pole-free sector, continuation in the pole field, dispatch between them. | its asymptotic series with a remainder bound; a 256-bit reference; the first poles in the literature | open |
-| M3 | An atlas on the Borel plane of the formal series of Painlevé I: the singularities and the Stokes constant. | the closed forms | open |
+| M1 | The Hastings–McLeod solution of Painlevé II on the real line and in the plane, where continuation from a germ is hopeless. | Tracy–Widom `F₂` from a Fredholm determinant of the Airy kernel | Real line done: `examples/hastings_mcleod.jl`, one `spine` of 32 panels on `[−36, 23]`, `(q, q′)` to `1e-44` against the Airy determinants at `x = −10 … 4`. The plane is open |
+| M2 | The tritronquée solution of Painlevé I on the whole plane with no hints: asymptotic charts in the pole-free sector, continuation in the pole field, dispatch between them. | its asymptotic series with a remainder bound; a 256-bit reference; the first poles in the literature | Open. An independent reference is on `main`: `examples/oracles/tritronquee.jl`, the first pole to `1e-59` of the published value |
+| M3 | An atlas on the Borel plane of the formal series of Painlevé I: the singularities and the Stokes constant. | the closed forms | Done: `examples/painleve_borel_atlas.jl`. From 240 terms the singularity to `2e-76` and the Stokes constant to `6e-72`; two turns about the singularity return the value |
 
 ## R: Riemann surfaces (C11, C12)
 

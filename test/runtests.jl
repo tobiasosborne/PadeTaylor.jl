@@ -49,3 +49,5 @@ wants("surfaces") && include("surfaces/transport.jl")
 
 wants("curves") && include("curves/implicit.jl")
 wants("curves") && include("curves/theta.jl")
+
+wants("makers") && include("makers/runtests.jl")
