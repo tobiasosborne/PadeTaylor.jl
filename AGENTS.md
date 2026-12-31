@@ -47,7 +47,7 @@ Quota and compute are weather, and so is which model does what. They are
 discussed at the start of a session and updated as it goes. Ask, or look with
 `scripts/quota`, before assuming.
 
-As last discussed, on 2026-12-31 at 23:50:
+As last discussed, on 2027-01-01 at 00:40:
 
 - **Quota.** Codex is spent: its weekly window ran out at 18:24, shared with
   another project, and resets on 6 January at 08:31. Claude's weekly window is
@@ -67,7 +67,9 @@ As last discussed, on 2026-12-31 at 23:50:
   pole curves of the Airy edge. The test lanes run as systemd user units
   (`pt-lane-julia`, `-lean`, `-examples`) and write to
   `~/.cache/pt-quality/main/results.tsv`: started from a shell, they died
-  with the session, twice. Two
+  with the session, twice. A second Opus 5.6 orchestrates the launch design
+  package with the owner's `design-package` skill, its child agents one at a
+  time; the owner asked for it knowing the quota. Two
   `salvage/*` branches hold drafts that still fail (the L1/L3 library, the
   `Twofold` jet). When Codex returns, GPT-6.3 Astra agents at `persistent`
   effort take the hardest mathematics and algorithms again, and Gemini 4 Neon
