@@ -37,7 +37,7 @@ function Bound{T}(@nospecialize(tape::Tape)) where {T}
         exponents, zeros(Int, length(tape)), zeros(T, length(tape))
     )
 end
-bind_exponent(::Type{S}, r::Exact) where {S} = in_field(S, real(r.value))
+bind_exponent(::Type{S}, r::ExactConstant) where {S} = in_field(S, real(r.value))
 bind_exponent(::Type{S}, r::Constant) where {S} = evaluate(S, r)
 
 @inline clamp_unit(e::Int) = clamp(e, NO_BINADE, -NO_BINADE)
@@ -65,7 +65,7 @@ function leading_of(::typeof(log), x::T, e, a, p, tape::Tape) where {T <: Union{
 end
 
 "The centre and the scale `R = mantissa 2^exponent` of a germ."
-struct Point{T, S}
+struct JetPoint{T, S}
     centre::T
     mantissa::S
     exponent::Int

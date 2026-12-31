@@ -87,8 +87,8 @@ struct Tracer <: Number
     terms::Vector{Pair{Int, Constant}}
     recorder::Union{Nothing, Recorder}
 end
-const ZERO = Exact(0)
-const ONE = Exact(1)
+const ZERO = ExactConstant(0)
+const ONE = ExactConstant(1)
 Tracer(c::Number) = Tracer(Constant(c), Pair{Int, Constant}[], nothing)
 Tracer(c::Constant) = Tracer(c, Pair{Int, Constant}[], nothing)
 Tracer(x::Tracer) = x
@@ -140,7 +140,7 @@ scaled(c::Constant, x::Tracer) = isexactly(c, 0) ? Tracer(0) :
     sort!(terms; by = first)
     return Tracer(fold(+, x.constant, y.constant), terms, recorder(x, y))
 end
-const MINUS_ONE = Exact(-1)
+const MINUS_ONE = ExactConstant(-1)
 Base.:+(x::Tracer) = x
 Base.:-(x::Tracer) = scaled(MINUS_ONE, x)
 Base.:-(x::Tracer, y::Tracer) = x + (-y)
@@ -189,7 +189,7 @@ Base.:^(::Irrational{:ℯ}, y::Tracer) = exp(y)
 Base.literal_pow(::typeof(^), x::Tracer, ::Val{p}) where {p} = x^p
 
 function power(x::Tracer, r::Constant)
-    if r isa Exact
+    if r isa ExactConstant
         isreal(r.value) || return exp(Tracer(r) * log(x))
         isinteger(r.value) && return x^Integer(real(r.value))
         r.value == 1 // 2 && return sqrt(x)
@@ -365,7 +365,7 @@ function assemble(rec::Recorder, results, ::Val{N}, ::Val{D}) where {N, D}
     renumber(op::Div) = Div(number[op.a], number[op.b])
     renumber(op::Inv) = Inv(number[op.b])
     renumber(op::Theta) = Theta(number[op.a])
-    renumber(op::Chain) = Chain(op.f, number[op.a], number[op.e], number[op.y], slots(Exact(chainsign(op.f))))
+    renumber(op::Chain) = Chain(op.f, number[op.a], number[op.e], number[op.y], slots(ExactConstant(chainsign(op.f))))
     renumber(op::Integ) = Integ(op.f, number[op.a], number[op.e], number[op.y], slots(ONE))
     renumber(op::PowKey) = (push!(exponents, op.r); Pow(number[op.a], length(exponents)))
     renumber(op::Sqrt) = Sqrt(number[op.a], slots(ONE))

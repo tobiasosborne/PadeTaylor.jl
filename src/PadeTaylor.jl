@@ -53,6 +53,8 @@ include("approximants/radius.jl")
 include("approximants/roots.jl")
 include("approximants/precompile.jl")
 
+include("geometry/geometry.jl")
+
 # This runs when the package is precompiled, not when it is loaded. It puts the
 # code that every equation shares into the package image: each operation for each
 # common number type. The module itself is interpreted. Compiling it would take

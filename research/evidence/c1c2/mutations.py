@@ -82,7 +82,7 @@ MUTATIONS = [
     ("opaque function not compared with numbers", "src/jets/doubling.jl", "i <= M - N ||", "true ||", ["jets/failures"]),
     ("Newton loses the sign of zero", "src/jets/doubling.jl", "fill(-zero(T), n + 1)", "fill(zero(T), n + 1)", ["jets/numeric"]),
     ("acos with the wrong constant", "src/jets/local.jl", "one(x) * π / 2 - asin(x)", "one(x) * π - asin(x)", ["jets/numeric"]),
-    ("reciprocal of complex constant", "src/problems/constants.jl", "Exact(Complex(x / m, -y / m))", "Exact(Complex(x / m, y / m))", EVERY_JET),
+    ("reciprocal of complex constant", "src/problems/constants.jl", "ExactConstant(Complex(x / m, -y / m))", "ExactConstant(Complex(x / m, y / m))", EVERY_JET),
     ("integer power: odd factor", "src/problems/trace.jl", "result === nothing ? base : result * base", "result === nothing ? base : (m > 2 ? result * base : result * x)", EVERY_JET),
     ("reversion constant", "src/series/reparametrise.jl", "        c *= r\n", "        c *= (k == 1 ? r : h[1] * r * r)\n", EVERY_SERIES),
     # On the compiled kernels.

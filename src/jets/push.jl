@@ -2219,7 +2219,7 @@ end
 
 @generated function place_and_start_fast!(
         x::Matrix{Float64}, b::Bound{Float64, Float64}, ::Tape{N, D, Ops, Outputs},
-        u::NTuple{M, Float64}, scaled::Bool, p::Point{Float64, Float64}
+        u::NTuple{M, Float64}, scaled::Bool, p::JetPoint{Float64, Float64}
     ) where {N, D, Ops, Outputs, M}
     return place_and_start_fast_code(tape_lists(Ops, Outputs)..., N, D)
 end
@@ -2253,7 +2253,7 @@ function build_jet_fast_body(ops::Vector{Operation}, outs::Vector{Int}, N::Int, 
         stmts, quote
             e_R, m_R, ok_R = split_normal(scale)
             ok_R || return false
-            p = Point{Float64, Float64}(centre, m_R, e_R)
+            p = JetPoint{Float64, Float64}(centre, m_R, e_R)
         end
     )
     push!(

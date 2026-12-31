@@ -4,10 +4,10 @@ using Printf
 using Test
 
 include("primitives.jl")
-using .Primitives: OPERATIONS, latency, throughput
+using .Primitives: OPERATIONS, Chase, latency, throughput
 
 """
-    Work(derivation; chain, total)
+    Work(derivation; chain, total, loads = 0, reach = 0)
 
 A lower bound on one kernel call, as integer counts of Float64 `add`, `mul`,
 `fma`, `div` and `sqrt`. `total` counts every scalar operation the result needs.
@@ -16,7 +16,12 @@ where each one needs the previous result. The kernel cannot finish before the
 chain has run at full latency, nor before the ports have served the total at full
 SIMD throughput, so the floor is the larger of the two times:
 
-    max(Σ chain[op] × latency(op), maximum total[op] × throughput(op))
+    max(Σ chain[op] × latency(op) + loads × latency(reach), maximum total[op] × throughput(op))
+
+`loads` counts the loads on that same path whose address depends on the argument, and
+which cannot be known before. `reach` is the number of bytes they are spread over: the
+least that has to be kept to answer every argument, not what the code keeps. A load costs
+what a pointer chase through `reach` bytes costs, whichever cache that hits.
 
 `derivation` says why no algorithm for the same task needs less. Count what the
 task needs, not what the code does. A reviewer checks it.
@@ -25,7 +30,9 @@ struct Work
     derivation::String
     chain::Dict{Symbol, Int}
     total::Dict{Symbol, Int}
-    function Work(derivation; chain, total)
+    loads::Int
+    reach::Int
+    function Work(derivation; chain, total, loads = 0, reach = 0)
         isempty(strip(derivation)) && throw(ArgumentError("Derive the operation counts in words."))
         chain, total = Dict{Symbol, Int}(pairs(chain)), Dict{Symbol, Int}(pairs(total))
         for (op, count) in [collect(chain); collect(total)]
@@ -37,7 +44,9 @@ struct Work
             count <= get(total, op, 0) ||
                 throw(ArgumentError("The chain has more $op operations than the total."))
         end
-        return new(derivation, chain, total)
+        loads >= 0 && (loads == 0) == (reach == 0) && reach >= 0 ||
+            throw(ArgumentError("Give both the dependent loads and the bytes they reach, or neither."))
+        return new(derivation, chain, total, loads, reach)
     end
 end
 
@@ -76,12 +85,16 @@ function sample_kernel(kernel, seed, calls)
     return elapsed / calls
 end
 
-"An idle core clocks down, and whatever is timed first after a pause looks slow."
-function wake_core()
+"""
+Run the kernel for 0.1 ms. An idle core clocks down, and other processes empty the caches
+during a pause, so whatever is timed first after it looks slow.
+"""
+function wake(kernel, seed, calls)
     start = time_ns()
     while time_ns() - start < 100_000
+        seed = repeated(kernel, seed, calls)
     end
-    return
+    return seed
 end
 
 allocated_bytes(kernel, seed) = @allocated kernel(seed)
@@ -99,6 +112,8 @@ function measure(case::BenchmarkCase)
     # Compile and warm everything, and size the batch.
     foreach(latency, keys(work.chain))
     foreach(throughput, keys(work.total))
+    chase = Chase(work.reach)
+    latency(chase)
     sample_kernel(kernel, seed, 1)
     calls = max(1, round(Int, BATCH_NS / max(1, sample_kernel(kernel, seed, 1000))))
     # Interference only ever adds time, so the minimum converges on the true cost.
@@ -106,23 +121,25 @@ function measure(case::BenchmarkCase)
     # cost has its own minimum, so a slow calibration cannot buy a lower ratio.
     serial = Dict(op => Inf for op in keys(work.chain))
     parallel = Dict(op => Inf for op in keys(work.total))
+    load = work.loads == 0 ? 0.0 : Inf
     measured = Inf
     for _ in 1:SAMPLES
         sleep(0.001)
-        wake_core()
+        wake(kernel, seed, calls)
+        elapsed = sample_kernel(kernel, seed, calls)
+        measured = min(measured, elapsed)
         for op in keys(serial)
             serial[op] = min(serial[op], latency(op))
         end
-        elapsed = sample_kernel(kernel, seed, calls)
-        measured = min(measured, elapsed)
+        load = min(load, latency(chase))
         for op in keys(parallel)
             parallel[op] = min(parallel[op], throughput(op))
         end
     end
     if get(ENV, "PT_BENCHMARK_TRACE", "") == "1"
-        println(case.name, " calls ", calls, " chain ns ", serial, " ports ns ", parallel)
+        println(case.name, " calls ", calls, " chain ns ", serial, " ports ns ", parallel, " load ns ", load)
     end
-    chain_time = sum(count * serial[op] for (op, count) in work.chain; init = 0.0)
+    chain_time = sum(count * serial[op] for (op, count) in work.chain; init = work.loads * load)
     port_time = maximum(count * parallel[op] for (op, count) in work.total)
     floor_time = max(chain_time, port_time)
     all(isfinite, (floor_time, measured)) && min(floor_time, measured) > 0 ||

@@ -100,7 +100,7 @@ the type, so the loop over orders compiles to straight-line code with every
 operand address known, and a value passes from one operation to the next in a
 register. `constants` fills the weight table and `exponents` the exponent table.
 
-The struct is mutable only to have an address: a [`Point`](@ref) refers to any
+The struct is mutable only to have an address: a [`JetPoint`](@ref) refers to any
 tape for its error messages without an allocation. No field ever changes.
 """
 mutable struct Tape{N, D, Ops, Outputs}

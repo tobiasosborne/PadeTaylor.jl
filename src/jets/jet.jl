@@ -263,17 +263,17 @@ end
     check_germ(centre, scale)
     e, m, ok = split_normal(scale)
     ok || return locate_slow(centre, scale)
-    return Point{Float64, Float64}(centre, m, e)
+    return JetPoint{Float64, Float64}(centre, m, e)
 end
 @noinline function locate_slow(c::Float64, R::Float64)
     e = binade(R)
-    return Point{Float64, Float64}(c, shift(R, -e), e)
+    return JetPoint{Float64, Float64}(c, shift(R, -e), e)
 end
 @inline function locate(::Buffers{T, S}, @nospecialize(tape::Tape), centre, scale) where {T, S}
     c, R = convert(T, centre), convert(S, scale)
     check_germ(c, R)
     e = binade(R)
-    return Point{T, S}(c, shift(R, -e), e)
+    return JetPoint{T, S}(c, shift(R, -e), e)
 end
 @inline function check_germ(c, R)
     (is_finite(c) & is_finite(R) & !iszero(R)) || bad_germ(c, R)
@@ -304,11 +304,11 @@ end
 # Fast register-based placement + first sweep of `balance!` for compiled machine
 # tapes: avoids writing and reading back `w.lead` / `w.lead_binade` unless
 # `raise_units!` actually triggers a second sweep (cold path).
-@inline function place_and_balance!(w::Buffers{Float64, Float64}, tape::Tape{N, D}, u::NTuple{M, Float64}, scaled::Bool, p::Point{Float64, Float64}) where {N, D, M}
+@inline function place_and_balance!(w::Buffers{Float64, Float64}, tape::Tape{N, D}, u::NTuple{M, Float64}, scaled::Bool, p::JetPoint{Float64, Float64}) where {N, D, M}
     place_and_start_fast!(w.table, w.bound, tape, u, scaled, p) || rebalance!(w, tape, u, scaled, p)
     return nothing
 end
-@inline function place_and_balance!(w::Buffers{T, S}, tape::Tape{N, D}, u::NTuple{M, T}, scaled::Bool, p::Point{T, S}) where {N, D, M, T <: MachineNumber, S}
+@inline function place_and_balance!(w::Buffers{T, S}, tape::Tape{N, D}, u::NTuple{M, T}, scaled::Bool, p::JetPoint{T, S}) where {N, D, M, T <: MachineNumber, S}
     pad = table_pad(T)
     if N == 1 && D == 1
         v0 = @inbounds u[1]
@@ -350,7 +350,7 @@ end
     return nothing
 end
 
-@inline function needs_raise(w::Buffers{T}, s::Shape{N, D}, outs, p::Point) where {N, D, T}
+@inline function needs_raise(w::Buffers{T}, s::Shape{N, D}, outs, p::JetPoint) where {N, D, T}
     units, slack = w.bound.units, headroom(T)
     slack == 0 && return false
     @inbounds for c in 1:N
@@ -360,14 +360,14 @@ end
     return false
 end
 
-@noinline function rebalance!(w::Buffers, tape::Tape, u, scaled::Bool, p::Point)
+@noinline function rebalance!(w::Buffers, tape::Tape, u, scaled::Bool, p::JetPoint)
     s = shape(tape)
     set_lead!(w, s, u, scaled, p)
     return balance!(w, tape, p)
 end
 
 # Turn the initial values into mantissas and binades of Taylor coefficients.
-function set_lead!(w::Buffers{T, S}, s, u, scaled::Bool, p::Point) where {T, S}
+function set_lead!(w::Buffers{T, S}, s, u, scaled::Bool, p::JetPoint) where {T, S}
     factor = one(S) # R^{j-1} / (j-1)!, without its power of two
     @inbounds for j in 1:lowest(s)
         if j > 1 && !scaled
@@ -392,7 +392,7 @@ end
 # Choose the unit of each component from its first D + 1 coefficients, and with it
 # all other units. A component that starts at zero gets its unit from its
 # derivative, which may take one sweep per component.
-function balance!(w::Buffers, tape, p::Point)
+function balance!(w::Buffers, tape, p::JetPoint)
     s = shape(tape)
     first_units!(w, s)
     for sweep in 0:components(s)
@@ -420,7 +420,7 @@ function place_lead!(w::Buffers{T}, s) where {T}
     end
     return
 end
-function raise_units!(w::Buffers{T}, s, outs, p::Point) where {T}
+function raise_units!(w::Buffers{T}, s, outs, p::JetPoint) where {T}
     units, slack, raised = w.bound.units, headroom(T), false
     slack == 0 && return false
     @inbounds for c in 1:components(s)
@@ -435,13 +435,13 @@ end
 
 # --- Order sweep (`run!`) --------------------------------------------------
 
-@inline function run!(w::Buffers{T, S}, tape::Tape, p::Point{T, S}) where {T <: MachineNumber, S}
+@inline function run!(w::Buffers{T, S}, tape::Tape, p::JetPoint{T, S}) where {T <: MachineNumber, S}
     s, outs = shape(tape), outputs(tape)
     gains = rates(w, s, outs, p)
     return run_machine!(tape, w.table, w.acc, w.bound, gains, w.rising, w.inv_k, w.stride, w.order)
 end
 
-function run!(w::Buffers{T, S}, tape::Listed, p::Point{T, S}) where {T <: MachineNumber, S}
+function run!(w::Buffers{T, S}, tape::Listed, p::JetPoint{T, S}) where {T <: MachineNumber, S}
     s, outs = shape(tape), outputs(tape)
     gains = rates(w, s, outs, p)
     return run_listed_push!(
@@ -450,7 +450,7 @@ function run!(w::Buffers{T, S}, tape::Listed, p::Point{T, S}) where {T <: Machin
     )
 end
 
-function run!(w::Buffers, tape::Listed, p::Point)
+function run!(w::Buffers, tape::Listed, p::JetPoint)
     b, x, rising = w.bound, w.table, w.rising
     s, outs = shape(tape), outputs(tape)
     gains = rates(w, s, outs, p)
@@ -463,7 +463,7 @@ function run!(w::Buffers, tape::Listed, p::Point)
 end
 
 "`R^D` in the units of each component and of its right-hand side."
-@inline function rates(w::Buffers, s, outs, p::Point)
+@inline function rates(w::Buffers, s, outs, p::JetPoint)
     m, units = repeated_product(p.mantissa, lowest(s)), w.bound.units
     return for_each_component(c -> shift(m, lowest(s) * p.exponent + (@inbounds units[outs[c]]) - (@inbounds units[c])), s)
 end
@@ -490,24 +490,24 @@ end
 
 # --- Output restoration ----------------------------------------------------
 
-@inline function output_fast!(w::Buffers{Float64, Float64}, res::Series{Float64}, p::Point)
+@inline function output_fast!(w::Buffers{Float64, Float64}, res::Series{Float64}, p::JetPoint)
     u = res.coefficients
     restore_fast!(u, w.table, 1, w.stride, w.order, (@inbounds w.bound.units[1])) || overflowed(u, p)
     return nothing
 end
-@inline function output_fast!(w::Buffers{Float64, Float64}, res::SVector{N, Series{Float64}}, p::Point) where {N}
+@inline function output_fast!(w::Buffers{Float64, Float64}, res::SVector{N, Series{Float64}}, p::JetPoint) where {N}
     @inbounds for c in 1:N
         u = res[c].coefficients
         restore_fast!(u, w.table, c, w.stride, w.order, w.bound.units[c]) || overflowed(u, p)
     end
     return nothing
 end
-@inline function output_fast!(w::Buffers{T}, res::Series{T}, p::Point) where {T}
+@inline function output_fast!(w::Buffers{T}, res::Series{T}, p::JetPoint) where {T}
     u = res.coefficients
     restore!(u, padded_col(w.table, table_pad(T), 1, w.order), (@inbounds w.bound.units[1])) || overflowed(u, p)
     return nothing
 end
-@inline function output_fast!(w::Buffers{T}, res::SVector{N, Series{T}}, p::Point) where {N, T}
+@inline function output_fast!(w::Buffers{T}, res::SVector{N, Series{T}}, p::JetPoint) where {N, T}
     pad = table_pad(T)
     @inbounds for c in 1:N
         u = res[c].coefficients
@@ -516,14 +516,14 @@ end
     return nothing
 end
 
-function output!(w::Buffers{Float64, Float64}, s, p::Point)
+function output!(w::Buffers{Float64, Float64}, s, p::JetPoint)
     @inbounds for c in 1:components(s)
         u = w.jets[c]
         restore_fast!(u, w.table, c, w.stride, w.order, w.bound.units[c]) || overflowed(u, p)
     end
     return
 end
-function output!(w::Buffers, s, p::Point)
+function output!(w::Buffers, s, p::JetPoint)
     pad = table_pad(eltype(w.table))
     for c in 1:components(s)
         u = w.jets[c]
@@ -572,7 +572,7 @@ The author's formula has no units, so it may overflow or underflow where the
 tape does not. Then there is nothing to compare, and the check is repeated at
 the next germ.
 """
-@noinline function check_trace!(w::Buffers{T}, ops::Listed, @nospecialize(problem::Problem), p::Point, u::Vector{T}, scaled::Bool) where {T}
+@noinline function check_trace!(w::Buffers{T}, ops::Listed, @nospecialize(problem::Problem), p::JetPoint, u::Vector{T}, scaled::Bool) where {T}
     in_range(T, w.bound.units) && in_range(T, w.bound.binades) || return false
     v, R = copy(u), shift(p.mantissa, p.exponent)
     if scaled
@@ -592,10 +592,10 @@ end
 # The second point is off by a fraction of the scale in `z`, and of the unit of
 # its component in every initial value. It may be singular or out of the domain
 # of a function, which says nothing about the trace. Then another one is tried.
-function compare_nearby!(w::Buffers{T, S}, ops::Listed, @nospecialize(problem::Problem), p::Point, v::Vector{T}) where {T, S}
+function compare_nearby!(w::Buffers{T, S}, ops::Listed, @nospecialize(problem::Problem), p::JetPoint, v::Vector{T}) where {T, S}
     units, D = w.bound.units[1:length(w.jets)], lowest(shape(ops))
     for θ in (one(S) * 3 / 8, -one(S) * 5 / 16)
-        q = Point{T, S}(p.centre + θ * shift(p.mantissa, p.exponent), p.mantissa, p.exponent)
+        q = JetPoint{T, S}(p.centre + θ * shift(p.mantissa, p.exponent), p.mantissa, p.exponent)
         x = map(eachindex(v)) do i
             c, j = D == 1 ? (i, 0) : (1, i - 1)
             v[i] + shift(one(T) * θ / i, units[c] == NO_BINADE ? 0 : units[c] - j * p.exponent)
@@ -616,7 +616,7 @@ end
 "What a function throws where it has no value."
 const OutsideDomain = Union{AnalysisError, DomainError, DivideError, OverflowError, InexactError, ArgumentError}
 
-@noinline function compare(w::Buffers{T}, ops::Listed, p::Point, values::Tuple) where {T}
+@noinline function compare(w::Buffers{T}, ops::Listed, p::JetPoint, values::Tuple) where {T}
     b, c, pad = w.bound, p.centre, table_pad(T)
     for l in eachindex(w.jets)
         i = outputs(ops)[l]
