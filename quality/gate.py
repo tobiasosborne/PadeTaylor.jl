@@ -26,7 +26,7 @@ JULIA_CHECKS = ("Julia tests", "Aqua", "Formatter", "Test oracles", "Export docs
 TIMINGS = {"julia_suite_seconds", "gate_fast_seconds"}
 REQUIRED_METRICS = {
     "lean_sorry", "lean_nonstandard_axioms", "julia_test_count", "tests_without_oracle",
-    "aqua_failures", "formatter_violations", "exports_without_example",
+    "julia_tests_broken", "unreached_test_files", "aqua_failures", "formatter_violations", "exports_without_example",
 } | TIMINGS
 COMPARISONS = {"max": operator.le, "min": operator.ge, "exact": operator.eq}
 
@@ -62,6 +62,7 @@ class Report:
     def __init__(self):
         self.ok = True
         self.metrics = {}
+        self.oldest = {}
 
     def add(self, name, passed, elapsed):
         announce(name, passed, elapsed)
@@ -131,7 +132,7 @@ def julia_checks(report, channel, mode="current"):
             result_path = Path(work) / "report.tsv"
             result = process(
                 [*julia_command(channel, environment), ROOT / "quality" / "julia_checks.jl",
-                 ROOT, mode, result_path],
+                 ROOT, mode, result_path, channel],
                 env={**os.environ, "JULIA_LOAD_PATH": "@:@stdlib", "JULIA_PKG_PRECOMPILE_AUTO": "0"},
                 install=f"Install Juliaup and run juliaup add {channel}.",
             )
@@ -142,8 +143,9 @@ def julia_checks(report, channel, mode="current"):
                         status, seconds = data
                         report.add(name, status == "PASS", float(seconds))
                         seen.add(name)
-                    elif kind == "metric" and mode == "current":
-                        report.metrics[name] = float(data[0])
+                    elif kind == "metric":
+                        readings = report.oldest if mode == "oldest" else report.metrics
+                        readings[name] = float(data[0])
             require(result)
     except (OSError, RuntimeError, ValueError) as error:
         print(f"{error} Verify Julia +{channel} and its tooling environment.", flush=True)
@@ -191,6 +193,10 @@ def lean_build():
 
 
 def lean_modules():
+    stray = [path for path in LEAN.rglob("*.lean")
+             if path.relative_to(LEAN).parts[0] not in (".lake", "PadeTaylor", "PadeTaylor.lean")]
+    if stray:
+        raise ValueError(f"{stray[0]} is outside the library, so it is never built. Move it below lean/PadeTaylor/.")
     sources = [LEAN / "PadeTaylor.lean", *sorted((LEAN / "PadeTaylor").rglob("*.lean"))]
     for path in sources:
         name = path.relative_to(LEAN).with_suffix("")
@@ -199,42 +205,48 @@ def lean_modules():
         yield ".".join(name.parts)
 
 
-def lean_audit(config):
+def lean_script(name, imports=("Lean",)):
+    """Run quality/<name> with every library module imported and return its output."""
     with tempfile.TemporaryDirectory(dir=LEAN / ".lake", prefix="audit-") as work:
         source = Path(work) / "ProofAudit.lean"
-        imports = ["import Lean", *(f"import {name}" for name in lean_modules())]
-        source.write_text("\n".join(imports) + "\n" + (ROOT / "quality" / "lean_audit.lean").read_text())
-        env = {
-            **lean_guard(),
-            "PT_NATIVE_AXIOMS": "\n".join(config.get("lean", {}).get("native_decide_axioms", [])),
-        }
-        result = process(["lake", "env", "lean", str(source)], cwd=LEAN, env=env, capture=True)
-        output = result.stdout
-        print(output, end="", flush=True)
+        lines = [f"import {module}" for module in (*imports, *lean_modules())]
+        source.write_text("\n".join(lines) + "\n" + (ROOT / "quality" / name).read_text())
+        result = process(["lake", "env", "lean", str(source)], cwd=LEAN, env=lean_guard(), capture=True)
+        print(result.stdout, end="", flush=True)
         require(result)
-    counts = re.findall(r"^LEAN_METRICS (\d+) (\d+)$", output, re.MULTILINE)
+    return result.stdout
+
+
+def lean_audit():
+    counts = re.findall(r"^LEAN_METRICS (\d+) (\d+)$", lean_script("lean_audit.lean"), re.MULTILINE)
     if len(counts) != 1:
         raise ValueError("Lean proof audit did not return one semantic count. Check its output.")
     return tuple(map(int, counts[0]))
 
 
-def lean_checks(report, config, cache_ready):
+def lean_replay():
+    output = lean_script("lean_replay.lean", imports=("Lean", "Lean.Replay"))
+    if len(re.findall(r"^LEAN_REPLAYED [1-9]\d*$", output, re.MULTILINE)) != 1:
+        raise ValueError("The kernel replay did not report its declarations. Check its output.")
+
+
+def lean_checks(report, cache_ready):
     build = report.check("Lean build", lean_build) if cache_ready else False
-    if not build:
+    if build is False:
         if not cache_ready:
             report.add("Lean build", False, 0)
         print("Lean proof audit needs a successful build in this worktree.", flush=True)
         report.add("Lean sorry audit", False, 0)
         report.add("Lean axiom audit", False, 0)
-        return
+        return False
     started = perf_counter()
     try:
-        admitted, nonstandard = lean_audit(config)
+        admitted, nonstandard = lean_audit()
     except (OSError, RuntimeError, ValueError, TypeError) as error:
         print(error, flush=True)
         report.add("Lean sorry audit", False, perf_counter() - started)
         report.add("Lean axiom audit", False, 0)
-        return
+        return True
     # Lean also warns for an admitted anonymous example, which has no persisted constant.
     warnings = len(set(re.findall(
         r"^warning: .*: declaration uses (?:`sorry`|'sorry')$", build, re.MULTILINE,
@@ -244,6 +256,7 @@ def lean_checks(report, config, cache_ready):
     report.metrics["lean_nonstandard_axioms"] = nonstandard
     report.add("Lean sorry audit", count == 0, perf_counter() - started)
     report.add("Lean axiom audit", nonstandard == 0, 0)
+    return True
 
 
 def read_ratchet():
@@ -261,14 +274,55 @@ def read_ratchet():
         for field in ("measure", "unit"):
             if not isinstance(metadata.get(field), str) or not metadata[field].strip():
                 raise ValueError(f"{name} is missing {field} metadata.")
-    allowed = config.get("lean", {}).get("native_decide_axioms", [])
-    if not isinstance(allowed, list) or not all(isinstance(item, str) and item for item in allowed):
-        raise ValueError("lean.native_decide_axioms must list exact Lean names.")
     return config
+
+
+def baseline_ref():
+    """The branch the ratchet is compared with, main unless PT_RATCHET_BASE names another."""
+    named = os.environ.get("PT_RATCHET_BASE")
+    for ref in (named,) if named else ("main", "origin/main"):
+        commit = process(["git", "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"], capture=True)
+        if commit.returncode == 0:
+            return ref
+    raise ValueError("Fetch the main branch. The ratchet is compared with the one on main.")
+
+
+def exists_on(ref, path):
+    return bool(require(process(["git", "ls-tree", "--name-only", ref, path], capture=True)))
+
+
+def baseline_ratchet(ref):
+    """Read the ratchet on `ref`. Return None if it has none yet."""
+    if not exists_on(ref, "quality/ratchet.toml"):
+        print(f"{ref} has no ratchet yet, so there is nothing to compare with.", flush=True)
+        return None
+    return tomllib.loads(require(process(["git", "show", f"{ref}:quality/ratchet.toml"], capture=True)))
+
+
+def ratchet_history(config):
+    """The floor only rises. A looser threshold has to name the new ADR that proves the old one wrong."""
+    ref = baseline_ref()
+    baseline = baseline_ratchet(ref)
+    ok = True
+    for name, before in (baseline or {"metrics": {}})["metrics"].items():
+        after = config["metrics"].get(name)
+        if after and after["direction"] == before["direction"] and (
+                COMPARISONS[before["direction"]](after["value"], before["value"])):
+            continue
+        adr = (after or {}).get("adr")
+        if adr and (ROOT / "docs" / "adr" / adr).is_file() and not exists_on(ref, f"docs/adr/{adr}"):
+            print(f"{name} is looser than on main, as decided in docs/adr/{adr}.", flush=True)
+            continue
+        print(f"{name} is removed or looser than on main. Restore it, or set adr to the file name of a new ADR.", flush=True)
+        ok = False
+    return ok
 
 
 def ratchet_check(config, readings):
     ok = True
+    for name in sorted(readings.keys() - config["metrics"].keys()):
+        print(f"{name} is measured but not tracked. Add it to quality/ratchet.toml.", flush=True)
+        ok = False
     for name, metadata in config["metrics"].items():
         value, direction, unit = (metadata[key] for key in ("value", "direction", "unit"))
         measured = readings.get(name)
@@ -291,18 +345,39 @@ def oldest_julia():
     return compat + ".0" if compat.count(".") == 1 else compat
 
 
+def oldest_count(config, report):
+    """The minimum Julia has to run the tests too, not merely exit cleanly."""
+    floor = config["metrics"]["julia_test_count"]["value"]
+    count = report.oldest.get("julia_test_count", 0)
+    print(f"Julia minimum ran {count:g} passing assertions (min {floor})", flush=True)
+    return count >= floor
+
+
 def run_gate(mode):
     report = Report()
     config = report.check("Ratchet configuration", read_ratchet)
+    if config:
+        report.check("Ratchet history", lambda: ratchet_history(config))
+    else:
+        report.add("Ratchet history", False, 0)
     cache_ready = report.check("Lean cache", lean_setup) is not False
+    if cache_ready and mode != "lean":
+        # The time budget is for a warm gate, so new proofs compile before the timer
+        # starts. The timed Lean build below repeats and reports any failure.
+        compiling = perf_counter()
+        try:
+            process(["lake", "build"], cwd=LEAN, env=lean_guard(), capture=True)
+        except (OSError, RuntimeError) as error:
+            print(error, flush=True)
+        print(f"Lean incremental compile {perf_counter() - compiling:.3f} s, outside the warm timer", flush=True)
     started = perf_counter()
     if mode == "lean":
-        lean_checks(report, config or {}, cache_ready)
+        lean_checks(report, cache_ready)
         for name, measurement in report.metrics.items():
             print(f"{name} = {measurement}")
         return report
     julia_checks(report, CURRENT)
-    lean_checks(report, config or {}, cache_ready)
+    built = lean_checks(report, cache_ready)
     report.metrics["gate_fast_seconds"] = perf_counter() - started
     if config:
         report.check("Ratchet", lambda: ratchet_check(config, report.metrics))
@@ -312,10 +387,15 @@ def run_gate(mode):
         oldest = report.check("Julia minimum from compat", oldest_julia)
         if oldest:
             julia_checks(report, oldest, "oldest")
+            report.check("Julia oldest test count", lambda: bool(config) and oldest_count(config, report))
         else:
             report.add("Julia oldest tests", False, 0)
         channel = os.environ.get("PT_BENCHMARK_JULIA", CURRENT)
         julia_checks(report, channel, "benchmarks")
+        if built:
+            report.check("Lean kernel replay", lean_replay)
+        else:
+            report.add("Lean kernel replay", False, 0)
     print(f"Gate {mode} elapsed after Lean cache setup {perf_counter() - started:.3f} s", flush=True)
     return report
 
@@ -380,10 +460,10 @@ def main():
     if args == ["floor"]:
         floor()
         return 0
-    if args == ["selftest"]:
+    if args[:1] == ["selftest"] and len(args) <= 2:
         from gate_selftest import selftest
-        return selftest()
-    raise ValueError("Usage: scripts/gate {fast|full|lean|selftest|floor}")
+        return selftest(*args[1:])
+    raise ValueError("Usage: scripts/gate {fast|full|lean|floor|selftest [title pattern]}")
 
 
 if __name__ == "__main__":

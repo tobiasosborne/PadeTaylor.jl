@@ -18,6 +18,9 @@ jobs:
       PT_BENCHMARK_JULIA: ${{ matrix.julia }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The ratchet is compared with the one on main.
+          fetch-depth: 0
       - name: Install Juliaup and Elan
         run: |
           curl -fsSL https://install.julialang.org | sh -s -- -y

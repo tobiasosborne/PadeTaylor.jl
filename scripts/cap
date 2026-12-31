@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Keep the entire process tree on the lower half of the available cores.
+# Keep the entire process tree on at most half of the machine: the first half of
+# the available cores, and 30 GB of memory shared by the whole tree.
 set -euo pipefail
 
 machine_half=$(( $(nproc --all) / 2 ))
@@ -21,11 +22,18 @@ for range in "${ranges[@]}"; do
     done
 done
 cpu_list=$(IFS=,; echo "${cores[*]}")
-export JULIA_NUM_THREADS=8 JULIA_NUM_GC_THREADS=2 OPENBLAS_NUM_THREADS=1
-# A hard address-space ceiling also works on hosts without delegated cgroups.
-limit=$((30 * 1024 * 1024 * 1024))
-existing=$(ulimit -Hv)
-if [[ $existing == unlimited || $existing -gt $((limit / 1024)) ]]; then
-    exec taskset -c "$cpu_list" nice -n 5 prlimit --as="$limit:$limit" -- "$@"
+# Lake starts one compiler per task thread, and each may hold 1 to 3 GB.
+export JULIA_NUM_THREADS=8 JULIA_NUM_GC_THREADS=2 OPENBLAS_NUM_THREADS=1 LEAN_NUM_THREADS=8
+
+# A nested call is already inside the outer call's memory scope and priority.
+if grep -q '/pt-cap-[0-9]*\.scope' /proc/self/cgroup 2>/dev/null; then
+    exec taskset -c "$cpu_list" "$@"
 fi
+# The limit is on memory in use. An address-space limit (ulimit -v) hangs Lake:
+# its allocator reserves 1 GB per thread and it maps every imported olean.
+scope=(systemd-run --user --scope --quiet --collect -p MemoryMax=30G -p MemorySwapMax=0)
+if command -v systemd-run >/dev/null && "${scope[@]}" true 2>/dev/null; then
+    exec "${scope[@]}" --unit="pt-cap-$$" taskset -c "$cpu_list" nice -n 5 "$@"
+fi
+echo "scripts/cap: no systemd user session, so only cores and threads are limited, not memory." >&2
 exec taskset -c "$cpu_list" nice -n 5 "$@"
