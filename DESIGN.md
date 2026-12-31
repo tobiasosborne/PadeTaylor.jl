@@ -40,9 +40,10 @@ state is whatever the problem needs to pin the solution down near the point:
 **Jet.** The Taylor coefficients of the solution at a germ, in the scaled local
 parameter `t = (z − c)/R`. The problem turns a germ into a jet.
 
-**Approximant.** A function of the local parameter built from data: polynomial,
-rational (Padé), quotient of an entire `τ` series, Chebyshev interpolant,
-truncated asymptotic series, or a closed form.
+**Approximant.** A function built from data: polynomial, rational (Padé),
+quotient of an entire `τ` series, Chebyshev interpolant, truncated asymptotic
+series, or a closed form. It carries its centre and scale and is evaluated at a
+point `z`.
 
 **Chart.** Coordinate (the local parameter) + approximant + error profile +
 the germ it was built from + provenance (who made it, from what) + sheet.
@@ -60,6 +61,8 @@ the germ it was built from + provenance (who made it, from what) + sheet.
 graph. Its invariant is that the charts **match**: they agree on overlaps.
 
 **Cover.** The union of the read domains of the charts at the atlas tolerance.
+The `geometry` layer's `Cover` type is the test behind it: a set of discs and a
+target region, with the answer to whether the discs cover the target.
 
 **Owner.** The owner of `z` is the chart in which `z` has the least depth
 (`depth = 0` at the centre, `1` at the edge of the chart's natural disc).
@@ -118,8 +121,8 @@ commute with restriction and gluing, so they act on atlases.
 | `compare(A, B)` | the defect between two atlases | verification by building twice |
 | `nerve(atlas)` | the glue graph | sheets, monodromy, lineage |
 
-**Laws**, each a Lean theorem in exact arithmetic and a property test with
-tolerances in Julia: `restrict ∘ restrict = restrict`; `pullback(φ ∘ ψ) =
+**Laws**, each a Lean theorem in exact arithmetic and, in Julia, to be a property
+test with tolerances: `restrict ∘ restrict = restrict`; `pullback(φ ∘ ψ) =
 pullback(ψ) ∘ pullback(φ)`; `pullback` and `map` commute with `restrict`;
 gluing a matching family and restricting returns the pieces; ownership is well
 defined on a matching family. Two atlases *agree* when their defect vanishes on
@@ -143,8 +146,10 @@ A chart made by continuation is wrong at a read point `z` for three reasons.
 There is **one error profile and two tolerances**. The *read* tolerance is what
 the user asked for. The *germ* tolerance is much tighter, because a germ's error
 is inherited by every descendant. A chart's read domain and its germination
-domain are the sublevel sets of the same profile at the two tolerances. A
-child's inherited error is `‖Φ‖ δ + e(ρ(w))`.
+domain come from the sublevel sets of the same profile at the two tolerances:
+each is the part of the sublevel set that is star-shaped about the centre, so
+that the segment from the centre to any of its points stays inside it. A child's
+inherited error is `‖Φ‖ δ + e(ρ(w))`.
 
 Tolerances are relative to a problem scale for `u`, taken from the seed chart
 unless given.
@@ -156,14 +161,15 @@ replaces any heuristic detection of "smooth regions".
 
 ## 4. Growth
 
-`cover!(atlas, target)` extends the atlas until the target (a point, a path, a
-region, a set of points) is covered. It keeps a priority queue of proposals: a
+`cover!(atlas, target)` is to extend the atlas until the target (a point, a path,
+a region, a set of points) is covered. It is to keep a priority queue of proposals: a
 place, a maker, the source chart or charts, the predicted inherited error and
 the predicted gain in cover.
 
 ## 5. Architecture
 
-Layers, lowest first.
+Layers, lowest first. `series` to `geometry` are built; `charts`, `atlas` and
+`growth`, with every chart maker, are not yet.
 
 | Layer | Contents | Knows nothing about |
 |---|---|---|
@@ -189,7 +195,11 @@ seed = Germ(0.0im, (0.0, 1.8518))
 A    = Atlas(eq, seed; tol = 1e-10)               # an atlas with one chart
 cover!(A, Box(-10 - 10im, 10 + 10im))             # grow it
 A(2 + 3im)                                         # read it
-poles(A); defects(A); compare(A, B)
+poles(A); defects(A)
+
+B = Atlas(eq, seed; tol = 1e-12)                   # a second, tighter build
+cover!(B, Box(-10 - 10im, 10 + 10im))
+compare(A, B)                                      # the defect between the two
 ```
 
 ## 6. Evidence so far

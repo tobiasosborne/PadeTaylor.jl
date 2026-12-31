@@ -22,8 +22,7 @@ What the package is meant to do, and what is on `main`.
 
 ## Defects reported on what is merged
 
-Found by reviewers before the merges. None has been checked on `main` by
-running it.
+None has been checked on `main` by running it.
 
 - Jets: integer weights overflow before entering the number field
   (`u⁽²¹⁾ = 1` over `Rational{BigInt}` is wrong at degree 21).
@@ -32,7 +31,6 @@ running it.
 - Jets: a right-hand side with a `Float64` specialisation gives a wrong
   coefficient, and a reused workspace gave a wrong jet.
 - Kernels: the Taylor and tau error profiles gave false reads on nearly
-  symmetric jets. `research/evidence/c3/tails/README.md` reports none after the
-  fix that was merged.
-- Geometry: review found four ways to get a false "covered".
-  `research/evidence/c4/README.md` describes them as fixed before the merge.
+  symmetric jets. A fix is merged, reported to leave none.
+- Geometry: four ways to get a false "covered" were found. They are reported
+  fixed in the merged code.

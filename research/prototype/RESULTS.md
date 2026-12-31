@@ -143,7 +143,7 @@ its parent's 1.15-radius read disc, so the no-gain rule discards it. This is
 arithmetic on the rule, and it was not confirmed by a further run.
 
 Both findings point at the same fault in the prototype: a read domain of a
-fixed 1.15 radii is too generous. This is rule G6 of the design.
+fixed 1.15 radii is too generous.
 
 ## 5. Germs only from charts centred in the valleys (`run4.py`)
 
