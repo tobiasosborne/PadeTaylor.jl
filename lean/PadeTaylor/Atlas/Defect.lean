@@ -93,7 +93,7 @@ theorem fixed_equivalence (U : Opens X) :
 
 section Analytic
 
-variable [NormedAddCommGroup E] [NormedSpace ℂ E] {Q : Rule Plane E} [IsHol Q]
+variable [Zero E] {Q : Rule Plane E} [HasIdentity Q]
   {A : Atlas Q ι} {B : Atlas Q κ} {C : Atlas Q ν}
 
 /-- It suffices that the middle support hit every component of the outer overlap. -/

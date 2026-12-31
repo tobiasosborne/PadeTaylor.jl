@@ -28,8 +28,8 @@ def nerve (a : ι → Piece P) : SimpleGraph ι where
   symm := ⟨fun _ _ ⟨ne, ⟨x, hi, hj⟩, h⟩ ↦ ⟨ne.symm, ⟨x, hj, hi⟩, h.symm⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
-theorem nerve_iff_sheet [NormedAddCommGroup E] [NormedSpace ℂ E] {Q : Rule Plane E}
-    [IsHol Q] (a : ι → Piece Q) (i j : ι)
+theorem nerve_iff_sheet [Zero E] {Q : Rule Plane E}
+    [HasIdentity Q] (a : ι → Piece Q) (i j : ι)
     (hc : IsPreconnected (↑(a i).dom ∩ ↑(a j).dom : Set ℂ)) :
     (nerve a).Adj i j ↔ i ≠ j ∧ (sheet (a i).sec ∩ sheet (a j).sec).Nonempty := by
   rw [sheets_intersect]
@@ -133,8 +133,8 @@ theorem nerve_connected_iff (A : ChartAtlas P ι) :
     (fun i j ↦ ⟨fun h ↦ ⟨h.1, h.2.1⟩, fun h ↦ ⟨h.1, h.2, A.val.matching i j⟩⟩)
 
 /-- Before descent, the graph detects connectivity in the space of germs. -/
-theorem nerve_connected_lifted [NormedAddCommGroup E] [NormedSpace ℂ E] {Q : Rule Plane E}
-    [IsHol Q] (a : ι → Piece Q) (hc : ∀ i, connected Q (a i))
+theorem nerve_connected_lifted [Zero E] {Q : Rule Plane E}
+    [HasIdentity Q] (a : ι → Piece Q) (hc : ∀ i, connected Q (a i))
     (hi : ∀ i j, IsPreconnected (↑(a i).dom ∩ ↑(a j).dom : Set ℂ)) :
     (nerve a).Connected ↔ IsConnected (lifted a) := by
   refine connected_intersection_graph _ (fun i ↦ sheet (a i).sec) (fun _ ↦ sheet_open _)

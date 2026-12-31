@@ -1,11 +1,13 @@
 # ADR · Calculus of charts in Lean
 
-2026-12-31 · C5 · Proposed for independent review
+2026-12-31 · C5 · Independently reviewed, with the additions marked † made in review
 
 ## Decision
 
 Use Mathlib's function sheaves, the opposite category of elements of their
-presheaves, and Mathlib stalks for exact germs. Keep numerical data separate
+presheaves, and Mathlib stalks for exact germs. Use the holomorphic
+sheaf on regular domains and the meromorphic one (†) for charts whose disc
+contains poles. Keep numerical data separate
 from the exact section they claim to approximate. Use the same restriction,
 overlap and base maps for both. All local names below have prefix
 `PadeTaylor.`. The two concrete proof fixtures are in
@@ -15,16 +17,17 @@ Import those modules together to check the whole dictionary.
 | DESIGN §2 and Julia | Lean definition and property-test oracle |
 |---|---|
 | Problem, germ | `Rule` abbreviates `TopCat.LocalPredicate`. `onGerms` accepts a germ-invariant condition. `hol`, `solutionSheaf`, `inclusion_mono`, `system`, `ode`, `algebraic`, `germ`. For open bases use `holOn`, `domainRule`, `solutionOn`. |
+| Chart with poles † | `mero`, `meroSolution`, `meroODE`, `HasIdentity`, `meroODE_rigidity`, `meroODE_disc_rigidity`, `mero_scale_covariance`, `meroInclusion`, `tauMero`. Compare states at a regular point. |
 | Chart and restriction | `Chart`, `chart_hom_iff`, `chartThin`, `forgetChart`, `restrict`, `restrict_restrict`, `restrictFunctor`, `restrictionArrow`, `restrict_comp`. |
-| Continuation | `rigidity`, `disc_rigidity`, `domain_rigidity`, `system_rigidity`, `ode_rigidity`. Compare the raw derivatives `state d` from order 0 through d − 1. |
+| Continuation | `rigidity`, `disc_rigidity`, `domain_rigidity`, `system_rigidity`, `ode_rigidity`. Compare the raw derivatives `state d` from order 0 through d − 1. A lineage of charts: `Continues.chart`, `Continues.trans`, `Matches.liftGerm_eq`, `Continues.unique` †. |
 | Atlas and `glue!` | `ChartAtlas`, `Atlas`, `FiniteAtlas`, `matching_iff_compatible`, `matching_iff_glue`, `Atlas.glue`, `Atlas.restrict_glue`, `Atlas.glue_unique`, `Atlas.extendChecked`, `Atlas.extend_cover`, `Atlas.extend_glue`, `disc_matching`. |
-| Owner and read | `depthOwner_spec` minimizes (depth, index) lexicographically. `Atlas.read_glue` and `matching_iff_read_independent` cover every legal choice. |
-| `pullback` | `Transports`, `pullbackNat`, `pullbackFunctor`, `pullback_restrict`, `pullback_id`, `pullback_comp`, `Atlas.pullback_glue`, `domain_pullback`, `scale_covariance`, `exp_pullback`. |
-| `map` | `sheafMap`, `mapFunctor`, `map_restrict`, `map_id`, `map_comp`, `Atlas.map_glue`, `differentiate`, `tauMap`, `tau_log`, `tau_identity`. |
+| Owner and read | `depthOwner_spec` minimizes (depth, index) lexicographically. `Atlas.read_glue` and `matching_iff_read_independent` cover every legal choice. Depth of a disc: `depth`, `mem_disc_iff`; ownership is unchanged by a pullback: `depthOwner_pullback` †. |
+| `pullback` | `Transports`, `pullbackNat`, `pullbackFunctor`, `pullback_restrict`, `pullback_id`, `pullback_comp`, `Atlas.pullback_glue`, `domain_pullback`, `scale_covariance`, `exp_pullback`. For discs: `affine_disc`, `depth_affine`. Inverse rescaling: `scaled_scaled`, `scaled_id`. A connected component of the preimage: `componentChart`, `pullbackChart` †. |
+| `map` | `sheafMap`, `mapFunctor`, `map_restrict`, `map_id`, `map_comp`, `Atlas.map_glue`, `differentiate`, `tauMap`, `tau_log`, `tau_identity`. State of an order `d` solution: `jetMap`, `jetMap_zero`, `odeExp` †. |
 | Defect and `compare` | `defect`, `cech_zero_iff`, `defect_cocycle`, `Atlas.compare_zero_iff`, `Atlas.same_cover`, `Atlas.equivalent_trans`. |
 | `merge` | `Atlas.merge` keeps both index sets. `Atlas.graph_eq_iff`, `Atlas.merge_assoc`, `Atlas.merge_comm`, `Atlas.merge_idem` compare both domains and values. |
 | `nerve` | `nerve_iff_sheet`, `nerve_connected_iff`, `nerve_connected_lifted`, `matching_iff_injective`, `component_glue`, `matching_of_fibre_paths`, `Atlas.lifted_glue`. |
-| Numerical checks | `Numerical`, `Thickens`, `common_bound`, `violation`, `read_bound`, `Thickens.restrict`, `Thickens.pullback`, `Thickens.map`, `Thickens.differentiate`, `child_error`, `lineage_bound`. |
+| Numerical checks | `Numerical`, `Thickens`, `common_bound`, `violation`, `read_bound`, `Thickens.restrict`, `Thickens.pullback`, `Thickens.map`, `Thickens.differentiate`, `child_error`, `lineage_bound`, `lineage_error` †. |
 
 ## Exact meaning and limits
 
@@ -75,6 +78,17 @@ Import those modules together to check the whole dictionary.
   `LogBranches.log_cover` gives the covering of the punctured plane.
   The action of the positive circuit adds 2πi to every lift
   (`LogBranches.circuit_eq`, `LogBranches.one_turn`).
+* **Poles †.** A section of `solution` is holomorphic on its whole domain, so
+  the natural disc of a Padé chart with a pole inside is not a chart of that
+  sheaf (`PoleExamples.no_holomorphic_chart`). `mero` holds meromorphic
+  functions in normal form: value 0 at a pole, no removable singularity. The
+  equation holds on a punctured neighbourhood of each point. Matching,
+  gluing, the nerve, descent and continuation use only `HasIdentity`, so they
+  hold for both. Not yet stated for `mero`: differentiation, Cauchy
+  estimates, `exp` pullback, and an ODE on a base with punctures.
+* **Preimages of discs †.** An affine map gives a disc. Under `exp` even a
+  small disc has a disconnected preimage (`exp_disconnects`), one component per
+  sheet, so the operation must be told a point: `pullbackChart`.
 * **Error and growth.** Passing an overlap inequality is necessary for honest
   estimates of a common solution. Finite samples cannot certify it on a whole
   domain. A violation can also reflect incompatible initial data on a

@@ -91,7 +91,7 @@ theorem extend_new (b : Piece P) (h : ∀ i, Matches (A.pieces i).sec b.sec) :
 end Atlas
 
 section Analytic
-variable [NormedAddCommGroup E] [NormedSpace ℂ E] {Q : Rule Plane E} [IsHol Q]
+variable [Zero E] {Q : Rule Plane E} [HasIdentity Q]
 
 def Atlas.extendChecked (A : Atlas Q ι) (b : Piece Q)
     (h : ∀ i, ComponentCheck (A.pieces i).sec b.sec) : Atlas Q (Option ι) :=

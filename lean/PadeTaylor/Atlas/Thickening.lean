@@ -40,6 +40,20 @@ theorem lineage_bound {actual budget : ℕ → ℝ} (L e : ℕ → ℝ≥0) (h�
     rw [update]
     exact (step n).trans (add_le_add_left (mul_le_mul_of_nonneg_left ih (L n).coe_nonneg) _)
 
+/-- The same bound for the germs of a lineage. The exact states follow the flow, and each
+computed germ is within `e n` of the flow of its computed parent. The Lipschitz bound must hold
+on a set containing both states, not only at the computed one. -/
+theorem lineage_error {E : Type} [NormedAddCommGroup E] {flow : ℕ → E → E} {T : ℕ → Set E}
+    {L e : ℕ → ℝ≥0} {budget : ℕ → ℝ} {computed exact : ℕ → E}
+    (lip : ∀ n, LipschitzOnWith (L n) (flow n) (T n))
+    (hc : ∀ n, computed n ∈ T n) (he : ∀ n, exact n ∈ T n)
+    (h₀ : ‖computed 0 - exact 0‖ ≤ budget 0) (follows : ∀ n, exact (n + 1) = flow n (exact n))
+    (step : ∀ n, ‖computed (n + 1) - flow n (computed n)‖ ≤ e n)
+    (update : ∀ n, budget (n + 1) = L n * budget n + e n) (n : ℕ) :
+    ‖computed n - exact n‖ ≤ budget n :=
+  lineage_bound (actual := fun n ↦ ‖computed n - exact n‖) L e h₀
+    (fun n ↦ by rw [follows]; exact child_error (lip n) (hc n) (he n) le_rfl (step n)) update n
+
 section Paths
 
 variable {V R : Type*} [LinearOrder R] {edge : V → V → Prop} {cost : V → V → R → R}

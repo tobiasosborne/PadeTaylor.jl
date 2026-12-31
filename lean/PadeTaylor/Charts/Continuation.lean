@@ -7,7 +7,8 @@ public import Mathlib.Topology.Homotopy.Lifting
 /-!
 # Continuation as path lifting
 
-Test continuation by lifting through an exact chart (`continueIn`), checking
+Test continuation by lifting through an exact chart (`continueIn`) and along a lineage of charts
+(`Continues.chart`, `Continues.trans`), checking `Continues.unique`,
 `continuation_unique` and `monodromy` on homotopies along which continuation exists.
 A general sheaf does not give a covering map. `monodromyFunctor` assumes uniform local
 extendibility of germs. In numerical comparisons use both lineages' propagated errors.
@@ -43,6 +44,34 @@ def continueIn {U : Opens X} (s : Sec P U) (γ : C(I, U)) : C(I, Etale P) :=
 
 theorem continueIn_lifts {U : Opens X} (s : Sec P U) (γ : C(I, U)) :
     projection P ∘ continueIn s γ = Subtype.val ∘ γ := rfl
+
+/-- The germ `h` over `y` is a continuation of the germ `g` over `x` along the base path `γ`.
+A lineage of charts produces one by `Continues.chart` on each link and `Continues.trans`. -/
+def Continues {x y : X} (γ : Path x y) (g h : Etale P) : Prop :=
+  ∃ Γ : Path g h, ∀ t, projection P (Γ t) = γ t
+
+/-- One link: a chart continues its own germs along any path inside its domain. -/
+theorem Continues.chart {U : Opens X} (s : Sec P U) {x y : X} (γ : Path x y) (h : ∀ t, γ t ∈ U) :
+    Continues γ (liftGerm s ⟨x, γ.source ▸ h 0⟩) (liftGerm s ⟨y, γ.target ▸ h 1⟩) :=
+  ⟨⟨continueIn s ⟨fun t ↦ ⟨γ t, h t⟩, γ.continuous.subtype_mk h⟩,
+    congrArg (liftGerm s) (Subtype.ext γ.source), congrArg (liftGerm s) (Subtype.ext γ.target)⟩,
+    fun _ ↦ rfl⟩
+
+/-- Links compose when the child starts from the germ at which the parent ended. -/
+theorem Continues.trans {x y z : X} {γ : Path x y} {δ : Path y z} {g h k : Etale P}
+    (a : Continues γ g h) (b : Continues δ h k) : Continues (γ.trans δ) g k := by
+  obtain ⟨Γ, hΓ⟩ := a
+  obtain ⟨Δ, hΔ⟩ := b
+  refine ⟨Γ.trans Δ, fun t ↦ ?_⟩
+  rw [Path.trans_apply, Path.trans_apply]
+  split
+  · exact hΓ _
+  · exact hΔ _
+
+/-- An edge of the glue graph is a legal handover at every common point. -/
+theorem Matches.liftGerm_eq {U V : Opens X} {s : Sec P U} {t : Sec P V} (h : Matches s t)
+    {x : X} (hx : x ∈ U) (hy : x ∈ V) : liftGerm s ⟨x, hx⟩ = liftGerm t ⟨x, hy⟩ :=
+  congrArg (Presheaf.EtaleSpace.mk (F := sections P) x) (h.germ_eq hx hy)
 
 /-- A common neighbourhood for extending every germ above it gives a genuine
 action on fibres of the fundamental groupoid, even on a punctured base. -/
@@ -93,7 +122,7 @@ theorem Rigid.separated [LocallyConnectedSpace X] {Q : Rule X E} (rigid : Rigid 
   exact hne (congrArg (fun u ↦ Presheaf.EtaleSpace.mk (F := sections Q) x u) e)
 
 section Analytic
-variable [NormedAddCommGroup E] [NormedSpace ℂ E] (Q : Rule Plane E) [IsHol Q]
+variable [Zero E] (Q : Rule Plane E) [HasIdentity Q]
 
 theorem rigid_analytic : Rigid Q := by
   intro U hc x hx s t e
@@ -109,6 +138,16 @@ theorem continuation_unique {a b : C(I, Etale Q)}
   DFunLike.ext' ((projection_separated Q).eq_of_comp_eq
     (projection_localHomeomorph Q).isLocallyInjective a.continuous b.continuous hp 0 h)
 
+/-- The germ at the end of a lineage depends on the base path and the first germ, not on the
+charts used on the way. -/
+theorem Continues.unique {x y : ℂ} {γ : Path x y} {g h k : Etale Q}
+    (a : Continues γ g h) (b : Continues γ g k) : h = k := by
+  obtain ⟨Γ, hΓ⟩ := a
+  obtain ⟨Δ, hΔ⟩ := b
+  have e : Γ.toContinuousMap = Δ.toContinuousMap := continuation_unique Q
+    (funext fun t ↦ (hΓ t).trans (hΔ t).symm) (Γ.source.trans Δ.source.symm)
+  exact Γ.target.symm.trans ((DFunLike.congr_fun e 1).trans Δ.target)
+
 /-- No joint continuity of the lifted family is assumed, only continuation along
 each path of the endpoint-preserving homotopy from one fixed germ. -/
 theorem monodromy {a b : C(I, ℂ)} (H : a.HomotopyRel b {0, 1})
@@ -116,7 +155,11 @@ theorem monodromy {a b : C(I, ℂ)} (H : a.HomotopyRel b {0, 1})
     (start : ∀ t, Γ t 0 = Γ 0 0) : Γ 1 1 = Γ 0 1 :=
   (projection_localHomeomorph Q).monodromy_theorem (projection_separated Q) H Γ lifts start 1
 
-variable {D : Opens Plane} (R : Rule (Domain D) E) [IsHolOn D R]
+end Analytic
+section Domain
+
+variable [NormedAddCommGroup E] [NormedSpace ℂ E] {D : Opens Plane}
+  (R : Rule (Domain D) E) [IsHolOn D R]
 
 theorem rigid_domain : Rigid R := by
   intro U hc x hx s t e
@@ -132,5 +175,5 @@ theorem domain_monodromy {a b : C(I, Domain D)} (H : a.HomotopyRel b {0, 1})
   exact (projection_localHomeomorph R).monodromy_theorem (rigid_domain R).separated H Γ
     lifts start 1
 
-end Analytic
+end Domain
 end PadeTaylor

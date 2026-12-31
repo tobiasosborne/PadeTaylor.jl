@@ -115,26 +115,39 @@ theorem affine_deriv (u : ℂ → E) (a b : ℂ) (d : ℕ) :
 def scaled {d : ℕ} (a b : ℂ) (F : ℂ × (Fin d → E) → E) (p : ℂ × (Fin d → E)) : E :=
   a ^ d • F (a * p.1 + b, fun i ↦ (a ^ i.val)⁻¹ • p.2 i)
 
-/-- Covariance for any order. Recover the old state by undoing each derivative's
+theorem scaled_id {d : ℕ} (F : ℂ × (Fin d → E) → E) : scaled 1 0 F = F := by
+  funext p
+  simp [scaled]
+
+/-- Rescaling twice is rescaling once, so scaling by `a⁻¹` afterwards restores the problem. -/
+theorem scaled_scaled {d : ℕ} (F : ℂ × (Fin d → E) → E) (a b c e : ℂ) :
+    scaled c e (scaled a b F) = scaled (a * c) (a * e + b) F := by
+  funext p
+  simp only [scaled, smul_smul, mul_pow, mul_inv, mul_comm (c ^ d)]
+  congr 3
+  ring
+
+/-- The covariance computation at one point. Recover the old state by undoing each derivative's
 own power of the nonzero scale, then multiply the right hand side by the top power. -/
+theorem scaled_eq {d : ℕ} {F : ℂ × (Fin d → E) → E} {a : ℂ} (ha : a ≠ 0) (b : ℂ) {u f : ℂ → E}
+    {x : ℂ} (he : f =ᶠ[𝓝 x] u ∘ affine a b)
+    (hu : iteratedDeriv d u (affine a b x) = F (affine a b x, state d u (affine a b x))) :
+    iteratedDeriv d f x = scaled a b F (x, state d f x) := by
+  have hd (n : ℕ) : iteratedDeriv n f x = a ^ n • iteratedDeriv n u (affine a b x) := by
+    rw [he.iteratedDeriv_eq n, affine_deriv]
+    rfl
+  have hs : (fun i : Fin d ↦ (a ^ i.val)⁻¹ • state d f x i) = state d u (affine a b x) := by
+    funext i
+    simp only [state, hd, inv_smul_smul₀ (pow_ne_zero _ ha)]
+  rw [hd, scaled, hs]
+  exact congrArg (fun y ↦ a ^ d • y) hu
+
+/-- Covariance for any order. -/
 theorem scale_covariance {d : ℕ} (F : ℂ × (Fin d → E) → E) {a : ℂ} (ha : a ≠ 0) (b : ℂ) :
     Transports (affine a b) (solution (ode d F)) (solution (ode d (scaled a b F))) := by
   intro U s
   refine ⟨hol_pullback E (φ := affine a b) (affine_analytic a b) U ((inclusion _).app _ s), ?_⟩
-  intro x
-  have he := pullback_rep s x
-  let f := rep (fun y : (Opens.map (affine a b)).obj U ↦ s.val ⟨affine a b y, y.property⟩)
-  have hd (n : ℕ) : iteratedDeriv n f x.val =
-      a ^ n • iteratedDeriv n (rep s.val) (affine a b x) := by
-    rw [show iteratedDeriv n f x.val = _ from he.iteratedDeriv_eq n, affine_deriv]
-    rfl
-  have hs : (fun i : Fin d ↦ (a ^ i.val)⁻¹ • state d f x i) =
-      state d (rep s.val) (affine a b x) := by
-    funext i
-    simp only [state, hd, inv_smul_smul₀ (pow_ne_zero _ ha)]
-  change iteratedDeriv d f x.val = scaled a b F (x, state d f x)
-  rw [hd, scaled, hs]
-  exact congrArg (fun y ↦ a ^ d • y) (s.property.2 ⟨affine a b x, x.property⟩)
+  exact fun x ↦ scaled_eq ha b (pullback_rep s x) (s.property.2 ⟨affine a b x, x.property⟩)
 
 /-- Agreement with minus the second derivative of *any* local analytic logarithm. -/
 theorem tau_log {u ℓ : ℂ → ℂ} {z : ℂ} (h : u =ᶠ[𝓝 z] Complex.exp ∘ ℓ)

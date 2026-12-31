@@ -8,6 +8,8 @@ public import Mathlib.Analysis.Analytic.IsolatedZeros
 
 Test `rigidity` on a shared germ, `disc_rigidity` on intersecting discs and
 `matches_iff_components` on general domains. A single shared value is insufficient.
+Everything here needs only the identity principle `HasIdentity`, so it also covers charts with
+poles (`PadeTaylor.Charts.Meromorphic`).
 For approximate pieces test the implication `overlap_bound`, never infer exact agreement
 from a finite sample of small residuals.
 -/
@@ -52,13 +54,26 @@ class IsHol (P : Rule Plane E) : Prop where
 instance : IsHol (hol E) := ⟨analytic⟩
 instance (P : Rule Plane E) : IsHol (solution P) := ⟨solution_analytic⟩
 
-variable {P : Rule Plane E} [IsHol P] {U V : Opens Plane} {s : Sec P U} {t : Sec P V}
+/-- The identity principle, which is all that matching, descent and continuation use.
+Holomorphic problems have it, and so do meromorphic ones (`IsMero`), whose charts may
+contain poles. -/
+class HasIdentity {E : Type} [Zero E] (P : Rule Plane E) : Prop where
+  eqOn : ∀ {U V : Opens Plane} (s : Sec P U) (t : Sec P V) {L : Set ℂ}, IsPreconnected L →
+    L ⊆ U → L ⊆ V → ∀ {z : ℂ}, z ∈ L → rep s.val =ᶠ[𝓝 z] rep t.val →
+      Set.EqOn (rep s.val) (rep t.val) L
+
+instance (P : Rule Plane E) [IsHol P] : HasIdentity P :=
+  ⟨fun s t _ hL hU hV _ hz he ↦
+    ((IsHol.analyticOn s).mono hU).eqOn_of_preconnected_of_eventuallyEq
+      ((IsHol.analyticOn t).mono hV) hL hz he⟩
+
+variable {E : Type} [Zero E] {P : Rule Plane E} [HasIdentity P]
+  {U V : Opens Plane} {s : Sec P U} {t : Sec P V}
 
 theorem rigidity_near (hc : IsPreconnected (↑U ∩ ↑V : Set ℂ)) {z : ℂ}
     (hz : z ∈ U) (hw : z ∈ V) (he : rep s.val =ᶠ[𝓝 z] rep t.val) : Matches s t :=
   (matches_iff_rep s t).mpr <|
-    ((IsHol.analyticOn s).mono Set.inter_subset_left).eqOn_of_preconnected_of_eventuallyEq
-      ((IsHol.analyticOn t).mono Set.inter_subset_right) hc ⟨hz, hw⟩ he
+    HasIdentity.eqOn s t hc Set.inter_subset_left Set.inter_subset_right ⟨hz, hw⟩ he
 
 theorem rigidity (hc : IsPreconnected (↑U ∩ ↑V : Set ℂ)) {z : ℂ}
     {hz : z ∈ U} {hw : z ∈ V} (he : germ s z hz = germ t z hw) : Matches s t :=
@@ -87,10 +102,9 @@ theorem matches_iff_components : Matches s t ↔ ComponentCheck s t := by
   intro x hx
   obtain ⟨y, hy, hu, hv, e⟩ := h x hx
   have sub := connectedComponentIn_subset (↑U ∩ ↑V : Set ℂ) x
-  have hU := (IsHol.analyticOn s).mono (sub.trans Set.inter_subset_left)
-  exact hU.eqOn_of_preconnected_of_eventuallyEq
-      ((IsHol.analyticOn t).mono (sub.trans Set.inter_subset_right))
-      isPreconnected_connectedComponentIn hy (germ_eventuallyEq e) (mem_connectedComponentIn hx)
+  exact HasIdentity.eqOn s t isPreconnected_connectedComponentIn
+    (sub.trans Set.inter_subset_left) (sub.trans Set.inter_subset_right) hy (germ_eventuallyEq e)
+    (mem_connectedComponentIn hx)
 
 /-- Equality of neighbourhood representatives is also sufficient for equality in
 Mathlib's stalk. The representatives are compared only inside the common open. -/
