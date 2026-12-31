@@ -47,7 +47,7 @@ Quota and compute are weather, and so is which model does what. They are
 discussed at the start of a session and updated as it goes. Ask, or look with
 `scripts/quota`, before assuming.
 
-As last discussed, on 2026-12-31 at 21:00:
+As last discussed, on 2026-12-31 at 22:30:
 
 - **Quota.** Codex is spent: its weekly window ran out at 18:24, shared with
   another project, and resets on 6 January at 08:31. Claude's weekly window is
@@ -58,11 +58,13 @@ As last discussed, on 2026-12-31 at 21:00:
   everything this project runs. Another project owns the rest. `scripts/cap`
   runs a command inside the share: put it in front of every build, test and
   computation. It gives Julia 6 threads; `PT_CAP_THREADS=32` or `julia -t 32`
-  gives one run the whole share. Growth (`cover!`) and `poles` still run on
-  one core, so more cores do not yet speed up an atlas.
+  gives one run the whole share. Growth (`cover!`), `poles`, `defects` and
+  reads of many points use every thread, and the atlas does not depend on how
+  many: ℘ over 100,425 poles takes 53 s on 32 threads.
 - **Who does what.** Fable 5.2 owns the project. Padé charts contain their
-  poles (`DESIGN.md` §3): E1 in Float64, L2 and L4 are on `main`. One Opus 5.6
-  finishes E1 in 256 bits and makes growth use the cores, which E5 needs. Two
+  poles (`DESIGN.md` §3): E1, E5's growth, L2 and L4 are on `main`. One Opus
+  5.6 takes M2 next, the tritronquée of Painlevé I from its asymptotics alone:
+  an asymptotic maker, and growth that asks it where continuation fails. Two
   `salvage/*` branches hold drafts that still fail (the L1/L3 library, the
   `Twofold` jet). When Codex returns, GPT-6.3 Astra agents at `persistent`
   effort take the hardest mathematics and algorithms again, and Gemini 4 Neon
