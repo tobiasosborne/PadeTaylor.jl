@@ -12,14 +12,18 @@ An indexed family of sections. With a germ, construct the first chart by
 number, so `A[owner(A,z)]` is the owning chart. Reads of a built atlas are
 thread-safe. Do not mutate it during reads.
 
+With a seed chart, `homogeneous=true` fixes the representation of the
+charts to that of the seed for type-stable scalar reads. Leave it false
+to allow mixing approximants, coordinates and state types.
+
 `tol` and `germ_tol` are relative to `scale`, the value scale of the problem.
 The default scale for continuation is the larger of one and the initial
 value's magnitude. The two budgets passed to makers are absolute.
 """
-mutable struct Atlas{P,M,C,T,D<:Disc}
+mutable struct Atlas{P,M,C,T,D<:Disc,V}
     const problem::P
     const maker::M
-    charts::Union{Vector{C},Vector{Chart}}
+    charts::V
     const index::DiscIndex{D}
     const ids::Vector{Int}       # disc number → chart number
     const other::Vector{Int}     # arbitrary domains and coordinates
@@ -27,11 +31,12 @@ mutable struct Atlas{P,M,C,T,D<:Disc}
     const germ_tol::T
     const scale::T
 end
-function _emptyatlas(eq, m, ::Type{C}, ::Type{D}, tol, germ_tol, scale) where {C,D}
+function _emptyatlas(eq, m, ::Type{C}, ::Type{D}, tol, germ_tol, scale, homogeneous=false) where {C,D}
     t, g, s = promote(float(tol), float(germ_tol), float(scale))
     isfinite(t) && 0 <= g <= t && isfinite(s) && s > 0 ||
         throw(ArgumentError("Use finite 0 ≤ germ_tol ≤ tol and positive finite scale."))
-    return Atlas{typeof(eq),typeof(m),C,typeof(t),D}(
+    V = homogeneous ? Vector{C} : Union{Vector{C},Vector{Chart}}
+    return Atlas{typeof(eq),typeof(m),C,typeof(t),D,V}(
         eq, m, C[], DiscIndex{D}(), Int[], Int[], t, g, s)
 end
 function Atlas(eq=nothing; maker=nothing, tol=1e-10, germ_tol=tol/100, scale=1, T=Float64)
@@ -39,8 +44,8 @@ function Atlas(eq=nothing; maker=nothing, tol=1e-10, germ_tol=tol/100, scale=1, 
 end
 _disctype(d::Disc) = typeof(d)
 _disctype(d) = Disc{Float64,Float64}
-function Atlas(eq, c::Chart; maker=nothing, tol=1e-10, germ_tol=tol/100, scale=1)
-    A = _emptyatlas(eq, maker, typeof(c), _disctype(c.domain), tol, germ_tol, scale)
+function Atlas(eq, c::Chart; maker=nothing, tol=1e-10, germ_tol=tol/100, scale=1, homogeneous=false)
+    A = _emptyatlas(eq, maker, typeof(c), _disctype(c.domain), tol, germ_tol, scale, homogeneous)
     return glue!(A, c; check=false)
 end
 Atlas(c::Chart; kwargs...) = Atlas(nothing, c; kwargs...)
@@ -49,9 +54,9 @@ _seedscale(::ODE, g) = max(1, abs(first(entries(g.state))))
 _seedscale(::System, g) = max(1, _absmax(g.state))
 function Atlas(eq, g::Germ; tol=1e-10, germ_tol=tol/100, scale=_seedscale(eq, g),
                kernel=PadeKernel(15,15), order=_defaultorder(kernel),
-               maker=Continuation(kernel; order), kwargs...)
+               maker=Continuation(kernel; order), homogeneous=false, kwargs...)
     c = makechart(maker, eq, g; tol=scale*tol, germ_tol=scale*germ_tol, kwargs...)
-    return Atlas(eq, c; maker, tol, germ_tol, scale)
+    return Atlas(eq, c; maker, tol, germ_tol, scale, homogeneous)
 end
 Base.length(A::Atlas) = length(A.charts)
 Base.getindex(A::Atlas, i::Integer) = A.charts[i]
@@ -75,7 +80,10 @@ insertion, throwing [`GlueMismatch`](@ref) on disagreement. Different
 sheets may lie over the same base point. Use `check=false` for a known
 matching family, or to inspect a proposed family with [`defects`](@ref).
 """
-function glue!(A::Atlas{P,M,C,T,D}, c::Chart; check=true) where {P,M,C,T,D}
+function glue!(A::Atlas{P,M,C,T,D,V}, c::Chart; check=true) where {P,M,C,T,D,V}
+    if V === Vector{C} && !(c isa C)
+        throw(ArgumentError("Chart type differs from that of the homogeneous atlas."))
+    end
     check && _check_glue(A, c)
     i = length(A) + 1
     if _indexable(D, c)

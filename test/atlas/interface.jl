@@ -40,3 +40,16 @@ using Test
     @test length(merge(B, B)) == 6
 end
 end
+
+module TestHomogeneousAtlas
+using PadeTaylor
+using Test
+
+@testset "Homogeneous chart vectors" begin
+    eq = ODE((z, u, p) -> -u; order = 2)
+    A = Atlas(eq, Germ(0.0im, (0.0, 1.0)); homogeneous = true)
+    @test isconcretetype(eltype(A.charts))
+    @test A(0.1) ≈ sin(0.1)
+    @test_throws ArgumentError glue!(A, Chart(Affine(0, 1), sin); check = false)
+end
+end
