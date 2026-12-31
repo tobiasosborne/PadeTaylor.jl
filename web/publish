@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Publish the viewer and its data as the gh-pages branch: one commit that replaces the last one.
+#
+#     web/publish            # then, once: Settings → Pages → Deploy from a branch → gh-pages, / (root)
+#
+# The data is not on main: make it first with web/export.jl, one run for each case, and check it with web/check.js.
+set -euo pipefail
+cd "$(dirname "$0")"
+node check.js
+site=$(mktemp -d)
+trap 'rm -rf "$site"' EXIT
+mkdir "$site/data"
+cp index.html atlas.js "$site"
+cp data/*.json data/*.bin "$site/data"
+touch "$site/.nojekyll"
+origin=$(git remote get-url origin)
+from=$(git rev-parse --short HEAD)
+git -C "$site" init -q -b gh-pages
+git -C "$site" add -A
+git -C "$site" -c user.name="$(git config user.name)" -c user.email="$(git config user.email)" commit -q -m "The atlas viewer and its data, from $from"
+git -C "$site" push -q --force "$origin" gh-pages
+du -sh "$site" | cut -f1
+echo "pushed gh-pages from $from"

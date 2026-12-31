@@ -12,3 +12,7 @@ __pycache__/
 
 # Local agent tooling
 /.claude/
+
+# The data of the atlas viewer: web/export.jl makes it, web/publish puts it on the gh-pages branch
+web/data/
+web/atlas.html
