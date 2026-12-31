@@ -27,14 +27,17 @@ const Plain = Union{Real, Complex}
 The exponent `r` as a weight for coefficients of type `T`: integers and exact
 types stay exact, floating-point coefficients get `r` rounded once.
 """
-exponent_in(::Type{T}, r::Integer) where {T <: Number} = r
-exponent_in(::Type{T}, r::Rational) where {T <: Number} = r
+exponent_in(::Type{T}, r::Integer) where {T <: Number} = weightable(r) ? Int(r) : big(r)
+exponent_in(::Type{T}, r::Rational) where {T <: Number} = weightable(numerator(r)) && weightable(denominator(r)) ? r : big(r)
 exponent_in(::Type{T}, r::Real) where {T <: Number} = rationalize_exactly(r)
-exponent_in(::Type{T}, r::Integer) where {T <: Floating} = r
+exponent_in(::Type{T}, r::Integer) where {T <: Floating} = weightable(r) ? Int(r) : convert(scalartype(T), r)
 exponent_in(::Type{T}, r::Real) where {T <: Floating} = convert(scalartype(T), r)
 exponent_in(::Type{T}, r::Rational) where {T <: Floating} = convert(scalartype(T), r)
 exponent_in(::Type{T}, r::AbstractIrrational) where {T <: Exactly} = throw(NotRepresentable("the exponent $r: the power", r, T))
 exponent_in(::Type{T}, r::Complex) where {T <: Number} = convert(T, r)
+
+# Miller's weights `(r + 1) j - k` stay below 2^62 for such an exponent and orders below 2^30.
+weightable(r::Integer) = -(1 << 31) < r < 1 << 31
 
 rationalize_exactly(r::AbstractFloat) = Rational{BigInt}(r)
 rationalize_exactly(r::Real) = r
@@ -127,6 +130,43 @@ function exact_power(x::Complex{<:Rational}, r::Rational)
 end
 root_power(root, r) = root === nothing ? nothing : root^Int(numerator(r))
 big_exponent(r::Rational) = denominator(r) > 1024 || abs(numerator(r)) > 1 << 20
+
+# --- Integer weights ------------------------------------------------------
+#
+# Weights such as `(k+1)⋯(k+d)` pass `typemax(Int)` early: 21! does. They enter
+# the field in pieces, each a machine integer that is known not to overflow, so
+# they are exact in every ring. Orders are below 2^30, so one factor always fits.
+
+"""
+    split_product(f, x, factors)
+
+Fold `f(x, m)` over machine integers `m` whose product is that of `factors`.
+"""
+@inline function split_product(f::F, x, factors) where {F}
+    m = 1
+    for l in factors
+        n, over = Base.mul_with_overflow(m, l)
+        over && (x = f(x, m); n = l)
+        m = n
+    end
+    return f(x, m)
+end
+"`x · (k+1)⋯(k+d)`"
+@inline times_rising(x, k::Int, d::Int) = split_product((y, m) -> m * y, x, (k + 1):(k + d))
+"`x / ((k+1)⋯(k+d))`"
+@inline over_rising(x, k::Int, d::Int) = split_product(/, x, (k + 1):(k + d))
+# In machine numbers the weight is formed first, from left to right, by every kernel alike.
+@inline times_rising(x::T, k::Int, d::Int) where {T <: Union{Base.IEEEFloat, Complex{<:Base.IEEEFloat}}} = rising_weight(scalartype(T), k, d) * x
+@inline function rising_weight(::Type{S}, k::Int, d::Int) where {S <: Base.IEEEFloat}
+    f = one(S)
+    for l in 1:d
+        f *= S(k + l)
+    end
+    return f
+end
+"`1 / ((k+1)⋯(k+d))` in the field `S`. In floating point the product itself is rounded once."
+inverse_rising(::Type{S}, k::Int, d::Int) where {S <: Number} = inv(times_rising(one(S), k, d))
+inverse_rising(::Type{S}, k::Int, d::Int) where {S <: AbstractFloat} = inv(S(d == 1 ? k + 1 : prod(big, (k + 1):(k + d))))
 
 # --- Binary exponents -----------------------------------------------------
 

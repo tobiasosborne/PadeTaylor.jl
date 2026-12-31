@@ -49,7 +49,7 @@ end
         N = c.shape == Val(0) ? D : 1
         truth = coefficients(exact_jet(problem(c), c, 1 // 1, 34))
         state(k, i) = N > 1 ? truth[i][k + 1] : truth[1][k + i] * prod(k + l for l in 1:(i - 1); init = 1)
-        y = PadeTaylor.initial_iterate(Rational{BigInt}, c.state, big(1) // 1, D, N == 1 && D > 1)
+        y = PadeTaylor.initial_iterate(Rational{BigInt}, c.state, big(1) // 1, false)
         m = 1
         for step in 1:4
             y = PadeTaylor.newton_step(p, c.centre, big(1) // 1, y, 2m + 1) # room for one more than promised

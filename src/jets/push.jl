@@ -815,7 +815,7 @@ function emit_reg_order!(
             end
         elseif m === :deriv
             if is_tile0
-                f_val = Float64(prod(kr + l for l in 1:op.j))
+                f_val = rising_weight(Float64, kr, op.j)
                 push!(stmts, :($vi = $(w_of(op.w)) * ($f_val * unsafe_load($(col_p(op.c)), $(kr + op.j + 1)))))
             else
                 f_expr = op.j == 1 ? :(Float64($k_expr + 1)) :
@@ -1523,8 +1523,7 @@ function run_buf_push_code(ops::Vector{Operation}, outs::Vector{Int}, N::Int, D:
             push!(step_stmts, :($vi = k == 1 ? (@inbounds b.weights[$(op.w + 1)]) : zero($T)))
             push!(step_stmts, :(k == 1 && (@inbounds x[$(pad) + 2, $i] = $vi)))
         elseif md === :deriv
-            f_expr = op.j == 1 ? :(k + 1) : Expr(:call, :*, [:(k + $l) for l in 1:op.j]...)
-            push!(step_stmts, :($vi = (@inbounds b.weights[$(op.w)]) * ($f_expr * (@inbounds x[$(pad) + k + $(op.j + 1), $(op.c)]))))
+            push!(step_stmts, :($vi = (@inbounds b.weights[$(op.w)]) * times_rising((@inbounds x[$(pad) + k + $(op.j + 1), $(op.c)]), k, $(op.j))))
             plan.needs_col[i] && push!(step_stmts, :(@inbounds x[$(pad) + k + 1, $i] = $vi))
         elseif md === :theta
             push!(step_stmts, :($vi = k <= $(plan.deg[i]) ? k * $(val_sym(op.a)) : zero($T)))
@@ -1828,11 +1827,7 @@ function run_listed_push!(
                 vals[i] = v
                 k == 1 && (x[pad + 2, i] = v)
             elseif md === :deriv
-                f = 1
-                for l in 1:op.j
-                    f *= k + l
-                end
-                v = b.weights[op.w] * (f * x[pad + k + op.j + 1, op.c])
+                v = b.weights[op.w] * times_rising(x[pad + k + op.j + 1, op.c], k, op.j)
                 vals[i] = v
                 plan.needs_col[i] && (x[pad + k + 1, i] = v)
             elseif md === :theta
@@ -2002,10 +1997,17 @@ end
     return (e, m, true)
 end
 
-@inline function shift_normal(x::Float64, e::Int)
-    ((e + 1022) % UInt) <= UInt(2045) || return (0.0, false)
+"`x 2^e`, and whether `lo ≤ e ≤ hi`, for bounds that keep `2^e` normal."
+@inline function shift_between(x::Float64, e::Int, lo::Int, hi::Int)
+    ((e - lo) % UInt) <= UInt(hi - lo) || return (0.0, false)
     return (x * reinterpret(Float64, ((e + 1023) % UInt64) << 52), true)
 end
+# These accept no weight and no gain that `certified` rejects, so the leaf and the
+# walk return the same bits. A weight is a mantissa in ±[1/2, 1] times `2^e`. A gain
+# has a mantissa in [1/4, 1], and `1/((k+1)(k+2)) > 2^-11` up to order 33.
+@inline shift_weight(x::Float64, e::Int) = shift_between(x, e, 1 - weight_range(Float64), weight_range(Float64))
+@inline shift_gain(x::Float64, e::Int) = shift_between(x, e, 13 - gain_range(Float64), gain_range(Float64))
+@inline shift_lead(x::Float64, e::Int) = shift_between(x, e, -1000, 0)
 
 is_fast_start_op(op) = op isa Union{Component, Var, Derivative, Lin, Mul, Sqr, Div, Inv, Theta}
 
@@ -2043,10 +2045,10 @@ function emit_place_and_start!(
                 if e0 >= e1s
                     eu = e0
                     t0 = m0
-                    t1, ok_s = shift_normal(m1, e1s - eu)
+                    t1, ok_s = shift_lead(m1, e1s - eu)
                 else
                     eu = e1s
-                    t0, ok_s = shift_normal(m0, e0 - eu)
+                    t0, ok_s = shift_lead(m0, e0 - eu)
                     t1 = m1
                 end
                 ok_s || return false
@@ -2091,10 +2093,10 @@ function emit_place_and_start!(
                         if ec_v >= p.exponent
                             $ui = ec_v
                             $w0s = mc_v
-                            $w1s, ok_vs = shift_normal(p.mantissa, p.exponent - $ui)
+                            $w1s, ok_vs = shift_weight(p.mantissa, p.exponent - $ui)
                         else
                             $ui = p.exponent
-                            $w0s, ok_vs = shift_normal(mc_v, ec_v - $ui)
+                            $w0s, ok_vs = shift_weight(mc_v, ec_v - $ui)
                             $w1s = p.mantissa
                         end
                         ok_vs || return false
@@ -2105,7 +2107,7 @@ function emit_place_and_start!(
             write_bound && push!(stmts, :(@inbounds units[$i] = $ui; @inbounds weights[$(op.w)] = $w0s; @inbounds weights[$(op.w + 1)] = $w1s))
             need_x0(i) && push!(stmts, :(@inbounds x[5, $i] = $w0s))
         elseif op isa Derivative
-            f_val = Float64(factorial(op.j))
+            f_val = rising_weight(Float64, 0, op.j)
             w_expr = op.j == 1 ? :(inv(p.mantissa)) : :(inv(p.mantissa^$(op.j)))
             x_src = (N == 1 && D == 2 && op.c == 1 && op.j == 1) ? :(x1_1) : :(@inbounds x[$(5 + op.j), $(op.c)])
             wsym = Symbol(:wt_, op.w)
@@ -2174,11 +2176,12 @@ function emit_place_and_start!(
             end
             push!(
                 stmts, quote
+                    e_lin == NO_BINADE && return false
                     $ui = e_lin
                     if e_l0 == NO_BINADE
                         $w0s = 0.0
                     else
-                        $w0s, ok_l0 = shift_normal((@inbounds consts[$w0_idx]), e_l0 - $ui)
+                        $w0s, ok_l0 = shift_weight((@inbounds consts[$w0_idx]), e_l0 - $ui)
                         ok_l0 || return false
                     end
                 end
@@ -2191,7 +2194,7 @@ function emit_place_and_start!(
                         if (@inbounds binades[$(w0_idx + l)]) == NO_BINADE
                             $wl = 0.0
                         else
-                            $wl, ok_ll = shift_normal((@inbounds consts[$(w0_idx + l)]), $el - $ui)
+                            $wl, ok_ll = shift_weight((@inbounds consts[$(w0_idx + l)]), $el - $ui)
                             ok_ll || return false
                         end
                     end
@@ -2276,7 +2279,7 @@ function build_jet_fast_body(ops::Vector{Operation}, outs::Vector{Int}, N::Int, 
         gc = Symbol(:gain_, c); uc = Symbol(:u_, c); uo = Symbol(:u_, outs[c])
         push!(
             stmts, quote
-                $gc, ok_g = shift_normal(m_D, $D * e_R + $uo - $uc)
+                $gc, ok_g = shift_gain(m_D, $D * e_R + $uo - $uc)
                 ok_g || return false
             end
         )
@@ -2603,4 +2606,40 @@ function write_all_code(tape::Tape, ::Type{T}) where {T}
     jet_try_fast_code(ops, outs, s..., max(s...))
     plan.tile_size == 32 && foreach(mode -> build_jet_fast_body(ops, outs, s..., mode), (:fast, :small))
     return
+end
+
+# --- What a jet is computed in ---------------------------------------------
+
+# For numbers that are slow by themselves, and for a single jet, the operations
+# are walked as a list. Nothing is compiled anew for an equation then.
+struct Listed
+    ops::Vector{Operation}
+    outputs::Vector{Int}
+    shape::NTuple{2, Int}
+    tape::Tape
+    plan::TapePlan
+end
+function Listed(@nospecialize(tape::Tape))
+    ops = collect(Operation, operations(tape))
+    outs = collect(Int, outputs(tape))
+    s = Tuple(shape(tape))::NTuple{2, Int}
+    return Listed(ops, outs, s, tape, analyze_tape(ops, outs, s[1]))
+end
+shape(tape::Listed) = tape.shape
+outputs(tape::Listed) = tape.outputs
+
+# The part of a workspace that does not depend on the equation, so that the code
+# that works on it is compiled once per number type.
+struct Buffers{T, S}
+    order::Int
+    stride::Int
+    table::Matrix{T}            # one column per node (padded for Float64); columns 1:N hold the solution
+    acc::Matrix{T}              # PUSH accumulators for buffer-backed convolutions
+    bound::Bound{T, S}
+    rising::Vector{S}           # 1 / ((k+1)⋯(k+D)) at index k + 1
+    inv_k::Vector{S}            # 1 / k at index k
+    lead::Matrix{T}             # mantissas of the initial coefficients (j, component) …
+    lead_binade::Matrix{Int}    # … and their binary exponents
+    jets::Vector{Vector{T}}
+    live::Vector{NTuple{2, Int}} # the columns that sums read, and the last order in them
 end

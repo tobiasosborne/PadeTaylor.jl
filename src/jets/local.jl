@@ -10,12 +10,21 @@ end
 "Pull the common power of two out of the coefficients."
 function normalised(s::Series{T}, e::Int = 0) where {T}
     m = maximum(binade, s.coefficients)
-    (m == NO_BINADE || m == 0) && return Scaled{T}(s, m == 0 ? e : 0)
-    return Scaled{T}(map(x -> shift(x, -m), s), clamp_unit(e + m))
+    m == NO_BINADE && return Scaled{T}(s, 0)
+    return Scaled{T}(map(x -> entry(x, m), s), real_unit(e + m))
+end
+"""
+`x 2^-m` as a coefficient of a [`Scaled`](@ref) series. A machine number with an
+unusual exponent throws [`RangeLost`](@ref), and the jet is computed in `BigFloat`.
+"""
+@inline entry(x::Number, m::Int) = x
+@inline function entry(x::T, m::Int) where {T <: MachineNumber}
+    vanished(nothing, x) && range_lost()
+    return kept(shift(x, -m), x, entry_range(T))
 end
 "The series itself; throws when it does not fit the number type."
 function plain(x::Scaled, what = "a coefficient of the right-hand side")
-    y = map(c -> shift(c, x.e), x.s)
+    y = map(c -> entry(c, -x.e), x.s)
     all(is_finite, y) || throw(JetOverflow("$what is not representable"))
     return y
 end
@@ -30,7 +39,7 @@ end
 function add(a::Scaled, b::Scaled)
     x, y = matched(a, b)
     e = max(a.e, b.e)
-    return normalised(map(c -> shift(c, a.e - e), x) + map(c -> shift(c, b.e - e), y), e)
+    return normalised(map(c -> shift_exactly(c, a.e - e), x) + map(c -> shift_exactly(c, b.e - e), y), e)
 end
 negate(a::Scaled) = Scaled(-a.s, a.e)
 function multiply(a::Scaled, b::Scaled)
@@ -46,9 +55,13 @@ function divide(a::Scaled, b::Scaled)
 end
 function root(a::Scaled)
     e = cld(a.e, 2)
-    return normalised(sqrt(map(c -> shift(c, a.e - 2e), a.s)), e)
+    return normalised(sqrt(map(c -> shift_exactly(c, a.e - 2e), a.s)), e)
 end
-apply(f, a::Scaled) = normalised(f(plain(a, "the argument of `$f`")))
+function apply(f, a::Scaled)
+    y = f(plain(a, "the argument of `$f`"))
+    vanished(f, y[0]) && range_lost()
+    return normalised(y)
+end
 
 """
 A number that varies analytically with `t`: a series and its derivatives with

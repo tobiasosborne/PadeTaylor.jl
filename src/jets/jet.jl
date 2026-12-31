@@ -40,25 +40,12 @@ entries(u::TaylorState) = entries(u.coefficients)
 
 Base.show(io::IO, ws::JetWorkspace{T}) where {T} = print(io, "JetWorkspace{", T, "}(order ", order(ws), ") for ", ws.problem)
 
-# The part of a workspace that does not depend on the equation, so that the code
-# that works on it is compiled once per number type.
-struct Buffers{T, S}
-    order::Int
-    stride::Int
-    table::Matrix{T}            # one column per node (padded for Float64); columns 1:N hold the solution
-    acc::Matrix{T}              # PUSH accumulators for buffer-backed convolutions
-    bound::Bound{T, S}
-    rising::Vector{S}           # 1 / ((k+1)⋯(k+D)) at index k + 1
-    inv_k::Vector{S}            # 1 / k at index k
-    lead::Matrix{T}             # mantissas of the initial coefficients (j, component) …
-    lead_binade::Matrix{Int}    # … and their binary exponents
-    jets::Vector{Vector{T}}
-end
-
 struct TapeWorkspace{T, S, P <: Problem, R} <: JetWorkspace{T}
     problem::P
     buffers::Buffers{T, S}
-    checked::Base.RefValue{Bool}
+    listed::Listed
+    checked::Base.RefValue{Bool}    # whether `audited` holds an audited germ
+    audited::Neighbourhood{T, S}
     result::R
 end
 
@@ -74,19 +61,25 @@ function make_workspace(problem::P, rhs::Traced, ::Type{T}, n::Int) where {N, D,
     S = scalartype(T)
     buf = Buffers{T, S}(rhs.tape, n)
     res = shaped(problem, buf.jets)
-    return TapeWorkspace{T, S, P, typeof(res)}(problem, buf, Ref(false), res)
+    return TapeWorkspace{T, S, P, typeof(res)}(problem, buf, Listed(rhs.tape), Ref(false), Neighbourhood{T, S}(max(N, D)), res)
 end
 function Buffers{T, S}(@nospecialize(tape::Tape), n::Int) where {T, S}
     N, D = Tuple(shape(tape))::NTuple{2, Int}
     m = length(tape)
     stride = table_stride(T, n)
-    rising = S[inv(one(S) * prod(k + l for l in 1:D)) for k in 0:(n - D)]
+    rising = S[inverse_rising(S, k, D) for k in 0:(n - D)]
     inv_k = S[inv(one(S) * k) for k in 1:max(1, n - D)]
     acc = T <: MachineNumber ? fill(zero(T), stride, m) : Matrix{T}(undef, 0, 0)
+    live = T <: MachineNumber ? live_columns(tape, n) : NTuple{2, Int}[]
     return Buffers{T, S}(
         n, stride, fill(zero(T), stride, m), acc, Bound{T}(tape), rising, inv_k,
-        zeros(T, D, N), zeros(Int, D, N), [zeros(T, n + 1) for _ in 1:N]
+        zeros(T, D, N), zeros(Int, D, N), [zeros(T, n + 1) for _ in 1:N], live
     )
+end
+function live_columns(@nospecialize(tape::Tape), n::Int)
+    N, D = Tuple(shape(tape))::NTuple{2, Int}
+    plan = analyze_tape(tape_lists(operations(tape), outputs(tape))..., N)
+    return [(i, i <= N ? n : min(plan.deg[i], n - D)) for i in 1:length(tape) if i <= N || plan.needs_col[i]]
 end
 order(ws::TapeWorkspace) = ws.buffers.order
 
@@ -115,24 +108,6 @@ end
     isempty(calls) && return Expr(:block, Expr(:meta, :inline), nothing)
     return Expr(:block, Expr(:meta, :inline), calls..., nothing)
 end
-
-# For numbers that are slow by themselves, and for a single jet, the operations
-# are walked as a list. Nothing is compiled anew for an equation then.
-struct Listed
-    ops::Vector{Operation}
-    outputs::Vector{Int}
-    shape::NTuple{2, Int}
-    tape::Tape
-    plan::TapePlan
-end
-function Listed(@nospecialize(tape::Tape))
-    ops = collect(Operation, operations(tape))
-    outs = collect(Int, outputs(tape))
-    s = Tuple(shape(tape))::NTuple{2, Int}
-    return Listed(ops, outs, s, tape, analyze_tape(ops, outs, s[1]))
-end
-shape(tape::Listed) = tape.shape
-outputs(tape::Listed) = tape.outputs
 
 function start_all!(tape::Listed, x, b, p)
     pad = table_pad(eltype(x))
@@ -208,8 +183,9 @@ true
 """
 function jet!(ws::TapeWorkspace{Float64, Float64}, centre::Float64, state, scale::Float64)
     w, tape, u = ws.buffers, ws.problem.rhs.tape, float_tuple(state)
-    if !isnothing(u) && ws.checked[] &&
-            jet_try_fast!(w.table, w.bound, w.rising, w.stride, w.order, ws.result, tape, centre, u, state isa TaylorState, scale)
+    if !isnothing(u) && ws.checked[] && covers(ws.audited, centre, u, state isa TaylorState, scale) &&
+            jet_try_fast!(w.table, w.bound, w.rising, w.stride, w.order, ws.result, tape, centre, u, state isa TaylorState, scale) &&
+            entries_certified(w)
         return ws.result
     end
     return jet_general!(ws, centre, state, scale)
@@ -228,35 +204,125 @@ end
 @noinline function jet_general!(ws::TapeWorkspace{T, S}, centre::Number, state, scale::Number) where {T <: MachineNumber, S}
     w, tape = ws.buffers, ws.problem.rhs.tape
     p = locate(w, tape, centre, scale)
-    u = initial_values(T, state, shape(tape))
-    place_and_balance!(w, tape, u, state isa TaylorState, p)
-    ws.checked[] || check_first_germ!(ws, p, state)
-    run!(w, tape, p)
-    output_fast!(w, ws.result, p)
+    u, scaled = initial_values(T, state, shape(tape)), state isa TaylorState
+    failure = try
+        place_and_balance!(w, tape, u, scaled, p)
+        gains = rates(w, shape(tape), outputs(tape), p)
+        run!(w, tape, gains)
+        certified(w, outputs(tape), gains) && output_fast!(w, ws.result) ? nothing : RangeLost()
+    catch err
+        err isa AnalysisError ? err : rethrow()
+    end
+    failure === nothing || repeat_in_bigfloat!(w, tape, failure, p, u, scaled)
+    ws.checked[] && covers(ws.audited, p.centre, u, scaled, shift(p.mantissa, p.exponent)) || audit!(ws, p, u, scaled)
     return ws.result
+end
+
+"Whether the sums of the last jet had only normal terms; see `entry_range`."
+@inline function certified(w::Buffers{T}, outs, gains) where {T <: MachineNumber}
+    units, least = w.bound.units, @inbounds w.rising[end]
+    r = gain_range(T)
+    for c in eachindex(gains)
+        g = gains[c]
+        @inbounds units[outs[c]] == NO_BINADE || (within(g, r) & within(g * least, r)) || return false
+    end
+    return entries_certified(w)
+end
+certified(::Buffers{T}, outs, gains) where {T <: Union{Float16, ComplexF16}} = false
+@inline function entries_certified(w::Buffers{T}) where {T}
+    x, pad, n = w.table, table_pad(T), entry_range(T)
+    for (col, last) in w.live
+        column_within(x, col, pad + 1, pad + 1 + last, n) || return false
+    end
+    return true
+end
+@inline function column_within(x::Matrix{T}, col::Int, from::Int, to::Int, r::Int) where {T}
+    fine = true
+    @inbounds @simd for k in from:to
+        y = x[k, col]
+        fine &= iszero(y) | within(y, r)
+    end
+    return fine
+end
+
+"""
+The jet once more in `BigFloat`, by the recurrence as it is specified. Its
+exponents hold `u^64 v^63` for `u = 1/v = 2`, and any other intermediate quantity up
+to `2^(2^62)`. Beyond that MPFR raises a flag, which is an error here, so no zero
+and no infinity goes unnoticed. The coefficients are rounded once, to `T`.
+
+The precision is that of `BigFloat` in the calling task, 256 bits by default.
+Error messages of the first attempt are kept, as they show numbers of type `T`.
+"""
+@noinline function repeat_in_bigfloat!(w::Buffers{T, S}, @nospecialize(tape::Tape), failure::AnalysisError, p::Point{T, S}, u, scaled::Bool) where {T, S}
+    B = T <: Complex ? Complex{BigFloat} : BigFloat
+    coefficients = in_bigfloat(T, failure) do
+        x, ops = Buffers{B, BigFloat}(tape, w.order), Listed(tape)
+        q = locate(x, tape, B(p.centre), ldexp(BigFloat(p.mantissa), p.exponent))
+        set_lead!(x, shape(ops), B[v for v in u], scaled, q)
+        balance!(x, ops, q)
+        run!(x, ops, rates(x, shape(ops), outputs(ops), q))
+        [x.table[k, c] for k in 1:(w.order + 1), c in eachindex(w.jets)]
+    end
+    for c in eachindex(w.jets)
+        jet = w.jets[c]
+        map!(T, jet, view(coefficients, :, c))
+        all(is_finite, jet) || (failure isa JetOverflow ? throw(failure) : overflowed(jet, p))
+    end
+    return
+end
+
+"""
+Run a computation in `BigFloat` that failed in `T`, and make sure that no exponent
+left the range of `BigFloat` either.
+"""
+function in_bigfloat(compute, ::Type{T}, failure::AnalysisError) where {T}
+    precision(BigFloat) >= 2 * precision(scalartype(T)) + 10 ||
+        throw(JetOverflow("an intermediate quantity leaves the range of $T, and `BigFloat` is set to only $(precision(BigFloat)) bits: that range"))
+    ccall((:mpfr_clear_flags, Base.MPFR.libmpfr), Cvoid, ())
+    result = try
+        compute()
+    catch err
+        err isa AnalysisError || rethrow()
+        throw(failure isa RangeLost ? err : failure)
+    end
+    left = ccall((:mpfr_underflow_p, Base.MPFR.libmpfr), Cint, ()) != 0 || ccall((:mpfr_overflow_p, Base.MPFR.libmpfr), Cint, ()) != 0
+    left && throw(failure isa JetOverflow ? failure : JetOverflow("an intermediate quantity"))
+    return result
 end
 
 function jet!(ws::TapeWorkspace, centre::Number, state, scale::Number)
     w, tape = ws.buffers, ws.problem.rhs.tape
     p = locate(w, tape, centre, scale)
-    set_lead!(w, shape(tape), initial_values(eltype(w.table), state, shape(tape)), state isa TaylorState, p)
-    follow!(w, tape, p, ws, state)
-    output!(w, shape(tape), p)
+    follow!(w, ws.listed, ws.problem, p, initial_values(eltype(w.table), state, shape(tape)), state isa TaylorState)
     return ws.result
 end
 
-@noinline function follow!(w::Buffers, @nospecialize(tape::Tape), p, @nospecialize(ws), state)
-    ops = Listed(tape)
-    balance!(w, ops, p)
-    ws.checked[] || check_first_germ!(ws, p, state)
-    return run!(w, ops, p)
-end
-
-@noinline function check_first_germ!(ws, p, state)
-    w, tape = ws.buffers, ws.problem.rhs.tape
-    u = initial_values(eltype(w.table), state, Tuple(shape(tape)))
-    ws.checked[] = check_trace!(w, Listed(tape), ws.problem, p, u, state isa TaylorState)
+# The steps of `jet!`, with the operations walked one by one. That gives the same
+# bits. Code for the equation itself takes a second to compile, and a single walk
+# takes microseconds. So nothing here depends on the types of the tape and the
+# problem.
+@noinline function follow!(w::Buffers{T}, ops::Listed, @nospecialize(problem::Problem), p, u, scaled::Bool) where {T}
+    failure = T <: MachineNumber ? attempt!(w, ops, p, u, scaled) : (walk!(w, ops, p, u, scaled) || overflowed(w, p); nothing)
+    failure === nothing || repeat_in_bigfloat!(w, ops.tape, failure, p, u, scaled)
+    audit(w, ops, problem, p, collect(T, u), scaled)
     return
+end
+function attempt!(w::Buffers, ops::Listed, p, u, scaled)
+    return try
+        walk!(w, ops, p, u, scaled) ? nothing : RangeLost()
+    catch err
+        err isa AnalysisError ? err : rethrow()
+    end
+end
+"Whether all went well. The table keeps the values of order 0."
+function walk!(w::Buffers{T}, ops::Listed, p, u, scaled) where {T}
+    s = shape(ops)
+    set_lead!(w, s, u, scaled, p)
+    balance!(w, ops, p)
+    gains = rates(w, s, outputs(ops), p)
+    run!(w, ops, gains)
+    return (!(T <: MachineNumber) || certified(w, outputs(ops), gains)) && output!(w, s)
 end
 
 @inline function locate(::Buffers{Float64, Float64}, @nospecialize(tape::Tape), centre::Float64, scale::Float64)
@@ -322,11 +388,11 @@ end
         v1 = @inbounds u[2]
         e1 = binade(v1)
         m1 = e1 == NO_BINADE ? v1 : (scaled ? shift(v1, -e1) : shift(v1, -e1) * p.mantissa)
-        e1s = (e1 == NO_BINADE || scaled) ? e1 : clamp_unit(e1 + p.exponent)
+        e1s = (e1 == NO_BINADE || scaled) ? e1 : e1 + p.exponent
         eu = max(e0, e1s)
         @inbounds w.bound.units[1] = eu
-        @inbounds w.table[pad + 1, 1] = shift(m0, e0 - eu)
-        @inbounds w.table[pad + 2, 1] = shift(m1, e1s - eu)
+        @inbounds w.table[pad + 1, 1] = shift_exactly(m0, e0 - eu)
+        @inbounds w.table[pad + 2, 1] = shift_exactly(m1, e1s - eu)
     elseif N == 1
         s = shape(tape)
         set_lead!(w, s, u, scaled, p)
@@ -354,11 +420,13 @@ end
     units, slack = w.bound.units, headroom(T)
     slack == 0 && return false
     @inbounds for c in 1:N
-        e = clamp_unit(units[outs[c]] + D * p.exponent)
-        e > units[c] + slack && return true
+        needs_unit(units[outs[c]], units[c], D * p.exponent, slack) && return true
     end
     return false
 end
+
+# Whether the next coefficients of a component are too large for its unit. Not if its right-hand side is zero.
+@inline needs_unit(out::Int, own::Int, e::Int, slack::Int) = out != NO_BINADE && out + e > own + slack
 
 @noinline function rebalance!(w::Buffers, tape::Tape, u, scaled::Bool, p::Point)
     s = shape(tape)
@@ -380,8 +448,8 @@ function set_lead!(w::Buffers{T, S}, s, u, scaled::Bool, p::Point) where {T, S}
             if e == NO_BINADE
                 w.lead[j, c] = v
             else
-                w.lead[j, c] = shift(v, -e) * factor
-                scaled || (e = clamp_unit(e + (j - 1) * p.exponent))
+                w.lead[j, c] = kept(shift(v, -e) * factor, v)
+                scaled || (e += (j - 1) * p.exponent)
             end
             w.lead_binade[j, c] = e
         end
@@ -416,7 +484,7 @@ end
 function place_lead!(w::Buffers{T}, s) where {T}
     pad = table_pad(T)
     @inbounds for c in 1:components(s), j in 1:lowest(s)
-        w.table[pad + j, c] = shift(w.lead[j, c], w.lead_binade[j, c] - w.bound.units[c])
+        w.table[pad + j, c] = shift_exactly(w.lead[j, c], w.lead_binade[j, c] - w.bound.units[c])
     end
     return
 end
@@ -424,9 +492,8 @@ function raise_units!(w::Buffers{T}, s, outs, p::Point) where {T}
     units, slack, raised = w.bound.units, headroom(T), false
     slack == 0 && return false
     @inbounds for c in 1:components(s)
-        e = clamp_unit(units[outs[c]] + lowest(s) * p.exponent)
-        if e > units[c] + slack
-            units[c] = e
+        if needs_unit(units[outs[c]], units[c], lowest(s) * p.exponent, slack)
+            units[c] = units[outs[c]] + lowest(s) * p.exponent
             raised = true
         end
     end
@@ -435,25 +502,21 @@ end
 
 # --- Order sweep (`run!`) --------------------------------------------------
 
-@inline function run!(w::Buffers{T, S}, tape::Tape, p::Point{T, S}) where {T <: MachineNumber, S}
-    s, outs = shape(tape), outputs(tape)
-    gains = rates(w, s, outs, p)
+@inline function run!(w::Buffers{T}, tape::Tape, gains) where {T <: MachineNumber}
     return run_machine!(tape, w.table, w.acc, w.bound, gains, w.rising, w.inv_k, w.stride, w.order)
 end
 
-function run!(w::Buffers{T, S}, tape::Listed, p::Point{T, S}) where {T <: MachineNumber, S}
+function run!(w::Buffers{T}, tape::Listed, gains) where {T <: MachineNumber}
     s, outs = shape(tape), outputs(tape)
-    gains = rates(w, s, outs, p)
     return run_listed_push!(
         tape.ops, outs, tape.plan, w.table, w.acc, w.bound,
         gains, w.rising, w.inv_k, w.stride, w.order, s[1], s[2]
     )
 end
 
-function run!(w::Buffers, tape::Listed, p::Point)
+function run!(w::Buffers, tape::Listed, gains)
     b, x, rising = w.bound, w.table, w.rising
     s, outs = shape(tape), outputs(tape)
-    gains = rates(w, s, outs, p)
     advance!(x, outs, gains, rising, 0, s)
     for k in 1:(w.order - lowest(s))
         step_all!(tape, x, b, k)
@@ -490,47 +553,13 @@ end
 
 # --- Output restoration ----------------------------------------------------
 
-@inline function output_fast!(w::Buffers{Float64, Float64}, res::Series{Float64}, p::Point)
-    u = res.coefficients
-    restore_fast!(u, w.table, 1, w.stride, w.order, (@inbounds w.bound.units[1])) || overflowed(u, p)
-    return nothing
-end
-@inline function output_fast!(w::Buffers{Float64, Float64}, res::SVector{N, Series{Float64}}, p::Point) where {N}
-    @inbounds for c in 1:N
-        u = res[c].coefficients
-        restore_fast!(u, w.table, c, w.stride, w.order, w.bound.units[c]) || overflowed(u, p)
-    end
-    return nothing
-end
-@inline function output_fast!(w::Buffers{T}, res::Series{T}, p::Point) where {T}
-    u = res.coefficients
-    restore!(u, padded_col(w.table, table_pad(T), 1, w.order), (@inbounds w.bound.units[1])) || overflowed(u, p)
-    return nothing
-end
-@inline function output_fast!(w::Buffers{T}, res::SVector{N, Series{T}}, p::Point) where {N, T}
-    pad = table_pad(T)
-    @inbounds for c in 1:N
-        u = res[c].coefficients
-        restore!(u, padded_col(w.table, pad, c, w.order), w.bound.units[c]) || overflowed(u, p)
-    end
-    return nothing
-end
+# Both return whether every coefficient is finite.
+@inline output_fast!(w::Buffers, res::Series) = restore_component!(res.coefficients, w, 1)
+@inline output_fast!(w::Buffers, res::SVector{N}) where {N} = all(c -> restore_component!(res[c].coefficients, w, c), ntuple(identity, Val(N)))
+output!(w::Buffers, s) = all(c -> restore_component!(w.jets[c], w, c), 1:components(s))
+@inline restore_component!(u, w::Buffers{Float64}, c::Int) = restore_fast!(u, w.table, c, w.stride, w.order, (@inbounds w.bound.units[c]))
+@inline restore_component!(u, w::Buffers{T}, c::Int) where {T} = restore!(u, padded_col(w.table, table_pad(T), c, w.order), (@inbounds w.bound.units[c]))
 
-function output!(w::Buffers{Float64, Float64}, s, p::Point)
-    @inbounds for c in 1:components(s)
-        u = w.jets[c]
-        restore_fast!(u, w.table, c, w.stride, w.order, w.bound.units[c]) || overflowed(u, p)
-    end
-    return
-end
-function output!(w::Buffers, s, p::Point)
-    pad = table_pad(eltype(w.table))
-    for c in 1:components(s)
-        u = w.jets[c]
-        restore!(u, padded_col(w.table, pad, c, w.order), w.bound.units[c]) || overflowed(u, p)
-    end
-    return
-end
 "`u ← x 2^e`. Returns whether every entry is finite."
 @inline function restore!(u::AbstractVector{T}, x, e::Int) where {T <: MachineNumber}
     s = zero(scalartype(T)) # stays zero until something is not finite
@@ -555,94 +584,11 @@ end
 shaped(@nospecialize(problem::ODE), jets) = Series(jets[1])
 shaped(@nospecialize(problem::System{N}), jets) where {N} = SVector(ntuple(c -> Series(jets[c]), Val(N)))
 
+overflowed(w::Buffers, p) = foreach(u -> all(is_finite, u) || overflowed(u, p), w.jets)
 @noinline function overflowed(u, p)
     k = findfirst(!is_finite, u) - 1
     return throw(JetOverflow("coefficient $k of the jet at z = $(p.centre) with scale $(p.mantissa * exp2(p.exponent)) is not representable"))
 end
-
-"""
-Compare the tape with the right-hand side itself at the first germ. The tracer
-sees every operation on its arguments but not a dispatch on their type, and not
-a captured variable that changed since the trace.
-
-The germ alone does not suffice: at `z = 0` nothing is seen of the factor `a` in
-`a z + u`. So the two are compared at a second point as well.
-
-The author's formula has no units, so it may overflow or underflow where the
-tape does not. Then there is nothing to compare, and the check is repeated at
-the next germ.
-"""
-@noinline function check_trace!(w::Buffers{T}, ops::Listed, @nospecialize(problem::Problem), p::Point, u::Vector{T}, scaled::Bool) where {T}
-    in_range(T, w.bound.units) && in_range(T, w.bound.binades) || return false
-    v, R = copy(u), shift(p.mantissa, p.exponent)
-    if scaled
-        for i in 2:size(w.lead, 1), l in 1:(i - 1)
-            v[i] = v[i] * l / R
-        end
-    end
-    values = evaluate_rhs(problem, problem.rhs.f, p.centre, Tuple(v))::Tuple
-    comparable = all(is_finite, values)
-    comparable && compare(w, ops, p, values)
-    compare_nearby!(w, ops, problem, p, v)
-    set_lead!(w, shape(ops), u, scaled, p) # back to the germ
-    balance!(w, ops, p)
-    return comparable
-end
-
-# The second point is off by a fraction of the scale in `z`, and of the unit of
-# its component in every initial value. It may be singular or out of the domain
-# of a function, which says nothing about the trace. Then another one is tried.
-function compare_nearby!(w::Buffers{T, S}, ops::Listed, @nospecialize(problem::Problem), p::Point, v::Vector{T}) where {T, S}
-    units, D = w.bound.units[1:length(w.jets)], lowest(shape(ops))
-    for θ in (one(S) * 3 / 8, -one(S) * 5 / 16)
-        q = Point{T, S}(p.centre + θ * shift(p.mantissa, p.exponent), p.mantissa, p.exponent)
-        x = map(eachindex(v)) do i
-            c, j = D == 1 ? (i, 0) : (1, i - 1)
-            v[i] + shift(one(T) * θ / i, units[c] == NO_BINADE ? 0 : units[c] - j * p.exponent)
-        end
-        values = try
-            set_lead!(w, shape(ops), x, false, q)
-            balance!(w, ops, q)
-            in_range(T, w.bound.units) || continue
-            evaluate_rhs(problem, problem.rhs.f, q.centre, Tuple(x))::Tuple
-        catch err
-            err isa OutsideDomain ? continue : rethrow()
-        end
-        all(is_finite, values) || continue
-        return compare(w, ops, q, values)
-    end
-    return
-end
-"What a function throws where it has no value."
-const OutsideDomain = Union{AnalysisError, DomainError, DivideError, OverflowError, InexactError, ArgumentError}
-
-@noinline function compare(w::Buffers{T}, ops::Listed, p::Point, values::Tuple) where {T}
-    b, c, pad = w.bound, p.centre, table_pad(T)
-    for l in eachindex(w.jets)
-        i = outputs(ops)[l]
-        recorded = shift(w.table[pad + 1, i], b.units[i])
-        is_finite(recorded) || continue # the jet overflows, which is reported later
-        agree(recorded, values[l], magnitude(w, i, recorded)) || throw(
-            InconsistentRHS("at z = $c the right-hand side gives $(values[l]) for component $l, but its trace gives $recorded")
-        )
-    end
-    return
-end
-# Half of the exponent range leaves room for one product of any two values.
-in_range(::Type{T}, exponents) where {T <: MachineNumber} =
-    all(e -> e == NO_BINADE || abs(e) <= exponent(floatmax(scalartype(T))) ÷ 2, exponents)
-in_range(::Type{T}, exponents) where {T <: Number} = true
-
-# The size of the terms that make up node `i`, which its own value may hide by
-# cancellation. The value exceeds the unit after a division by a component that
-# is small beside its derivative. Types without units have the node values.
-magnitude(w::Buffers{T}, i, value) where {T <: MachineNumber} = max(unit(scalartype(T), w.bound.units[i]), abs(value))
-magnitude(w::Buffers{T}, i, value) where {T <: Floating} = maximum(abs, view(w.table, 1, :))
-magnitude(w::Buffers, i, value) = nothing
-
-# Exact, unless a constant of the author made the right-hand side a float.
-agree(x::Number, y::Number, ::Nothing) = y isa Floating ? isapprox(x, y; rtol = sqrt(eps())) : x == y
-agree(x::T, y::Number, size::Real) where {T <: Floating} = abs(x - y) <= sqrt(eps(scalartype(T))) * size
 
 """
     jet(problem, centre, state, scale, n)
@@ -672,20 +618,7 @@ single_jet(@nospecialize(problem), @nospecialize(rhs), ::Type{T}, centre, state,
 function single_jet(@nospecialize(problem), @nospecialize(rhs::Traced), ::Type{T}, centre, state, scale, n) where {T}
     S = scalartype(T)
     u, scaled = initial_values(T, state, Tuple(shape(rhs.tape))), state isa TaylorState
-    return shaped(problem, walk(Buffers{T, S}, rhs.tape, problem, convert(T, centre), u, scaled, convert(S, scale), n))
-end
-
-# The steps of `jet!`, with the operations walked one by one. That gives the same
-# bits. Code for the equation itself takes tenths of a second to compile, and a
-# single walk takes microseconds. So nothing here depends on the types of the
-# tape and the problem.
-@noinline function walk(::Type{B}, @nospecialize(tape::Tape), @nospecialize(problem::Problem), centre, u, scaled, scale, n) where {B <: Buffers}
-    w, ops = B(tape, n), Listed(tape)
-    p = locate(w, tape, centre, scale)
-    set_lead!(w, shape(ops), u, scaled, p)
-    balance!(w, ops, p)
-    check_trace!(w, ops, problem, p, u, scaled)
-    run!(w, ops, p)
-    output!(w, shape(ops), p)
-    return w.jets
+    w = Buffers{T, S}(rhs.tape, n)
+    follow!(w, Listed(rhs.tape), problem, locate(w, rhs.tape, centre, scale), u, scaled)
+    return shaped(problem, w.jets)
 end

@@ -58,11 +58,12 @@ module JetWorkspaces
         @test isconcretetype(returned(system, (1.0, 1.0, 1.0, 1.0)))
     end
 
-    "The operations of a jet of order `n`."
+    "The operations of a jet of order `n`, without those of the audit."
     function operations(p, c, n)
         ws = JetWorkspace(p, Counted, n)
-        ws.checked[] = true # the audit calls the right-hand side itself
-        return counting(state -> jet!(ws, Counted(c.centre), state, 1 // 1), [Rational{BigInt}(u) for u in Tuple(c.state)])
+        w, ops = ws.buffers, ws.listed
+        q = PadeTaylor.locate(w, ops.tape, Counted(c.centre), 1 // 1)
+        return counting(state -> PadeTaylor.walk!(w, ops, q, map(Counted, state), false), [Rational{BigInt}(u) for u in Tuple(c.state)])
     end
     formula(p, k) = (count = PadeTaylor.cost(p, k); (count.products, count.scalings, count.quotients, count.sums))
 

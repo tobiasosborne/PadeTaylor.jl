@@ -48,7 +48,7 @@ function main()
     println("straight-line code:   ", best(() -> straight_line!(u, weights, z, Val(30))), " ns")
     w, tape = ws.buffers, ws.problem.rhs.tape
     p = PT.locate(w, tape, c, R)
-    println("the recurrence, run!: ", best(() -> PT.run!(w, tape, p)), " ns")
+    println("the recurrence, run!: ", best(() -> PT.run!(w, tape, PT.rates(w, PT.shape(tape), PT.outputs(tape), p))), " ns")
     println("the whole jet, jet!:  ", best(() -> jet!(ws, c, state, R)), " ns")
     return
 end

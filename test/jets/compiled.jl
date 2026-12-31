@@ -58,7 +58,7 @@ function solution_table(problem, centre, state, scale, n, push)
         sums = fill(zero(Q), n + 1, length(ops.ops))
         run_listed_push!(ops.ops, ops.outputs, ops.plan, w.table, sums, w.bound, collect(Q, rates(w, s, ops.outputs, p)), w.rising, w.inv_k, w.stride, n, s...)
     else
-        run!(w, ops, p)
+        run!(w, ops, rates(w, s, ops.outputs, p))
     end
     return w.table[:, 1:s[1]]
 end

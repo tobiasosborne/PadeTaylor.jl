@@ -117,7 +117,7 @@ const p = PT.locate(w, tape, 0.3, 0.6)
 const shape = PT.shape(tape)
 for (name, f) in (
         "germ" => () -> PT.set_lead!(w, shape, state, false, p), "units" => () -> PT.balance!(w, tape, p),
-        "recurrence" => () -> PT.run!(w, tape, p), "result" => () -> PT.output!(w, shape, p),
+        "recurrence" => () -> PT.run!(w, tape, PT.rates(w, PT.shape(tape), PT.outputs(tape), p)), "result" => () -> PT.output!(w, shape, p),
     )
     println(rpad(name, 12), round(JB.best(f); digits = 1), " ns")
 end

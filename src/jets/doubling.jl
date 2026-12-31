@@ -19,12 +19,31 @@ end
 make_workspace(problem::P, ::Opaque, ::Type{T}, n::Int) where {P <: Problem, T} = NewtonWorkspace{T, P}(problem, n)
 
 function jet!(@nospecialize(ws::NewtonWorkspace{T}), centre::Number, state, scale::Number) where {T}
-    problem = ws.problem
-    return shaped(problem, newton_jets(problem, ws.order, convert(T, centre), state, convert(scalartype(T), scale)))
-end
-@noinline function newton_jets(@nospecialize(problem::Problem{N, D}), order::Int, c::T, state, R) where {N, D, T}
+    problem, c, R = ws.problem, convert(T, centre), convert(scalartype(T), scale)
     check_germ(c, R)
-    y = initial_iterate(T, state, R, N * D, D > 1)
+    u = initial_values(T, state, (components(problem), order(problem)))
+    jets = T <: MachineNumber ? newton_in_range(problem, ws.order, c, u, state isa TaylorState, R) :
+        newton_jets(problem, ws.order, c, u, state isa TaylorState, R)
+    audit_opaque(problem, jets, c, u, state isa TaylorState, R)
+    return shaped(problem, jets)
+end
+components(::Problem{N}) where {N} = N
+
+function newton_in_range(@nospecialize(problem::Problem), n::Int, c::T, u, scaled::Bool, R::S) where {T <: MachineNumber, S}
+    failure = try
+        return newton_jets(problem, n, c, u, scaled, R)
+    catch err
+        err isa Union{RangeLost, JetOverflow, SingularSeries} ? err : rethrow()
+    end
+    B = T <: Complex ? Complex{BigFloat} : BigFloat
+    wide = in_bigfloat(() -> newton_jets(problem, n, B(c), B[v for v in u], scaled, BigFloat(R)), T, failure)
+    jets = [map(T, U) for U in wide]
+    all(U -> all(is_finite, U), jets) || coefficient_overflow(R)
+    return jets
+end
+@noinline coefficient_overflow(R) = throw(JetOverflow("a coefficient of the jet with scale $R is not representable"))
+@noinline function newton_jets(@nospecialize(problem::Problem{N, D}), order::Int, c::T, u, scaled::Bool, R) where {N, D, T}
+    y = initial_iterate(T, u, R, scaled && D > 1)
     goal = order + 2 - D # coefficients of u⁽ᴰ⁻¹⁾ that fix the jet
     m = 1
     while m < goal
@@ -32,20 +51,16 @@ end
         y = newton_step(problem, c, R, y, n)
         m = n + 1
     end
-    jets = assemble_jets(order, y, state, R, D) # first, as it reports coefficients out of range
+    jets = assemble_jets(order, y, R, D) # first, as it reports coefficients out of range
     check_solution(problem, c, R, y)
     return jets
 end
 
-"The `M` components at order 0, in units of their own. `rising` if component `i` is `u⁽ⁱ⁻¹⁾`."
-function initial_iterate(::Type{T}, state, R, M, rising) where {T}
-    u = entries(state)
-    length(u) == M || wrong_state(length(u), M)
-    return map(1:M) do i
-        v = convert(T, u[i])
-        is_finite(v) || throw(ArgumentError("The initial value $v is not finite."))
-        y = normalised(Series([v]))
-        if state isa TaylorState && rising
+"The components at order 0, in units of their own. From Taylor coefficients `U_j = R^j u⁽ʲ⁾/j!` if `scaled`."
+function initial_iterate(::Type{T}, u, R, scaled) where {T}
+    return map(eachindex(u)) do i
+        y = normalised(Series([convert(T, u[i])]))
+        if scaled
             for l in 1:(i - 1)
                 y = normalised(Series([y.s[0] * l]) / shift(R, -binade(R)), y.e - binade(R))
             end
@@ -102,7 +117,7 @@ function newton_step(@nospecialize(problem::Problem), c::T, R, y::Vector{Scaled{
         for j in 1:M
             isempty(J[i, j]) || (s += conv(J[i, j], 1, δ[j], k + 1, k + 1))
         end
-        δ[i][k + 2] = s / (k + 1)
+        δ[i][k + 2] = entry(s / (k + 1), 0)
     end
     return [normalised(Series(pad_series(y[i], n + 1, μ[i]) + δ[i]), μ[i]) for i in 1:M]
 end
@@ -110,7 +125,7 @@ size_of(a::Scaled) = all(iszero, a.s) ? NO_BINADE : a.e
 
 "The first `n` coefficients in units of `2^μ`."
 function pad_series(a::Scaled{T}, n, μ) where {T}
-    return T[k <= order(a.s) ? shift(a.s[k], a.e - μ) : zero(T) for k in 0:(n - 1)]
+    return T[k <= order(a.s) ? entry(a.s[k], μ - a.e) : zero(T) for k in 0:(n - 1)]
 end
 
 """
@@ -154,21 +169,21 @@ closely(x::T, y::T, size, k) where {T <: Floating} = abs(x - y) <= sqrt(eps(scal
 abs_or_one(x) = true
 abs_or_one(x::Floating) = abs(x)
 
-function assemble_jets(n::Int, y::Vector{Scaled{T}}, state, R, D::Int) where {T}
+function assemble_jets(n::Int, y::Vector{Scaled{T}}, R, D::Int) where {T}
     return map(1:(length(y) ÷ D)) do c
         u = Vector{T}(undef, n + 1)
         if D == 1
-            u .= pad_series(y[c], n + 1, 0)
+            u .= map(x -> shift(x, y[c].e), y[c].s)
         else
             # u⁽ᴰ⁻¹⁾ determines the rest: U_k = R^{D-1} (y_D)_{k-D+1} / ((k-D+2)⋯k)
             initial_coefficients!(u, y, R, D)
             e = binade(R)
             m = shift(R, -e)^(D - 1)
             for k in D:n
-                u[k + 1] = shift(y[D].s[k - D + 1] * m / prod((k - D + 2):k), y[D].e + (D - 1) * e)
+                u[k + 1] = shift(over_rising(y[D].s[k - D + 1] * m, k - D + 1, D - 1), y[D].e + (D - 1) * e)
             end
         end
-        all(is_finite, u) || throw(JetOverflow("a coefficient of the jet with scale $R is not representable"))
+        all(is_finite, u) || coefficient_overflow(R)
         u
     end
 end
@@ -176,7 +191,43 @@ function initial_coefficients!(u, y, R, D::Int)
     e = binade(R)
     m = shift(R, -e)
     for j in 0:(D - 1)
-        u[j + 1] = shift(y[j + 1].s[0] * m^j / factorial(j), y[j + 1].e + j * e)
+        u[j + 1] = shift(over_rising(y[j + 1].s[0] * m^j, 0, j), y[j + 1].e + j * e)
     end
     return u
+end
+
+# The function on numbers against the function on constant `Local` numbers: at the
+# germ, at two points of the computed solution and at one off it. See `audit.jl`.
+# There is no residual here. A branch of the function ends somewhere, and beyond
+# that point the jet is right and the function on numbers is another one.
+@noinline function audit_opaque(@nospecialize(problem::Problem), jets::Vector{Vector{T}}, c::T, u, scaled::Bool, R::S) where {T, S}
+    N, D = components(problem), order(problem)
+    p = Point{T, S}(c, shift(R, -binade(R)), binade(R))
+    v = scaled ? T[from_scaled(u[j], D == 1 ? 0 : j - 1, p) for j in eachindex(u)] : T[x for x in u]
+    points = Scatter(foldl(mix, map(digits_of, v); init = mix(digits_of(c), digits_of(R))))
+    reach = audited_disc(jets, D, S)
+    compare_opaque(problem, c, v)
+    for i in 1:3
+        t = reach * next!(points, S)
+        x = states_at(jets, (N, D), t, p, length(jets[1]) - 1)
+        i == 3 && (x = map(y -> y + y * next!(points, S) / 4, x))
+        compare_opaque(problem, c + t * R, x)
+    end
+    return
+end
+function compare_opaque(@nospecialize(problem::Problem), z::T, x::Vector{T}) where {T}
+    is_finite(z) && all(is_finite, x) || return
+    values = values_at_germ(problem, z, x)
+    isempty(values) && return
+    constant_series(y) = normalised(Series([y, zero(T)]))
+    seen = try
+        first_order(problem, z, zero(scalartype(T)), map(constant_series, x), 2; partials = false)
+    catch err
+        err isa OutsideDomain ? (return) : rethrow()
+    end
+    for (a, y) in zip(seen[(end - length(values) + 1):end], values)
+        agrees_with_numbers(a.value, y) ||
+            throw(InconsistentRHS("at z = $z the right-hand side gives $y for numbers of type $T, but $(at_germ(a)) for series"))
+    end
+    return
 end

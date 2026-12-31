@@ -362,8 +362,9 @@ function root_series(f, operation, a::Series, r)
             "Multiply by a power of t first, or expand about another point."
         )
     )
-    n = order(a) - v + Int(w)
-    return raise(f(lower(a, v)), Int(w), min(n, order(a)))
+    # At most a^r = O(t^{order + 1}) is left to say of a large power.
+    m = Int(min(w, order(a) + 1))
+    return raise(f(lower(a, v)), m, min(order(a) - v + m, order(a)))
 end
 
 function Base.log(a::Series)
