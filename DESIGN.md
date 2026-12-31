@@ -154,6 +154,15 @@ inherited error is `‖Φ‖ δ + e(ρ(w))`.
 Tolerances are relative to a problem scale for `u`, taken from the seed chart
 unless given.
 
+For a certified read in a regular disc, Lean's
+`Approximants.Bounds.taylor_of_deriv` uses a circle bound on derivative `d`
+and `N ≥ d` retained coefficients. At distance `r < R` its bound is
+`M r^d (N-d)! / N! × (r/R)^(N-d) / (1-r/R)`.
+`taylor_inexact` adds the propagated coefficient errors and `pade_inexact`
+adds the evaluated rational residual. `quotient` allows uncertainty in both
+parts and requires the denominator error to be strictly below the computed
+denominator magnitude. The fitted tail alone supplies no such certificate.
+
 When the best available germ for a region has predicted inherited error above
 the budget, continuation is the wrong maker there. The atlas dispatches to a
 maker whose error does not pass through a germ (spine, asymptotic chart). This
