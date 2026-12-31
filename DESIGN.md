@@ -190,13 +190,13 @@ Layers, lowest first. A layer never imports a higher one.
 | Layer | Contents | Knows nothing about |
 |---|---|---|
 | `series` | truncated power series arithmetic and coefficient recurrences | ODEs, charts |
+| `problems` | ODE of order `d`, first-order systems, their tapes; later algebraic curves | germs, charts |
 | `jets` | problem + germ → jet, in `O(n²)` | approximants, atlases |
 | `approximants` | polynomial, rational, tau quotient, Chebyshev: evaluate, differentiate, locate singularities, estimate radius and error | ODEs, atlases |
 | `geometry` | domains, depth, coordinates, spatial index, exact cover test | everything above |
 | `charts` | `Germ`, `Chart`, error profiles, the makers | atlases |
 | `atlas` | `Atlas`, ownership, reading, the calculus of section 2 | growth strategies |
 | `growth` | proposals, frontier, strategies, targets, coverage report | specific equations |
-| `problems` | ODE of order `d`, first-order systems; later algebraic curves | — |
 
 Equation-specific knowledge (Painlevé equations, their `τ` densities, named
 solutions, Bäcklund transformations) lives outside the core, in `lib/`.
