@@ -786,3 +786,61 @@ on when a reading is stale.
 Weekly went from 8.0 to 14.0 over that window, shared with C4 (still running),
 four Opus reviews and the orchestrator. Per Opus capability: about 2 to 2.5
 points. Expected cost of an Opus capability: 3 until one is isolated.
+
+## 2026-12-31 05:23 — C3 second review; Opus takes over the fix; Neon gets the jet (Claude Fable 5.2, orchestrator)
+
+**C3 re-review** (Opus, 80 minutes): MERGE AFTER; tip of
+`review/c3-kernels-2`, `gate full` green there by the reviewer's run (1,530
+assertions, 138 s). Confirmed: the Padé profile now rests on one principle
+(the neighbouring table entry over `|q|²`); the read domain is sound relative
+to the profile (0 violations over 14,400 rays); the lattice law of the ADR
+predicts the measured Padé error within 0.975 to 1.19 at all 60 centres;
+split double poles 0 of 60 unflagged. Found:
+
+1. The Taylor and tau profiles **lie on nearly symmetric jets**: `u″ = 6u² +
+   z`, `u′(0) = 0`, `u(0) = 1e-6`, `Float64`: 812 of 2,000 points inside the
+   1e-10 read domain are false reads, worst 51,000× the tolerance; at 256 bits
+   up to 1e10×. Their tail estimator is a pile of detectors that misfires.
+2. 256-bit Padé on a function with two cuts covers 49 %.
+3. `unresolved` is set on 92 % of Padé poles, so "no missed pole" says little.
+4. The read domain is dear: 120 to 690 µs for the disc radius.
+5. 11 of 22 fresh mutations survived the suite; 29 assertions were added and
+   20 now die.
+
+**Decision on the Padé floors (PLAN change, by ADR).** PLAN's "Padé within
+1e-11 at `|z − c| = R`" and "pole to 1e-10" are false at most centres: 38 of 60
+random ℘ centres cannot reach 1e-11 at order 30 even in exact arithmetic. The
+reviewer's wording is adopted and replaces the two Padé floors when C3 merges
+with `docs/adr/pade-period-cell.md`: Padé error at most `2·law(c) + 1e-9`
+(`Float64`) at every one of 60 fixed centres, with quantile caps, and "tau is
+the kernel for fields of double poles". The tau floors stand and are met at
+60 of 60 centres. The new floors were checked to fail `[14/14]`, `[15/14]`, a
+dropped last coefficient and one wrong by 1e-6.
+
+**Decision on who fixes C3.** Astra (the author) cannot: Codex is at +4.2 and
+an Astra task needs 6. The Opus reviewer now authors the fix on
+`cap/c3-kernels-3` (one principled tail estimator, the two-cut case, usable
+flags, read-domain cost, the fragile build limit). **Its delta is owed a Codex
+review** before C3 merges.
+
+**Performance challenge** dispatched to Gemini Neon (xhigh) at 05:23, branch
+`perf/c2-jet-floor` from C1+C2's `33e5d7e`: the order-30 Painlevé I jet is at
+8.99× of its floor and PLAN requires 3×. It must re-derive the floor, find the
+overhead, fix it by a general mechanism shown on four more equations, and
+weaken no test.
+
+**Machine.** Four workers can now run compute (C4, the C1+C2 review, the C3
+fix, Neon), one more than the handover brief's three. Each is told to run one
+heavy job at a time, and `scripts/cap` holds all of them to cores 0 to 31 and
+one shared 30 GB. Decision: accept four, because Neon's vendor is otherwise
+idle and its task is the only route to a PLAN floor.
+
+**Quota at 05:23** (`scripts/quota`):
+    claude  Weekly       14.0   21.7    +7.7  Tue 05 Jan 17:00  22 min ago STALE
+    claude  Fable        11.0   21.7   +10.7  Tue 05 Jan 17:00  22 min ago STALE
+    codex   Weekly        8.0   12.4    +4.4  Wed 06 Jan 08:31  21 min ago STALE
+    gemini  Session       0.0    7.2    +7.2  Thu 31 Dec 10:01  22 min ago STALE
+    gemini  Weekly       15.2   40.9   +25.7  Mon 04 Jan 08:44  22 min ago STALE
+
+**Measured cost.** C3 re-review (Opus, 80 min): within Claude Weekly 13.0 to
+14.0, shared with C1+C2's last hour and C4.
