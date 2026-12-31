@@ -35,7 +35,7 @@ oldest Julia in `[compat]` is really run by `gate full`.
 
 ## Layer 1 — local analysis
 
-### C1. Series — `in progress`
+### C1. Series — `review`
 
 Truncated power series over any field-like number type, with every operation
 available both as a whole-series operation and as a coefficient recurrence
@@ -51,7 +51,7 @@ Operations: `+ − × ÷`, integer and real powers, `exp`, `log`, `sqrt`, `sin`,
   agreement to rounding; zero allocations; operation counts match the stated
   `O(n²)` formulae exactly.
 
-### C2. Jets — `in progress`
+### C2. Jets — `review`
 
 A problem and a germ give the Taylor coefficients of the solution, to any
 order, in the scaled local parameter. Scalar ODEs of any order and first-order
@@ -69,7 +69,7 @@ iteration on whole series.
   from `1e-150` to `1e150`; an order-30 Painlevé I jet in `Float64` allocates
   nothing and runs within 3× of a derived operation-count floor.
 
-### C3. Kernels — `in progress`
+### C3. Kernels — `review`
 
 Approximants built from one jet: Taylor polynomial, Padé `[m/n]`, and the tau
 quotient for problems that declare a tau density. Each evaluates the function

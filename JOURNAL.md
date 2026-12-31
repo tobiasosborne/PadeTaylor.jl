@@ -732,3 +732,57 @@ At 0.6 points an hour it reaches 5 near 06:15 and 6 near 08:00.
 need reviewers while Codex is closed. If Codex is still under 5 when they
 report, a fresh Opus reviewer stands in and "cross-family review owed" is
 recorded, as the handover brief allows.
+
+## 2026-12-31 05:04 — C1+C2 reported, in review; quota reading repaired (Claude Fable 5.2, orchestrator)
+
+**C1+C2** (Opus, high, four hours): branch `cap/c1c2-series-jets`, commit
+`33e5d7e`, 54 files, 6,713 lines, on current `main`. Worker's claims: 632
+assertions; 13 equations exact by tape and by Newton iteration; tangent
+numbers exact; ℘ at five centres, order 40, within 8 ulp (floor 50); Painlevé
+I to VI tape and fallback against 256 bits within 8 and 32 units; identical
+bits under rescaling by 2^±498 at order 60; operation counts equal to their
+formulae; 0 bytes in `jet!`; 26 self-mutations caught; Lean: recurrences
+against `PowerSeries`, `Tape.existsUnique`, `Tape.inVariable_covariant`,
+`newton_doubling`.
+
+**Orchestrator's run** of `scripts/gate full` on `33e5d7e` at 04:57, load
+average 48: **exit 1**. Every check passed except the ratchet:
+`gate_fast_seconds` 114.6 s against a limit of 90 (suite 66.5 s). 1,235 Lean
+declarations, 0 `sorry`, 0 non-standard axioms. `painleve1_jet30` 8.985× of
+its 29.4 ns floor.
+
+**Not met, by the worker's own account.** (1) PLAN's "order-30 Painlevé I jet
+within 3× of a derived floor": measured 7.3 to 9.0×. The branch sets a ratchet
+limit of 10 for the case; that records the state, it does not meet the floor.
+(2) The suite share: 43 to 66 s against a 30 s budget, nearly all compilation,
+which is what breaks `gate_fast_seconds`.
+
+**Decisions.**
+
+- Reviewer: a fresh Opus (`review/c1c2`), because Codex is at a margin of 4.2
+  and a Sol review needs 5. **Cross-family review owed for C1+C2.** The
+  reviewer is also asked to cut the suite to 30 s without losing bite and to
+  diagnose where the 235 ns above the jet's floor goes.
+- The 3× floor stays. When a compute slot frees (three heavy workers are
+  running: C4, the C3 re-review, the C1+C2 review, and the load average is
+  48), the Painlevé I jet goes to Gemini Neon as the performance challenge the
+  roster reserves it for.
+- C1+C2 may merge once reviewed, so that C3 and C5 can build on it, but C2 is
+  not marked `done` until the 3× floor is met or changed by ADR with a
+  derivation.
+
+**Quota reading.** At 04:56 the vendor poll failed for Claude (expired access
+token) while the T3 cache for Claude had been stale since 01:33, so Claude
+could not be read at all; nothing was started on Claude until it could.
+`orchestrator_capabilities` with `refresh` re-probes the providers and
+rewrites all three caches: `scripts/quota` then read fresh. Use that from now
+on when a reading is stale.
+
+**Quota at 05:02** (`scripts/quota`, fresh): Claude Weekly 14.0 %, margin
++7.5; Fable 11.0 %, +10.5; Codex Weekly 8.0 %, +4.2; Gemini Weekly 15.2 %,
++25.5.
+
+**Measured cost.** C1+C2 on Opus (high, 4 h 00 min, 00:55 to 04:55): Claude
+Weekly went from 8.0 to 14.0 over that window, shared with C4 (still running),
+four Opus reviews and the orchestrator. Per Opus capability: about 2 to 2.5
+points. Expected cost of an Opus capability: 3 until one is isolated.
