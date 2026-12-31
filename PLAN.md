@@ -105,7 +105,7 @@ others), a dynamic spatial index with expected `O(1)` point location, and an
 
 ## Layer 2 — the atlas
 
-### C5. Charts, atlas and the calculus — `in progress` (Lean side)
+### C5. Charts, atlas and the calculus — `in progress` (Lean side `done`; Julia side `open`)
 
 The types of DESIGN §1 and every operation and law of DESIGN §2.
 
@@ -210,3 +210,4 @@ given to one worker as a single task. No capability is split further.
 | Capability | Evidence | Reproduce |
 |---|---|---|
 | F0 | `gate fast` warm 21.7 to 26.3 s, 6.6× its derived floor of 3.27 s (`scripts/gate floor`); `gate full` 44.1 s, running Julia 1.13.3 and 1.10.0 and replaying every Lean declaration through the kernel; 31 of 31 deliberately broken commits fail their check; a fresh worktree builds the Lean project with 0 Mathlib modules compiled and nothing downloaded. Reviewed by Opus: 12 holes found and closed. | `scripts/gate fast`, `scripts/gate full`, `scripts/gate selftest`, `scripts/gate floor` |
+| C5, Lean side | 665 declarations under `lean/PadeTaylor/{Charts,Atlas}/` audited and replayed through the kernel, 0 `sorry`, 0 non-standard axioms: the solution sheaf (holomorphic and meromorphic) as a Mathlib sheaf, the category of charts, rigidity for ODEs of any order, gluing, ownership, the restrict, pullback and map functors with scale covariance, defect, thickened charts and the lineage bound, nerve, continuation, monodromy of the logarithm. Reviewed by Opus: 36 mutations, all red. | `scripts/gate full` |

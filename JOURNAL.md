@@ -16,6 +16,28 @@ part that is edited in place: it lists what needs the owner's decision.
    pace, as you relaxed it. `scripts/quota` reads all three vendors, Gemini
    included, from T3 Code's caches.
 4. **Licence.** AGPL-3.0 was carried over from the old package unchanged.
+5. **DESIGN §2 and §4 need six small rewordings.** The Lean development
+   (merged, `lean/PadeTaylor/{Charts,Atlas}/`) proves each point with a
+   counterexample; author Astra, confirmed by the Opus reviewer. Sections 1 to
+   4 are yours, so nothing was edited. Proposed wording:
+   - Rigidity: add "In general, check one germ in each connected component of
+     the overlap." (`disconnected_overlap`)
+   - Equivalence: "Two atlases *agree* when their defect vanishes on the common
+     support. This is an equivalence relation on atlases with the same cover."
+     Agreement on common support alone is not transitive. (`not_transitive`)
+   - Glue graph: "A connected glue graph gives one section on the base only if
+     no two of its charts disagree over a common point."
+     (`connected_nerve_failure`, `no_glue`)
+   - Monodromy: "is its holonomy around cycles" is not right, because a closed
+     walk in the glue graph returns to the same germ. Use: "Monodromy appears
+     when a loop in the base lifts to a path in the graph whose end charts lie
+     over the same region and disagree."
+   - G5: "a shortest-path tree; greedy settlement needs a cost that is isotone
+     and never decreases along an edge." An error step `Lδ + e` with `L < 1`
+     can violate this. (`isotone_insufficient`)
+   - §1 Problem: the sheaf must be of *meromorphic* solutions, since a Padé or
+     tau chart contains poles. No holomorphic section exists on a disc that
+     contains one. (`no_holomorphic_chart`)
 
 ## 2026-12-31 00:50 — standup (Claude Fable 5.2, interactive session)
 
@@ -430,3 +452,69 @@ was part of this run.
 The shared Codex weekly reading from `scripts/quota` moved from 2.0% used,
 margin +7.8 at the start to 3.0% used, margin +7.1 at 01:31. Other tasks
 overlapped. The observed one-point change is a shared-window measurement.
+
+## 2026-12-31 02:31 — the Lean side of C5 merged; ambition audit (Claude Fable 5.2, orchestrator)
+
+**Merged** `6d703de`: the calculus of charts in Lean, by Astra (`db3fb89`) with
+the Opus review's extensions (`4dd3423`), verdict MERGE. Pushed. 3,337 lines
+under `lean/PadeTaylor/{Charts,Atlas}/`.
+
+**Evidence re-run by the orchestrator** on the merged tree: `scripts/gate
+full`, every check PASS, 41.78 s; 665 declarations audited and replayed
+through the kernel; 0 `sorry`; 0 non-standard axioms. By the reviewer: 36
+single mutations of statements and definitions, every one turned the build
+red. Not checked: existence of Painlevé I solutions (the examples take the
+charts as given); termination of growth (C6).
+
+**What the review found.** No vacuous theorem and no smuggled conclusion; the
+sheaf is Mathlib's `subsheafToTypes`, the category is a full subcategory of
+Mathlib's category of elements, `ode_rigidity` is proved from ODE uniqueness
+and the identity theorem for any order and vector states, the logarithm's
+étalé space is Mathlib's `EtaleSpace`. One serious gap, fixed in review:
+**charts could not contain poles**, because the sheaf was holomorphic only.
+The meromorphic sheaf, its rigidity and its scale covariance were added, and
+matching, gluing, nerve and continuation now need only the identity
+principle. Also added: continuation through several charts, the lineage bound
+for vector states, and the disc, depth and rescaling statements the Julia
+side will mirror.
+
+**Open, carried into C5 (Julia) and C11.** Differentiation, the Cauchy
+estimate and the `exp` pullback have no meromorphic version; there is no ODE
+rule on a punctured base; sheet labels as homotopy classes of lineages are
+not formalised.
+
+**For the Julia implementer of C5** (from the review): compare states at a
+regular overlap point, never at a pole; matching the parent does not imply
+matching other charts, so `glue!` checks every overlapping chart; `pullback`
+along `exp` needs a chosen point; the owner is the least (depth, index); a
+passed overlap inequality never proves a match.
+
+**Six rewordings of DESIGN** are proposed under "For the owner", item 5.
+DESIGN is unchanged.
+
+**C3 review** dispatched to Opus at 02:31 (`review/c3-kernels`).
+
+**Quota at 02:29** (vendor poll): Claude Weekly 11.0 %, margin 8.9; Fable
+10.0 %, 9.9; Codex Weekly 5.0 %, 5.7.
+
+**Measured cost.** C5-Lean review (Opus, high, 14 min): no visible change in
+Claude Weekly (11.0 before and after). Sol's F0 follow-up has moved Codex from
+4.0 to 5.0 in its first 15 minutes.
+
+**Ambition audit (after two merges).** Two merges ago the repository was an
+empty package. Now:
+
+- It has a gate that 31 deliberately broken commits cannot pass and that
+  replays every proof through the Lean kernel (`scripts/gate selftest`,
+  `scripts/gate full`).
+- The owner's "natural categorical calculus of charts" exists as 665
+  kernel-checked declarations on Mathlib's sheaves, including the correction
+  that the design's sheaf must be meromorphic and five proved counterexamples
+  to sentences of DESIGN §2 and §4.
+
+What it cannot do yet: compute anything. No Julia capability is on `main`.
+C3 is written and in review; C1+C2 and C4 have been in flight for 95 minutes.
+The tasks are not small: each is a whole capability with proofs. The risk is
+the opposite one, that the two Opus capabilities are slow and hold up C5 and
+C6, which need all three. Next: review and land C3, C1+C2 and C4, then C5
+(Julia) and C6 as single tasks.
