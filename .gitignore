@@ -7,9 +7,6 @@
 # Lean
 /lean/.lake/
 
-# Local gate state
-/.quality/
-
 # Python
 __pycache__/
 

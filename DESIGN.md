@@ -67,7 +67,8 @@ graph. Its invariant is that the charts **match**: they agree on overlaps.
 ## 2. The calculus of charts
 
 The structure is the standard one for sheaves. It is stated here because the
-code implements it operation for operation and the Lean development proves it.
+code is to implement it operation for operation and the Lean development proves
+it.
 
 **The category of charts.** Objects are pairs `(U, s)` with `U` a connected open
 set of the base and `s ∈ 𝒮(U)`. There is a morphism `(V, t) → (U, s)` when
@@ -167,13 +168,13 @@ Layers, lowest first.
 | Layer | Contents | Knows nothing about |
 |---|---|---|
 | `series` | truncated power series arithmetic and coefficient recurrences | ODEs, charts |
+| `problems` | ODE of order `d`, first-order systems; later algebraic curves | jets, charts |
 | `jets` | problem + germ → jet, in `O(n²)` | approximants, atlases |
-| `approximants` | polynomial, rational, tau quotient, Chebyshev: evaluate, differentiate, locate singularities, estimate radius and error | ODEs, atlases |
+| `approximants` | polynomial, rational, tau quotient, later Chebyshev: evaluate, differentiate, locate singularities, estimate radius and error | ODEs, atlases |
 | `geometry` | domains, depth, coordinates, spatial index, exact cover test | everything above |
 | `charts` | `Germ`, `Chart`, error profiles, the makers | atlases |
 | `atlas` | `Atlas`, ownership, reading, the calculus of section 2 | growth strategies |
 | `growth` | proposals, frontier, strategies, targets, coverage report | specific equations |
-| `problems` | ODE of order `d`, first-order systems; later algebraic curves | — |
 
 Equation-specific knowledge (Painlevé equations, their `τ` densities, named
 solutions, Bäcklund transformations) lives outside the core, in `lib/`.
@@ -211,8 +212,8 @@ port.
   median chart radius fell from 0.93 near the origin to 0.59 at `|z| > 40`.
 - **A fixed read radius is too generous.** With a read domain of 1.15 chart radii, none of 4,600
   points read within half a radius of their chart centre disagreed with the
-  reference by more than `1e-6`, while 8 to 23 % of points read beyond 0.8 radii
-  did. The same generous read domain made the front stall with a third of the
+  reference by more than `1e-6`, while 8 to 12 % of points read between 0.8 and
+  1.0 radii did. The same generous read domain made the front stall with a third of the
   box uncovered when germs were restricted to 0.4 radii.
 - **Building twice is an honest estimator.** The disagreement between two
   differently built atlases reproduced the true error distribution on ℘ and on

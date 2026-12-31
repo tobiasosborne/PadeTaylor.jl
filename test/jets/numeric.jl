@@ -22,8 +22,8 @@ end
 
 # The germ has no input error (see `Weierstrass.germ`), and near a pole no
 # coefficient is small by cancellation, so relative errors of single coefficients
-# are meaningful. `PLAN.md` asks for 50 units in the last place; 8 is what an
-# error growing like a few roundings per order allows.
+# are meaningful. 8 units in the last place is what an error growing like a few
+# roundings per order allows.
 # oracle: independent Laurent series of ℘ re-expanded at 400 bits
 @testset "℘ at $z" for z in (0.4, 0.7 + 0.2im, 0.3 - 0.6im, -0.9, 1.0 + 0.5im)
     u, v, reference, defect = weierstrass_jets(z)

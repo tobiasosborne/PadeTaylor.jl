@@ -79,7 +79,7 @@ theorem not_criterion_closedBall :
     have := h (show (2 : ℂ) ∈ closedBall 0 2 by simp)
     simp at this
 
-/-- **The boundary criterion for discs**, the sentence of `PLAN.md`: a connected closed target
+/-- **The boundary criterion for discs**: a connected closed target
 met by at least one of finitely many open discs is covered exactly when every point of every
 boundary circle that lies in the target lies in another disc. A single point where circles
 touch counts. The finite form that the code decides is `Target.covered_iff`. -/

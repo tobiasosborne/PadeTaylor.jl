@@ -16,7 +16,8 @@ Padé approximation of a Taylor jet is the first chart maker and gives the
 package its name.
 
 **Status: under construction.** The package is being rebuilt from nothing.
-Nothing here is usable yet. `PLAN.md` lists what exists.
+The lower layers exist (series, jets, kernels, geometry); charts, the atlas and
+`cover!` do not yet. `PLAN.md` lists what exists.
 
 | Read | For |
 |---|---|

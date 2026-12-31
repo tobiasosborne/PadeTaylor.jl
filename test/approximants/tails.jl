@@ -1,7 +1,7 @@
 using Random
 const PT = PadeTaylor
 
-# oracle: law A log-concave envelope with a contact in every GAP orders lies below the line, and so does its tail (Kernels/Tail.lean).
+# oracle: law A log-concave envelope with a contact in every GAP orders lies below the line, and so does its tail (Approximants/Tail.lean).
 @testset "The line above the innovations" begin
     rng = MersenneTwister(11)
     y, v = zeros(34), zeros(33)
