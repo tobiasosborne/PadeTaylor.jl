@@ -1,7 +1,7 @@
 using Random
 const PT = PadeTaylor
 
-# oracle: law A log-concave envelope with a contact in every GAP orders lies below the line, and so does its tail (Approximants/Tail.lean).
+# A log-concave envelope with a contact in every GAP orders lies below the line, and so does its tail (Approximants/Tail.lean).
 @testset "The line above the innovations" begin
     rng = MersenneTwister(11)
     y, v = zeros(34), zeros(33)
@@ -31,7 +31,7 @@ const PT = PadeTaylor
     end
 end
 
-# oracle: exact A polynomial has no tail. A jet with nothing before its last terms, or with a single one, says nothing about the next.
+# A polynomial has no tail. A jet with nothing before its last terms, or with a single one, says nothing about the next.
 @testset "Ended and unbounded tails" begin
     for k in (TaylorKernel(), PadeKernel(15, 15))
         a = build(k, [1.0; 2.0; 3.0; zeros(28)])
@@ -59,7 +59,6 @@ end
 
 # The error of a normal entry with contact through order k-1 starts with d tᵏ, where d is the residual of
 # its denominator at order k. Solve for each entry on its own, in rational arithmetic.
-# oracle: exact
 @testset "Innovations of the table" begin
     jets = (
         Q[1 // factorial(big(k)) for k in 0:12], Q[(-1)^k // (k + 1) for k in 0:12],
@@ -94,7 +93,7 @@ end
 
 # 1/(1-t) + δ/(1-t/x) has a pole of residue about δ, seen by few entries only. An entry which misses it
 # has a close pair instead, and its size exceeds that of the entry before.
-# oracle: exact closed forms, and one term of the jet below the threshold of the equations
+# Closed forms, and one term of the jet below the threshold of the equations.
 @testset "Faint terms" begin
     for δ in (1.0e-6, 1.0e-10), x in (1.5, -1.2, 1.1im)
         v = [1 + big(δ) * big(x)^-k for k in 0:30]
@@ -116,7 +115,7 @@ end
     @test a.p[2] ≈ 1.0e-14 rtol = 1.0e-9
 end
 
-# oracle: law E(λt) of f(t) is E(t) of f(λt), without rounding when λ is a power of two (DESIGN, scale covariance).
+# E(λt) of f(t) is E(t) of f(λt), without rounding when λ is a power of two (scale covariance).
 @testset "Binary covariance of the estimate" begin
     for T in (Float64, ComplexF64, BigFloat), λ in (big(2.0)^20, big(2.0)^-21)
         w = T <: Complex ? T(1, 2) / 2 : one(T)
@@ -144,7 +143,7 @@ end
 
 # Close to a centre of symmetry most coefficients are small but not zero. Sizes of ε, ε², ... between the large
 # ones once looked like the end of the series. ℘ is even about its half period. The tangent is odd about 0.
-# oracle: independent Laurent duplication, and exact closed forms
+# Checked against Laurent duplication and exact closed forms.
 @testset "Nearly symmetric centres" begin
     C = wp_coefficients()
     h = half_period(C)
@@ -175,7 +174,7 @@ end
 end
 
 # Poles of the approximant line up along two cuts. Differences of table entries cancel there, their innovations do not.
-# oracle: exact closed forms
+# Exact closed forms.
 @testset "Two cuts and an essential point" begin
     u, v, w = Complex{BigFloat}[1], Complex{BigFloat}[1], [exp(1 / big"1.2")]
     for k in 1:30
@@ -203,7 +202,7 @@ end
     end
 end
 
-# oracle: independent A dense sweep of the pointwise estimate along the ray.
+# Checked against a dense sweep of the pointwise estimate along the ray.
 @testset "The connected read domain" begin
     C = wp_coefficients()
     u = [1.0]
@@ -234,7 +233,7 @@ end
     end
 end
 
-# oracle: exact The poles of tan are (k+1/2)π, and tan(0.1+t) has them at (k+1/2)π - 0.1.
+# The poles of tan are (k+1/2)π, and tan(0.1+t) has them at (k+1/2)π - 0.1.
 @testset "Hints and claims" begin
     num = [sinpi(big(k) / 2 + big"0.1" / π) / factorial(big(k)) for k in 0:30]
     den = [cospi(big(k) / 2 + big"0.1" / π) / factorial(big(k)) for k in 0:30]
@@ -254,7 +253,7 @@ end
 end
 
 # A jet whose recurrence divides by a faint discrepancy makes the estimate solve every entry afresh.
-# oracle: law The allocation contract covers the rare branch.
+# The allocation contract covers the rare branch.
 @testset "Repaired record" begin
     ws = KernelWorkspace(Float64, 30)
     k = PadeKernel(15, 15)
@@ -277,7 +276,7 @@ function covered(f, F, depths; n = 12)
 end
 
 # Entries of the table with a spurious pair must neither count as progress nor hide the residuals known before.
-# oracle: independent The series of order 120, and exact closed forms
+# Checked against the series of order 120 and exact closed forms.
 @testset "Spurious pairs in the table" begin
     u = zeros(BigFloat, 121)
     u[1] = big"1e-6"
@@ -293,7 +292,7 @@ end
     @test covered(v, z -> 1 / (cosh(c + z) + cos(c + z)), (0.3, 0.6, 0.9, 1.2, 1.5)) >= 0.99
 end
 
-# oracle: exact A cut makes the Padé equations ill conditioned, so rounding of the jet decides.
+# A cut makes the Padé equations ill conditioned, so rounding of the jet decides.
 @testset "Rounding along a cut" begin
     rng = MersenneTwister(4)
     points = [ρ * cispi((2l + 1) / 12) for ρ in 0.1:0.2:1.5 for l in 0:11]
@@ -305,7 +304,7 @@ end
     end
 end
 
-# oracle: independent A dense sweep of the pointwise estimate along the ray.
+# Checked against a dense sweep of the pointwise estimate along the ray.
 @testset "Spikes and dips along a ray" begin
     # Poles P with coefficients C and order l, tolerance, direction. The estimate rises above the tolerance
     # near a pole beside the ray, within one cell. In the last case it approaches the tolerance from below.
@@ -331,7 +330,7 @@ end
 
 # The tolerance lies just below a local maximum of the estimate, which the march must not step over. For tau
 # rounding makes these humps, so the growth of the rounding terms decides.
-# oracle: independent A dense sweep of the pointwise estimate along the ray.
+# Checked against a dense sweep of the pointwise estimate along the ray.
 @testset "Humps along a ray" begin
     rng = MersenneTwister(1)
     beyond, rays = 0, 0
@@ -355,7 +354,7 @@ end
 
 # Two to six poles of the same order. A double pole which the table cannot resolve looks like a simple one, and
 # rounding of the jet moves the far zeros of τ.
-# oracle: exact locations
+# The locations are exact.
 @testset "Located poles are where they are said to be" begin
     rng = MersenneTwister(21)
     located, wrong = zeros(Int, 2), zeros(Int, 2)

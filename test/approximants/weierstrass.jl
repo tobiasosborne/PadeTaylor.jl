@@ -1,4 +1,4 @@
-# oracle: independent Laurent series at the pole, followed by duplication.
+# Laurent series at the pole, followed by duplication.
 # Write u = z^-2 + c₁ z^4 + ... . Matching the constant in u′²=4u³-2
 # gives -16c₁=12c₁-2. The remaining recurrence follows from u″=6u².
 function wp_coefficients(L = 40)

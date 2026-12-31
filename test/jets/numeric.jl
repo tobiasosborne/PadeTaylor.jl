@@ -24,7 +24,7 @@ end
 # coefficient is small by cancellation, so relative errors of single coefficients
 # are meaningful. 8 units in the last place is what an error growing like a few
 # roundings per order allows.
-# oracle: independent Laurent series of ℘ re-expanded at 400 bits
+# Checked against the Laurent series of ℘ re-expanded at 400 bits.
 @testset "℘ at $z" for z in (0.4, 0.7 + 0.2im, 0.3 - 0.6im, -0.9, 1.0 + 0.5im)
     u, v, reference, defect = weierstrass_jets(z)
     @test defect < 1.0e-100 # the oracle satisfies ℘′² = 4℘³ - g₃
@@ -35,7 +35,7 @@ end
 # The library is the weaker side: against 256-bit values its error reaches 33 eps
 # in this region, in the germ and in the comparison. Hence 128 eps. The exact
 # test about 0 is in `exact.jl`.
-# oracle: independent SpecialFunctions evaluates Ai and Bi by asymptotics and quadrature
+# Checked against SpecialFunctions, which evaluates Ai and Bi by asymptotics and quadrature.
 @testset "Airy functions about $z" for z in (0.0, -3.0, 2.0, 1.0 - 2.0im)
     airy = ODE((z, u, p) -> z * u; order = 2)
     for (f, g) in ((airyai, airyaiprime), (airybi, airybiprime))
@@ -47,7 +47,7 @@ end
 
 # u³ = 1e-450 is below the range of Float64, but its logarithm is not. The unit of
 # the node enters the leading value.
-# oracle: independent the same germ at 256 bits, where nothing is out of range
+# Checked against the same germ at 256 bits, where nothing is out of range.
 @testset "Logarithm of a value out of range: $T" for T in (Float64, ComplexF64)
     eq = ODE((z, u) -> u * log(u^3); order = 1)
     u = jet(eq, T(0), T(1.0e-150), 1.0e-3, 20)
@@ -57,7 +57,7 @@ end
 
 # The unit of `u` comes from its first coefficients. Were it 2^-99, the size of
 # u(0), the powers of u would overflow although no coefficient of the jet does.
-# oracle: independent the same germ at 256 bits, where there are no units
+# Checked against the same germ at 256 bits, where there are no units.
 @testset "A small value and a large slope" begin
     eq = ODE((z, u) -> 1 + u^60; order = 1)
     @test spread(jet(eq, 0.0, 1.0e-30, 0.5, 60), jet(eq, big(0.0), big(1.0e-30), big(0.5), 60)) <= 8
@@ -65,14 +65,14 @@ end
 
 # A square root takes one factor of two into its unit when the unit of its operand
 # is odd, as for 1.5625 and 6.25.
-# oracle: exact u′ = √u has the solution (√u₀ + z/2)², and nothing here rounds
+# u′ = √u has the solution (√u₀ + z/2)², and nothing here rounds.
 @testset "Square roots of both parities: $r" for r in (1.25, 1.5, 2.5, 3.5, 0.625)
     @test jet(ODE((z, u) -> sqrt(u); order = 1), 0.0, r^2, 0.5, 6) == Series([r^2, r / 2, 1 / 16, 0, 0, 0, 0])
 end
 
 # Irrational constants stay symbolic until the precision is known, also in sums
 # and products with others, and nodes that differ only in one stay apart.
-# oracle: independent the value of the right-hand side by MPFR
+# Checked against the value of the right-hand side by MPFR.
 @testset "Irrational constants at 256 bits" begin
     u₀ = big(0.75)
     for f in ((z, u) -> (u + π) + 2, (z, u) -> (3 + π * u) * ℯ, (z, u) -> 1 / (ℯ * u) - π, (z, u) -> sin(π * u) + 2 * sin(ℯ * u), (z, u) -> u^π - u^ℯ)
@@ -88,7 +88,7 @@ function cauchy(f, c, r, n)
     return [sum(values[j + 1] * cispi(-2j * k / N) for j in 0:(N - 1)) / N for k in 0:n]
 end
 const others = [exp2, exp10, expm1, log1p, log2, log10, sec, csc, cot, sech, csch, coth, acos, asin, atan]
-# oracle: independent Cauchy's integral over the functions of `Base`
+# Checked against Cauchy's integral over the functions of `Base`.
 @testset "Functions defined by others: $f" for (i, f) in enumerate(others)
     c, r = 0.4 + 0.1im, 0.125
     reference = cauchy(f, c, r, 9)
@@ -99,7 +99,7 @@ const others = [exp2, exp10, expm1, log1p, log2, log10, sec, csc, cot, sech, csc
 end
 
 # On a cut, √(1 - u²) has the sign of one side and `asin(u)` that of the other.
-# oracle: law `Series.asin_spec`: sin(asin(u)) = u
+# `Series.asin_spec`: sin(asin(u)) = u
 @testset "Inverse sine on its branch cuts: $u₀" for u₀ in (2.0 + 0im, -2.0 + 0im, complex(2.0, -0.0), complex(-3.0, -0.0))
     for rhs in ((z, u) -> asin(u), Opaque((z, u) -> asin(u)))
         u = jet(ODE(rhs; order = 1), 0.0im, u₀, 0.25, 12)
@@ -107,7 +107,7 @@ end
     end
 end
 
-# oracle: exact sign of IEEE zero in the supplied germ
+# The sign of IEEE zero in the supplied germ.
 @testset "Signed zero survives workspace output" begin
     p = ODE((z, u) -> 1; order = 1)
     ws = JetWorkspace(p, Float64, 2)
@@ -129,7 +129,7 @@ end
 # The Painlevé equations, a system, and every function. All other cases are
 # compared exactly in `solutions.jl` and, in Float64, in `covariance.jl`. The
 # scale 1/4 is inside every disc of convergence here.
-# oracle: independent the same germ at 256 bits, and two unrelated algorithms
+# Checked against the same germ at 256 bits, and two unrelated algorithms.
 @testset "Tape and Newton agree: $(c.name)" for (c, result) in zip(hard_cases, side_by_side(errors, hard_cases))
     @test result.tape <= 8
     @test result.newton <= 32

@@ -112,9 +112,8 @@ came from: the dropped terms would contribute to every coefficient. In floating
 point, coefficient `k` has absolute error at most about `2n u Σ_j C(j,k) |a_j|
 |β|^{j-k} |α|^k`, with `u` the unit roundoff. The sum divided by the result is
 the condition number of the shift, so the method is as accurate as the data
-allow, but a shift comparable to the radius of convergence loses digits
-(measured in `research/evidence/c1c2/`). With `β = 0` it is [`rescale`](@ref),
-which is always accurate.
+allow, but a shift comparable to the radius of convergence loses digits. With
+`β = 0` it is [`rescale`](@ref), which is always accurate.
 
 ```jldoctest
 julia> affine(Series([0, 0, 1]), 2, 1)  # (2t + 1)²

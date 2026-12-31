@@ -192,8 +192,8 @@ by code compiled for the equation at the first call, which takes a second or
 two. In exact arithmetic that gives the same result, and in floating point the
 bits of [`jet`](@ref). `src/jets/push.jl` says what is proved and what is tested.
 
-Seam: this layer knows nothing of germs and charts. A `Germ` supplies `centre`
-and `state`, a `Chart` supplies `scale` and keeps the result.
+This layer knows nothing of germs and charts: the caller supplies `centre`,
+`state` and `scale`, and keeps the result.
 
 ```jldoctest
 julia> ws = JetWorkspace(ODE((z, u, du) -> 6u^2; order = 2), Float64, 10)

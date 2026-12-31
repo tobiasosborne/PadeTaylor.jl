@@ -29,7 +29,6 @@ catch err
     nothing
 end
 
-# oracle: exact
 @testset "Inverses and derivatives" begin
     rng = Xoshiro(1)
     for _ in 1:200
@@ -50,7 +49,6 @@ end
     end
 end
 
-# oracle: exact
 @testset "Preimages of discs, half planes and exteriors" begin
     rng = Xoshiro(2)
     kinds = Set{Any}()
@@ -72,7 +70,6 @@ end
     @test length(kinds) == 9 # every kind of region from every other
 end
 
-# oracle: exact
 @testset "Charts at infinity" begin
     φ = Affine(q(0), q(1 // 2)) ∘ Inversion()
     @test natural_domain(φ) == DiscExterior(q(0) + 0im, q(2)) || 3 in natural_domain(φ)

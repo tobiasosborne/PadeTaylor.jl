@@ -9,7 +9,7 @@ function hot(ws, k, f, z)
     )
 end
 
-# oracle: law Workspace ownership and the allocation contract on all hot paths.
+# Workspace ownership and the allocation contract on all hot paths.
 @testset "Workspace and profile" begin
     for T in (Float64, ComplexF64)
         ws = KernelWorkspace(T, 30)
@@ -28,8 +28,8 @@ end
     end
 end
 
-# oracle: independent Laurent duplication and high-precision polynomial evaluation.
-@testset "Weierstrass circle and honesty slice" begin
+# Checked against Laurent duplication and high-precision polynomial evaluation.
+@testset "Weierstrass circle and error estimates" begin
     C = wp_coefficients()
     v = Float64.(wp_jet(big(1.0), big(1.0), 30, C))
     c = 0.6
@@ -71,8 +71,8 @@ end
 end
 
 # At a complex centre the pole is at no representable t, and the nearest lattice
-# point is not the only one in sight. The circle study has t=-1 exactly.
-# oracle: independent Laurent duplication at generic complex centres.
+# point is not the only one in sight. The circle test above has t=-1 exactly.
+# Checked against Laurent duplication at generic complex centres.
 @testset "Weierstrass at generic centres" begin
     C = wp_coefficients()
     for c in (0.7 + 0.4im, 1.0 - 0.45im, 1.1 + 0.5im)
@@ -96,7 +96,7 @@ end
     @test count(covered) >= 0.99 * length(covered)
 end
 
-# oracle: independent High-precision evaluation of the same polynomials near a cut.
+# Checked against high-precision evaluation of the same polynomials near a cut.
 @testset "Cancellation near a slit" begin
     u = ones(31)
     for k in 1:30

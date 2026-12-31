@@ -10,7 +10,7 @@ function quotient_series(p, q, n)
     return v
 end
 
-# oracle: exact Polynomial long division is independent of the convolution solver.
+# Polynomial long division is independent of the convolution solver.
 function gcd_degree(p, q)
     while !isempty(q)
         while length(p) >= length(q)
@@ -28,7 +28,7 @@ function gcd_degree(p, q)
     return length(p) - 1
 end
 
-# oracle: law Frobenius contact, including defective indices and zero coefficients.
+# Frobenius contact, including defective indices and zero coefficients.
 @testset "All table entries" begin
     ws = KernelWorkspace(Q, 10)
     for f in (Q[0, 0, 1, 2, -3, 0, 2, 1, -1, 2, 1], Q[1, 0, 1, 0, 2, 0, 6, 0, 24, 0, 120], zeros(Q, 11)),
@@ -48,7 +48,7 @@ end
     end
 end
 
-# oracle: exact τ=(1+t) and τ=1-t^2 with w(0)=0 respectively.
+# τ=(1+t) and τ=1-t^2 with w(0)=0 respectively.
 @testset "Density signs, scaling and physical derivatives" begin
     a = build(TauKernel(SimplePole(-3)), LocalJet(Q[-(-1)^k for k in 0:8], Q(4), Q(3)))
     @test a.q[1:10] == Q[1, 1, 0, 0, 0, 0, 0, 0, 0, 0]
@@ -86,7 +86,7 @@ end
 
 # Compiling real, complex and exact instances together can exceed five seconds.
 # Separate arithmetic would miss changes of dispatch between those fields.
-# oracle: law Variable pullback f(λt), then rescale the physical coordinates and units.
+# Variable pullback f(λt), then rescale the physical coordinates and units.
 @testset "Binary pullbacks" begin
     for T in (Q, Float64, ComplexF64)
         f = T[1, 3, 7, 5, 0, 2, 1, -2, 4, 0, 1, 1, -1]

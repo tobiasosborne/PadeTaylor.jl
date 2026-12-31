@@ -35,14 +35,14 @@ end
 
 # The jet is the only series with this germ that solves the equation, and both
 # algorithms return it.
-# oracle: law `Tape.jet_solves`, `Tape.solves_unique`
+# `Tape.jet_solves`, `Tape.solves_unique`
 @testset "The equation holds: $(c.name)" for (c, result) in zip(exact_cases, side_by_side(check_solution, exact_cases))
     @test result.solves
     @test result.starts
     @test result.same
 end
 
-# oracle: exact number of correct coefficients, m → 2m + 1
+# The number of correct coefficients, m → 2m + 1.
 @testset "Newton's iteration doubles" begin
     for c in exact_cases
         p, D = opaque(c), length(c.state) # components of the first-order system

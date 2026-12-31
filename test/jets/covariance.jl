@@ -51,13 +51,13 @@ results = side_by_side(cases) do c
     start = c.shape == Val(0) ? state : scaled_coefficients(state, 0.25)
     (binary = binary_covariance(c, start), decimal = decimal_covariance(c, start))
 end
-# oracle: law `Tape.inVariable_covariant`, `Tape.jet_inUnits`
+# `Tape.inVariable_covariant`, `Tape.jet_inUnits`
 @testset "Scale covariance: $(c.name)" for (c, result) in zip(cases, results)
     @test all(result.binary)
     @test maximum(result.decimal) <= 8
 end
 
-# oracle: law `Tape.inVariable_covariant`, exactly, for factors that are not powers of two
+# `Tape.inVariable_covariant`, exactly, for factors that are not powers of two
 @testset "Exact covariance: $(c.name)" for (c, result) in zip(exact_cases, side_by_side(exact_covariance, exact_cases))
     @test result
 end

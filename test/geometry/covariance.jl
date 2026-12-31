@@ -9,7 +9,7 @@ using PadeTaylor, Random, Test
 using PadeTaylor: Root
 using ..Families: Families, Q, RootDisc, image, q, veiled
 
-# oracle: law Lean: cover_similarity, gain_similarity, isOwner_similarity
+# Lean: cover_similarity, gain_similarity, isOwner_similarity
 @testset "z ↦ λz + μ with rational complex λ" begin
     n = 72
     bad = fill("", n)
@@ -47,7 +47,6 @@ function profile(@nospecialize(T), ds, zs, s)
     )
 end
 
-# oracle: exact
 @testset "Powers of two change no bit" begin
     n = 36
     same = trues(n)
@@ -65,7 +64,6 @@ end
     @test all(out)
 end
 
-# oracle: exact
 @testset "Scales of 1e150 and 1e-150" begin
     results = Vector{Bool}(undef, 27)
     Threads.@threads for i in 1:27

@@ -33,7 +33,7 @@ const equations = Dict(
 plan(p) = Listed(tape(p)).plan
 kernel(p) = plan(p).is_reg_push ? plan(p).tile_size : 0
 
-# oracle: exact the kernels named above, and no kind of node left out
+# The kernels named above are reached, and no kind of node is left out.
 @testset "The equations reach every kernel" begin
     @test Dict(name => kernel(p) for (name, (p, _, _)) in equations) == Dict(name => width for (name, (_, _, width)) in equations)
     pushed(name) = length(plan(equations[name][1]).push_nodes)
@@ -62,7 +62,7 @@ function solution_table(problem, centre, state, scale, n, push)
     end
     return w.table[:, 1:s[1]]
 end
-# oracle: exact the recurrence `Tape.step`, which `Tape.jet_solves` is about, in rational arithmetic
+# Checked in rational arithmetic against the recurrence `Tape.step`, which `Tape.jet_solves` is about.
 @testset "Sums pushed forward are the recurrence" begin
     rational = [(problem(c), c.centre, Tuple(c.state)) for c in exact_cases]
     more = [
@@ -119,18 +119,18 @@ compiled = side_by_side(names) do name
     p, state, _ = equations[name]
     return differences(p, state, Float64, exits)
 end
-# oracle: exact the bits of the walk, whose sums are tied to the recurrence above
+# The bits of the walk, whose sums are tied to the recurrence above.
 @testset "Compiled and walked jets are identical: $name" for (name, wrong) in zip(names, compiled)
     @test isempty(wrong)
 end
 
 const others = [("seven products", Float32), ("seven products", ComplexF64), ("all functions", ComplexF64)]
-# oracle: exact the bits of the walk
+# The bits of the walk.
 @testset "Compiled and walked jets are identical: $name in $T" for ((name, T), wrong) in
     zip(others, side_by_side(((name, T),) -> differences(equations[name][1], equations[name][2], T, few), others))
     @test isempty(wrong)
 end
-# oracle: independent double precision
+# Checked against double precision.
 @testset "Single precision" begin
     p = equations["Painlevé I"][1]
     reference = jet(p, Float64(0.3f0), map(Float64 ∘ Float32, start), 0.5, 30)
@@ -138,7 +138,7 @@ end
     @test spread(jet(p, 0.3f0 + 0im, map(ComplexF32, start), 0.5f0, 30), reference) <= 1
 end
 
-# oracle: independent 256-bit arithmetic, at germs where a node is far larger than its unit
+# Checked against 256-bit arithmetic, at germs where a node is far larger than its unit.
 @testset "A component that is small beside its derivative" begin
     p = problem(first(c for c in cases if c.name == "Painlevé IV"))
     # Order 2 only: in u‴ terms of size 1e160 cancel to 1e80, in any arithmetic.
@@ -149,7 +149,7 @@ end
 
 # With values near 2^900 the coefficients grow slowly enough for the fast path to
 # accept the germ. The factor of `z` keeps that term in range.
-# oracle: independent 256-bit arithmetic says which scale takes the last coefficient out of range
+# 256-bit arithmetic says which scale takes the last coefficient out of range.
 @testset "Overflow of the last coefficient alone" begin
     large = second((z, u, p) -> 6u^2 + 2.0^900 * z)
     germs = ((equations["Painlevé I"][1], (1.3, -0.4), 0.5), (large, (ldexp(1.3, 900), ldexp(1.0, 800)), 2.0^-452))
@@ -163,7 +163,7 @@ end
     @test all(all, results)
 end
 
-# oracle: exact the same numbers in another container
+# The same numbers in another container.
 @testset "Forms of a state" begin
     ws(name) = JetWorkspace(equations[name][1], Float64, 30)
     jets(w, states) = [outcome(() -> jet!(w, 0.3, u, 0.5)) for u in states]
@@ -171,14 +171,14 @@ end
     @test allequal(jets(ws("Painlevé I"), ((1.3, -0.5), [1.3, -0.5], TaylorState((1.3, -0.25)), TaylorState([1.3, -0.25]))))
 end
 
-# oracle: exact u′ = u, and one rounding of 2^e / k! to a subnormal number
+# u′ = u, and one rounding of 2^e / k! to a subnormal number.
 @testset "Subnormal results in $T: 2^$e" for (T, e) in ((Float64, -1059), (Float64, -1060), (ComplexF64, -1060), (Float32, -140))
     u = jet(first_order((z, u) -> u), zero(T), T(exp2(e)), one(real(T)), 8)
     @test all(u[k] == T(big(2.0)^e / factorial(k)) for k in 0:8)
 end
 
 # The fast path must wait for the comparison of the trace with the equation.
-# oracle: exact the trace has another factor than the equation
+# The trace has another factor than the equation.
 @testset "A changed equation on the fast path, order $n" for n in (10, 30)
     a = Ref(1.0)
     p = first_order((z, u) -> a[] * z - u^2)

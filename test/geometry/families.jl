@@ -1,6 +1,6 @@
-# Families of targets and discs for the tests and for `research/evidence/c4`:
-# generic ones, and ones made to be hard. All data are exact rationals unless said
-# otherwise, and all randomness comes from an explicit generator.
+# Families of targets and discs for the tests: generic ones, and ones made to be
+# hard. All data are exact rationals unless said otherwise, and all randomness
+# comes from an explicit generator.
 
 module Families
 

@@ -22,7 +22,7 @@ end
 first_order(f) = ODE(f; order = 1)
 foreign(x::Float64) = 2x # a function from elsewhere that knows nothing of tracing
 
-# oracle: exact the documented exception and its advice
+# The documented exception and its advice.
 @testset "Untraceable right-hand sides" begin
     branches = [
         (z, u) -> real(u) > 0 ? u : -u, (z, u) -> u > 0 ? u : -u, (z, u) -> max(u, 0), (z, u) -> iszero(u) ? one(u) : u,
@@ -43,7 +43,7 @@ foreign(x::Float64) = 2x # a function from elsewhere that knows nothing of traci
     @test says(() -> System((z, u) -> (u[1], u[2], u[1]), 2), Exception, "2")
 end
 
-# oracle: exact two evaluations differ by construction
+# Two evaluations differ by construction.
 @testset "Right-hand sides that are not functions" begin
     calls = Ref(0)
     counter(z, u) = (calls[] += 1; calls[] * u)
@@ -73,7 +73,7 @@ end
     @test says(() -> jet!(ws, 0.0, 1.0, 1.0), InconsistentRHS)
 end
 
-# oracle: law `Tape.solves_unique`: on its branch the equation is an ordinary one
+# `Tape.solves_unique`: on its branch the equation is an ordinary one.
 @testset "Branches at a germ" begin
     kink = first_order(Opaque((z, u) -> real(u) > 0 ? u^2 : -u))
     @test jet(kink, big(0) // 1, big(1) // 1, 1 // 1, 12) == Series(fill(big(1) // 1, 13)) # 1/(1 - z)
@@ -86,7 +86,7 @@ end
 end
 
 # The number type does not matter here, and BigFloat needs no code of its own per equation.
-# oracle: exact the vanishing quantity is known
+# The vanishing quantity is known.
 @testset "Singular germs" begin
     fixed(f, z, name) = says(() -> jet(first_order(f), big(z), 1.0, 1.0, 5), SingularGerm, " $name, which is zero", "fixed singularity")
     movable(f, u, name) = says(() -> jet(first_order(f), 0.0, big(u), 1.0, 5), SingularGerm, " $name, which is zero", "at this state")
@@ -104,7 +104,7 @@ end
     @test says(() -> jet(p6, big(1) // 1, (big(2) // 1, 1 // 1), 1 // 1, 5), SingularGerm, "z - 1")
 end
 
-# oracle: exact inputs outside the domain
+# Inputs outside the domain.
 @testset "Range and arguments" begin
     square = first_order((z, u) -> u^2)
     @test says(() -> jet(square, 0.0, 1.0, 1.0e40, 20), JetOverflow, "coefficient 8")

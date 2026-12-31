@@ -32,7 +32,6 @@ function broken(rng, n)
     end
 end
 
-# oracle: exact
 @testset "Error bounds enclose the exact value" begin
     @test broken(Xoshiro(1), 3000) == 0
     # The bound is of the size of the rounding, so that signs are usually known.
@@ -51,7 +50,7 @@ end
     @test sgn(Approx(1.0e-300) * Approx(1.0e-300)) == UNKNOWN
 end
 
-# oracle: independent the exact point is enclosed at 200 bits
+# The exact point is enclosed at 200 bits.
 @testset "Crossings with an ellipse enter the filter with their rounding" begin
     rng = Xoshiro(8)
     checked = 0
@@ -77,7 +76,6 @@ end
 # After an overflow only the sign is claimed, and any operation on it has an infinite bound.
 holds(a::Approx, x) = a.e == Inf || (isinf(a.v) ? sign(a.v) == sign(x) && (a + a).e == Inf : abs(Q(a.v) - x) <= Q(a.e))
 
-# oracle: exact
 @testset "Data enter the filter with their rounding" begin
     # Every number a predicate starts from: differences of coordinates, squares of lengths, constants.
     rng = Xoshiro(6)
@@ -96,7 +94,6 @@ holds(a::Approx, x) = a.e == Inf || (isinf(a.v) ? sign(a.v) == sign(x) && (a + a
     end
 end
 
-# oracle: exact
 @testset "Rounding a rational to Float64" begin
     rng = Xoshiro(4)
     some() = big(rand(rng, Int128)) // (big(rand(rng, UInt128)) + 1) * Q(2)^rand(rng, -900:900)
@@ -109,7 +106,6 @@ end
     @test tofloat(1 + 1 // big(2)^53) == 1 && tofloat(1 + 1 // big(2)^53 + 1 // big(2)^300) == nextfloat(1.0)
 end
 
-# oracle: exact
 @testset "A BigFloat is read exactly at any precision" begin
     for x in (1 // big(3), -big(7)^500 // 3, 5 // big(3)^400), bits in (100, 1000)
         y = setprecision(() -> BigFloat(x), BigFloat, bits)
@@ -119,7 +115,6 @@ end
     @test exact(big"0.0") == 0 && exact(big"-3.0") == -3 && exact(big(2.0)^70) == Q(2)^70
 end
 
-# oracle: independent
 @testset "Signs of a + b√d, nested twice" begin
     rng = Xoshiro(2)
     small() = Q(rand(rng, -3:3) // rand(rng, 1:2))
@@ -144,7 +139,7 @@ end
     @test sgn(Surd{Q}(Q(2), Q(-1), Q(4))) == 0       # a square root that is rational
 end
 
-# oracle: exact squares of rationals bound a root
+# Squares of rationals bound a root.
 @testset "Enclosures contain the number and are narrow" begin
     rng = Xoshiro(5)
     some() = Q(rand(rng, -999:999) // rand(rng, 1:999)) * Q(2)^rand(rng, -300:300)
@@ -161,7 +156,7 @@ end
     @test width(sqrt(Span(Q(9 // 4), 20))) == 0      # a root that is rational is exact
 end
 
-# oracle: exact the roots are chosen first
+# The roots are chosen first.
 @testset "Roots of polynomials are isolated and refined" begin
     rng = Xoshiro(9)
     bad = count(1:60) do i

@@ -22,7 +22,7 @@ end
 # That majorant is computed exactly, and "agreement to rounding" means an error
 # of at most 4 (k+1) u majorant_k: three roundings per step and one to spare.
 #
-# oracle: exact the same operation on the same binary fractions in rational arithmetic
+# Checked against the same operation on the same binary fractions in rational arithmetic.
 @testset "Rounding errors in $T" for T in (Float64, ComplexF64, BigFloat, Complex{BigFloat})
     n = 40
     wave(k, s) = T <: Complex ? T(cos(big(s) * k) + im * sin(big(3) * k + s)) : T(cos(big(s) * k))
@@ -48,7 +48,7 @@ end
     @test worst(tanh(z), tanh(Z), 1 + tan(z̄)) <= 4
 end
 
-# oracle: independent addition theorems, evaluated at 512 bits by MPFR
+# Checked against addition theorems, evaluated at 512 bits by MPFR.
 @testset "Leading coefficients that are not zero" begin
     t = Series([k == 1 ? 1.0 : 0.0 for k in 0:20])
     s = 0.7
@@ -62,7 +62,7 @@ end
     @test exp(im * s + t)[3] ≈ cis(s) / 6
 end
 
-# oracle: exact powers of two change exponents only, so nothing is rounded or lost
+# Powers of two change exponents only, so nothing is rounded or lost.
 @testset "Rescaling over the whole exponent range" begin
     a = Series([1 / (k + 1) for k in 0:60])
     b = rescale(a, 2.0^-17)
@@ -74,7 +74,7 @@ end
     @test rescale(a, 0.0) == Series([k == 0 ? 1.0 : 0.0 for k in 0:60])
 end
 
-# oracle: law a field of characteristic p > n satisfies every recurrence
+# A field of characteristic p > n satisfies every recurrence.
 @testset "A finite field" begin
     F = GF{10007}
     q(r::Rational) = F(numerator(r)) / F(denominator(r))
@@ -92,7 +92,7 @@ end
     @test_throws PadeTaylor.NotRepresentable exp(α)
 end
 
-# oracle: exact products of Gaussian rationals
+# Products of Gaussian rationals.
 @testset "Gaussian rationals" begin
     t = Series([0, 1, 0, 0, 0, 0] .// big(1))
     i = Complex(big(0) // 1, big(1) // 1)

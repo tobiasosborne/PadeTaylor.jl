@@ -1,5 +1,4 @@
-# The cover test against independent oracles on random configurations. The runs of
-# 10⁴ and 10⁶ configurations are in `research/evidence/c4`; this is a slice of them.
+# The cover test against independent oracles on random configurations.
 
 module CoverTests
 
@@ -39,28 +38,24 @@ function complaints(@nospecialize(family), seed, n)
     return filter(!isempty, last.(out)), count(first, out) / n
 end
 
-# oracle: independent
 @testset "Small integers: tangencies and triple points everywhere" begin
     bad, share = complaints((rng, i) -> Families.lattice(rng, mod1(i, 9)), 1000, 126)
     @test bad == String[]
     @test 0.05 < share < 0.5 # both answers have to occur for the test to mean something
 end
 
-# oracle: independent
 @testset "Circles that touch a piece of the boundary" begin
     bad, share = complaints((rng, i) -> Families.touching(rng, mod1(i, 13)), 6000, 104)
     @test bad == String[]
     @test share > 0.02
 end
 
-# oracle: independent
 @testset "Nearly concurrent circles, pinholes, critical lattices" begin
     bad, share = complaints((rng, i) -> Families.hard(rng), 2000, 60)
     @test bad == String[]
     @test 0.2 < share < 0.8
 end
 
-# oracle: exact
 @testset "Float64 data are decided as the rationals they are" begin
     n = 90
     same = zeros(Bool, n)
@@ -80,7 +75,7 @@ end
     @test iscovered(veiled(Segment(0.1, 0.3)), [Disc(0.1, 0.2)]) == (Q(0.1) + Q(0.2) > Q(0.3))
 end
 
-# oracle: law Lean: Target.exposed_insert, Target.gain_iff
+# Lean: Target.exposed_insert, Target.gain_iff
 @testset "Growing a cover" begin
     n = 54
     bad = fill("", n)
@@ -108,7 +103,6 @@ end
     @test filter(!isempty, bad) == String[]
 end
 
-# oracle: independent
 @testset "No missed gain" begin
     # If a disc is said to add nothing, no point of a grid in it may be a gain.
     n = 54
@@ -133,7 +127,6 @@ end
 "Whether the angle `θ` lies on the way counterclockwise from `α` to `β`, all in turns."
 onway(α, θ, β) = mod(θ - α, 1) < mod(β - α, 1)
 
-# oracle: independent
 @testset "The exposed arcs are all that is exposed" begin
     # Along every circle, a point is on a reported arc exactly when it is on the target and in no
     # disc. Points nearer than 1e-6 to a change are left out.
@@ -165,7 +158,6 @@ onway(α, θ, β) = mod(θ - α, 1) < mod(β - α, 1)
     @test sum(seen) > 1000
 end
 
-# oracle: exact
 @testset "Asking costs no memory, and the answer has one type" begin
     rng = Xoshiro(6)
     ds = [Disc(complex(4rand(rng), 4rand(rng)), 0.4) for _ in 1:200]
@@ -177,7 +169,6 @@ end
     @test (@inferred iscovered(c)) isa Bool && (@inferred extends(c, d)) isa Bool
 end
 
-# oracle: exact
 @testset "Mixed number types are refused" begin
     @test_throws InvalidDomain Cover(Box(0, 1, 0, 1), [Disc(0 // 1, 1 // 1)])
     @test_throws InvalidDomain Cover(Box(0 // 1, 1 // 1, 0 // 1, 1 // 1), [Disc(0.0, 1.0)])

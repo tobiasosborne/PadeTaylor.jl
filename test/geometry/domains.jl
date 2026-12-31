@@ -24,7 +24,6 @@ size(T) = (b = boundingbox(T); max(b.x1 - b.x0, b.y1 - b.y0))
 "Points around the domain, most of them near its boundary."
 around(rng, T, n) = [z + size(T) * 10.0^(-3rand(rng)) * gauss(rng) for z in rand(rng, boundary(T, 50), n)]
 
-# oracle: independent
 @testset "Membership and distance" begin
     rng = Xoshiro(1)
     for T in cases(1:9, 4, 10)
@@ -38,7 +37,6 @@ around(rng, T, n) = [z + size(T) * 10.0^(-3rand(rng)) * gauss(rng) for z in rand
     end
 end
 
-# oracle: independent
 @testset "The size of the distance" begin
     rng = Xoshiro(2)
     for T in cases(1:7, 3, 20)
@@ -57,7 +55,6 @@ end
     @test signeddistance(two, 1.5) == 0.5 && !isexactdistance(two)
 end
 
-# oracle: independent
 @testset "Bounding boxes" begin
     for T in cases(1:7, 6, 30)
         edge = boundary(T, 4000)
@@ -74,7 +71,7 @@ end
     @test 3 + 4im in b && 0 in b
 end
 
-# oracle: law Lean: depth_convex_eq_one_iff, depth_convex_lt_one_iff, depth_convex_similarity, distGauge_eq_one_iff, distGauge_similarity, annulusDepth_eq_one_iff
+# Lean: depth_convex_eq_one_iff, depth_convex_lt_one_iff, depth_convex_similarity, distGauge_eq_one_iff, distGauge_similarity, annulusDepth_eq_one_iff
 @testset "Depth is a gauge" begin
     rng = Xoshiro(3)
     for T in cases((1, 2, 4, 5, 6, 7), 4, 40)
@@ -102,7 +99,7 @@ end
     end
 end
 
-# oracle: law Lean: bisector_eq_sphere, bisector_eq_line
+# Lean: bisector_eq_sphere, bisector_eq_line
 @testset "Equal depth in two discs" begin
     # The circle of Apollonius of (0, 1) and (3, 2): |z| = |z - 3|/2, centre -1, radius 2.
     a, b = Disc(0 // 1, 1 // 1), Disc(3 // 1, 2 // 1)
@@ -115,7 +112,6 @@ end
     end
 end
 
-# oracle: independent
 @testset "Disjoint from, inside of and around a disc" begin
     rng = Xoshiro(4)
     for i in 1:140
@@ -132,7 +128,6 @@ end
     end
 end
 
-# oracle: exact
 @testset "Discs that touch a domain" begin
     T = Box(q(0), q(4), q(0), q(4))
     @test isdisjoint(T, disc(-1 + 1im, 1)) && !isdisjoint(T, disc(-1 + 1im, 1 + 1 // big(10)^30))
@@ -147,7 +142,6 @@ end
     @test_throws InvalidDomain disc(0, 1) ⊆ Polyline(complex.(q.([0, 1])))
 end
 
-# oracle: exact
 @testset "Numbers of another type are not rounded across the boundary" begin
     ε = 1 // big(10)^30
     for one_ in (1 // big(1), big"1.0"), (T, open) in ((Disc(0.0, 1.0), true), (ClosedDisc(0.0, 1.0), false))
@@ -164,7 +158,6 @@ end
     @test !iscovered(Box(-1.5e308, 1.5e308, 0.0, 1.0), [Disc(0.0, 1.0)])
 end
 
-# oracle: exact
 @testset "A small sector with a far apex is in its bounding box" begin
     for k in 0:3
         R, u = 1.0e10 + 1, 3.0 + 4.0im
@@ -175,7 +168,6 @@ end
     end
 end
 
-# oracle: exact
 @testset "Data that describe no domain are refused" begin
     for make in (
             () -> Disc(0.0, 0.0), () -> Disc(0.0, -1.0), () -> Disc(NaN, 1.0), () -> Disc(0.0, Inf), () -> ClosedDisc(0.0, 0.0),

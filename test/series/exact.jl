@@ -12,7 +12,7 @@ const x = Series([k == 1 ? big(1) // 1 : big(0) // 1 for k in 0:N])
 series(f) = Series([Rational{BigInt}(f(k)) for k in 0:N])
 fact(k) = factorial(big(k))
 
-# oracle: exact closed-form coefficients
+# Closed-form coefficients.
 @testset "Closed forms" begin
     B, A = bernoulli(N + 1), zigzag(N)
     @test A[1:8] == [1, 1, 1, 2, 5, 16, 61, 272]
@@ -51,7 +51,7 @@ function schoolbook(p, q)
     return Series(c)
 end
 
-# oracle: law defining equations of the operations, Lean `Series.*_iff`
+# Defining equations of the operations, Lean `Series.*_iff`.
 @testset "Defining equations on a generic series" begin
     b₁ = b - b[0] + 1 # leading coefficient 1, for the functions that need it
     b₀ = b - b[0]
@@ -77,7 +77,7 @@ end
     @test derivative(integral(a, 7)) == a && integral(a, 7)[0] == 7
 end
 
-# oracle: exact polynomial identities
+# Polynomial identities.
 @testset "Reparametrisation, composition, reversion" begin
     α, β = big(3) // 7, big(-5) // 11
     p = affine(a, α, β)
@@ -93,7 +93,7 @@ end
     @test compose(b₀, reversion(b₀)) == x && compose(reversion(b₀), b₀) == x
 end
 
-# oracle: exact number of coefficients that the operands determine
+# The number of coefficients that the operands determine.
 @testset "Vanishing leading coefficients" begin
     @test (x^2 * a) / x^2 == Series(a[0:(N - 2)])
     @test order(x^3 / x^2) == N - 2

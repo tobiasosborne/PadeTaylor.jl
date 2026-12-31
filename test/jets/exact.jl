@@ -10,7 +10,7 @@ using ..Numbers
 
 exact_jet(p, c::Case, scale, n) = jet(p, c.centre, c.state, scale, n)
 
-# oracle: exact closed forms of the solutions
+# Closed forms of the solutions.
 @testset "Closed-form solutions" begin
     A = zigzag(31)
     tangent = jet(ODE((z, u) -> 1 + u^2; order = 1), big(0) // 1, 0 // 1, 1 // 1, 31)
@@ -33,7 +33,7 @@ exact_jet(p, c::Case, scale, n) = jet(p, c.centre, c.state, scale, n)
     @test jet(ODE((z, u, p) -> -(1 + z)^(-3 // 2) / 4; order = 2), big(0) // 1, (1, 1 // 2), 1, 20) == half
 end
 
-# oracle: exact binomial coefficients and u″(0) = m for u′ = (1 + z)^m
+# Binomial coefficients and u″(0) = m for u′ = (1 + z)^m.
 @testset "Smallest machine integer as an exponent" begin
     m = typemin(Int)
     a = Series([1, 1, 0] .// big(1))
@@ -47,7 +47,7 @@ end
 end
 
 # Shared subexpressions are found by comparing nodes with their constants.
-# oracle: exact the same right-hand side written without the pair of similar nodes
+# Checked against the same right-hand side written without the pair of similar nodes.
 @testset "Nodes that differ only in a constant" begin
     from(f, u) = jet(ODE(f; order = 1), big(0) // 1, u, 1 // 2, 12)
     @test from((z, u) -> (1 + u) * (2 + u), 1 // 3) == from((z, u) -> u^2 + 3u + 2, 1 // 3)
@@ -55,14 +55,14 @@ end
     @test from((z, u) -> u^(1 // 3) * u^(2 // 3), 1 // 1) == from((z, u) -> u, 1 // 1)
 end
 
-# oracle: exact quotients of Gaussian integers
+# Quotients of Gaussian integers.
 @testset "Complex constants" begin
     i = Complex(big(0) // 1, big(1) // 1)
     u = jet(ODE((z, u) -> (u + 1) / (3 + 4im) + 2im * z; order = 1), 0i, i, 1, 2)
     @test u[1] == (1 + i) * (3 - 4i) / 25 && u[2] == (u[1] * (3 - 4i) / 25 + 2i) / 2
 end
 
-# oracle: exact partial sums of the matrix exponential
+# Partial sums of the matrix exponential.
 @testset "Linear systems" begin
     M = [1 2 0 -1; 0 -1 3 1; 2 0 1 0; -3 1 1 2] .// big(3)
     v = [1, -2, 0, 5] .// big(1)
@@ -74,7 +74,7 @@ end
     end
 end
 
-# oracle: exact first integrals: |M|² type quadratics are constant along Euler's top
+# First integrals: |M|² type quadratics are constant along Euler's top.
 @testset "Euler's top" begin
     c = only(filter(c -> c.name == "Euler top", exact_cases))
     x, y, w = exact_jet(problem(c), c, 2 // 3, 25)

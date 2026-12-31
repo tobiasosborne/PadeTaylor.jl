@@ -40,7 +40,7 @@ module SeriesInterface
     # Glue code runs once, so it is interpreted and not compiled.
     Base.Experimental.@compiler_options compile = min optimize = 0 infer = false
 
-    # oracle: exact zero bytes, once compiled
+    # Zero bytes, once compiled.
     @testset "No allocation in $T" for T in (Float64, ComplexF64)
         n = 30
         a = T[1 / (k + 1)^2 for k in 0:n]
@@ -50,7 +50,7 @@ module SeriesInterface
         @test bytes(x, y, u, v, a, b) == 0
     end
 
-    # oracle: exact number of heap objects is the same at every order
+    # The number of heap objects is the same at every order.
     @testset "BigFloat allocations do not grow with the order" begin
         a = [1 / big(k + 1) for k in 0:200]
         c = a .+ im
@@ -61,7 +61,7 @@ module SeriesInterface
 
     # `@inferred` says the same but takes a second to compile.
     inferred(f, arguments...) = Base.promote_op(f, map(typeof, arguments)...)
-    # oracle: exact inferred types
+    # Inferred types.
     @testset "Type stability" begin
         a = Series([0.5, 1.0, 2.0])
         for f in (inv, sqrt, log, exp, sin, cos, tan, sinh, cosh, tanh, atan, asin, derivative, integral, sincos)
@@ -75,7 +75,7 @@ module SeriesInterface
         @test inferred(/, Series([1, 2]), Series([3, 4])) == Series{Float64}
     end
 
-    # oracle: exact the documented exception for each operation without an answer
+    # The documented exception for each operation without an answer.
     @testset "Typed failures" begin
         t = Series([0, 1, 0, 0] .// 1)
         o = zero(t)
@@ -106,7 +106,7 @@ module SeriesInterface
         @test_throws ArgumentError Series(Int[])
     end
 
-    # oracle: exact strings and container laws
+    # Strings and container laws.
     @testset "Series as a container" begin
         a = Series([1, 0, -3])
         @test sprint(show, a) == "1 - 3t² + O(t³)"
@@ -118,7 +118,7 @@ module SeriesInterface
     end
 
     # By equality, with the formulae of the docstrings and the counts proved in Lean.
-    # oracle: law `Series.count_mul`, `count_skip`, `count_sq`, `count_sqrt`
+    # `Series.count_mul`, `count_skip`, `count_sq`, `count_sqrt`
     @testset "Operation counts" begin
         S = PadeTaylor
         like(v) = similar(v)

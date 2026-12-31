@@ -77,7 +77,6 @@ function exercise(rng, n, decades)
     return ""
 end
 
-# oracle: independent
 @testset "Insertions, deletions and queries interleaved" begin
     jobs = [(seed, n, decades) for seed in 1:4 for (n, decades) in ((120, 0.1), (120, 1), (160, 6), (80, 40))]
     out = Vector{String}(undef, length(jobs))
@@ -87,7 +86,6 @@ end
     @test out == fill("", length(jobs))
 end
 
-# oracle: exact
 @testset "Discs that touch the axes, and centres that are rounded" begin
     # The edge of the query disc is 0. Every level has to put it in the same cell.
     index = DiscIndex([[Disc(0.5 * 1.0im^k, 0.75) for k in 0:3]; Disc(100.0im, 20.0)])
@@ -115,7 +113,6 @@ end
     end
 end
 
-# oracle: exact
 @testset "Points on the edges of discs and cells" begin
     # Unit discs on a grid whose cell walls, circles and ties all lie on integers.
     discs = [Disc(complex(float(i), float(j)), 1.0) for i in -3:3 for j in -3:3]
@@ -149,7 +146,6 @@ end
     end
 end
 
-# oracle: exact
 @testset "The owner of a point one rounding away from an edge" begin
     rng = Xoshiro(5)
     wrong = count(1:3000) do _
@@ -161,7 +157,7 @@ end
     @test wrong == 0
 end
 
-# oracle: law Lean: existsUnique_isOwner
+# Lean: existsUnique_isOwner
 @testset "The owner does not depend on the order of insertion" begin
     rng = Xoshiro(8)
     discs = [Families.disc(Families.latticepoint(rng, 6) // 3, rand(rng, 1:9) // 4) for _ in 1:60]
@@ -179,7 +175,6 @@ end
     end
 end
 
-# oracle: exact
 @testset "Threads" begin
     rng = Xoshiro(9)
     discs = scattered(rng, 2000, 6)
@@ -193,7 +188,6 @@ end
     @test parallel == serial
 end
 
-# oracle: exact
 @testset "Queries allocate nothing and have one type" begin
     rng = Xoshiro(10)
     index = DiscIndex(scattered(rng, 3000, 6))
@@ -209,7 +203,7 @@ end
     @test (@inferred Union{Nothing, Int} tryowner(index, z)) isa Int
 end
 
-# oracle: law the work of a query is bounded by the discs near the point, not by their number
+# The work of a query is bounded by the discs near the point, not by their number.
 @testset "Records read do not grow with the number of discs" begin
     function reads(m)
         rng = Xoshiro(m)
@@ -222,7 +216,6 @@ end
     @test reads(10) < 2.7^2 + 0.5 && reads(150) < 2.7^2 + 0.5
 end
 
-# oracle: exact
 @testset "Other number types and refusals" begin
     for T in (Rational{BigInt}, BigFloat)
         index = DiscIndex([Disc(convert(Complex{T}, c), T(r)) for (c, r) in ((0, 1), (1.5, 1), (0.75, 0.001))])

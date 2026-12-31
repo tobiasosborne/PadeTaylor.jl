@@ -6,7 +6,6 @@ using PadeTaylor: Root
 include("oracles.jl")
 include("families.jl")
 
-# oracle: exact
 @testset "Geometry" begin
     include("numbers.jl")
     include("degeneracies.jl")

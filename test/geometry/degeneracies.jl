@@ -13,7 +13,7 @@ using ..Families: Families, Q, RootDisc, q, disc, discs, veiled
 "Both kernels and the incremental structure in reverse order must agree on the answer."
 function covered(@nospecialize(T), ds)
     a = iscovered(veiled(T), ds)
-    # oracle: independent the other kernel, and the same discs inserted in another order
+    # Checked against the other kernel, and the same discs inserted in another order.
     @test iscovered(veiled(T), ds; kernel = Exact()) == a == iscovered(veiled(T), reverse(ds))
     return a
 end
@@ -26,7 +26,6 @@ ball(c, s) = ClosedDisc(complex(q(c)), Root(q(s)))
 segment(a, b) = Segment(complex(q(a)), complex(q(b)))
 const NONE = RootDisc[]
 
-# oracle: exact
 @testset "Tangent discs" begin
     # From outside, at 1. The point of contact is in neither open disc.
     pair = [disc(0, 1), disc(2, 1)]
@@ -53,7 +52,6 @@ const NONE = RootDisc[]
     @test isat(witness(ball(1, 1), [disc(1, 1), disc(0, 4)]), 2)
 end
 
-# oracle: exact
 @testset "Circles through one point" begin
     T, ds = Families.pinhole(0)
     @test !covered(T, ds)
@@ -77,7 +75,7 @@ end
     end
 end
 
-# oracle: independent the same question at the default precision
+# Checked against the same question at the default precision.
 @testset "The precision set for BigFloat does not matter" begin
     T, ds = ball(0, 1), [disc(complex(cos(k) |> Q ∘ Float32, sin(k) |> Q ∘ Float32), 1 // 2) for k in 1:9]
     ends(arcs) = [(a.disc, a.from.vertex, a.to.vertex, a.full) for a in arcs]
@@ -88,7 +86,7 @@ end
     @test all(p -> setprecision(() -> !iscovered(contact, exact) && iscovered(contact, larger), BigFloat, p), (8, 20, 40))
 end
 
-# oracle: pinned neighbours were lost when a disc touched a coordinate axis: the far cells and the near ones disagreed on the side of 0
+# Regression: neighbours were lost when a disc touched a coordinate axis: the far cells and the near ones disagreed on the side of 0.
 @testset "A hole between discs that touch the axes, in Float64" begin
     # Discs 3 and 4 touch the axes. The hole between 2, 3 and 4 is half as wide as the target.
     T = ClosedDisc(0.015 + 0.77im, 0.1)
@@ -101,7 +99,7 @@ end
     @test covered(T, [ds; Disc(T.center, 0.105)])
 end
 
-# oracle: pinned centres are rounded in the index, and discs that nearly touch were taken for separate
+# Regression: centres are rounded in the index, and discs that nearly touch were taken for separate.
 @testset "A hole between discs that nearly touch, far from the origin" begin
     # Radii near 1, 2 and 3 at the corners of a 3-4-5 triangle: each pair overlaps by 2^-39, and the
     # hole between them contains 1 + 1im. A small disc covers the outer end of each overlap.
@@ -122,7 +120,7 @@ end
     @test !iscovered(veiled(ClosedDisc(float_(centre), BigFloat(λ))), [Disc(float_(c), BigFloat(r)) for (c, r) in ds])
 end
 
-# oracle: pinned numbers with more digits than the precision that is set were rounded before the decision
+# Regression: numbers with more digits than the precision that is set were rounded before the decision.
 @testset "BigFloat data of high precision" begin
     # The point is at distance 3 + 1.5u from the centre, the radius is 3 + 1.2u. At 256 bits,
     # where u is a unit of rounding of 1, they are read as 3 and 3 + 2u.
@@ -134,7 +132,6 @@ end
     @test iscovered(veiled(Point(p)), [Disc(c, setprecision(() -> r + big(2.0)^-256, BigFloat, 600))])
 end
 
-# oracle: exact
 @testset "Coincident, nested and distant discs" begin
     T = ball(0, 1)
     once, twice = answer(T, [disc(0, 1)]), answer(T, [disc(0, 1), disc(0, 1)])
@@ -158,7 +155,6 @@ end
     @test length(answer(T, [disc(5, 1)]).corners) == 4
 end
 
-# oracle: exact
 @testset "Holes that are single points" begin
     # Unit squares, discs through their corners: exactly the centres are left.
     grid(s) = discs([complex(i, j) for i in 0:3 for j in 0:3], s)
@@ -187,7 +183,6 @@ end
 
 const RIM = [complex(x, y) // 5 for (x, y) in ((5, 0), (4, 3), (3, 4), (0, 5), (-3, 4), (-4, 3), (-5, 0), (-4, -3), (-3, -4), (0, -5), (3, -4), (4, -3))]
 
-# oracle: exact
 @testset "Intersections and unions with holes" begin
     # A ring of discs covers an annulus and leaves the hole, which is not in the target.
     ring = discs(3 // 2 .* RIM, 9 // 16)
@@ -210,7 +205,6 @@ const RIM = [complex(x, y) // 5 for (x, y) in ((5, 0), (4, 3), (3, 4), (0, 5), (
     @test !extends(Cover(veiled(pac), [disc(3 // 2, 4)]), mouth)
 end
 
-# oracle: exact
 @testset "Empty families and targets without area" begin
     for T in (box(0, 1, 0, 1), ball(0, 1), segment(0, 1), Point(q(3) + 0im), Polyline(complex.(q.([0, 1, 2]))))
         @test !covered(T, NONE)
@@ -230,7 +224,6 @@ end
     @test iscovered(veiled(Polyline(complex.(q.([0, 1, 1 + 1im])))), [disc(0, 1), disc(1 + 1im // 2, 1 // 2)])
 end
 
-# oracle: exact
 @testset "One point of contact with every kind of boundary piece" begin
     rng = Xoshiro(1)
     for k in 1:13, _ in 1:3
@@ -250,7 +243,7 @@ end
     end
 end
 
-# oracle: pinned a point of contact on an arc was dropped when its existence was in doubt
+# Regression: a point of contact on an arc was dropped when its existence was in doubt.
 @testset "A circle around a sector that touches its arc" begin
     T = Sector(q(3) - 2im, Root(q(3)), Root(q(4)), q(-2) + 1im, q(1) - 1im)
     @test !covered(T, [disc(3 - 1im, 9)]) && isat(witness(T, [disc(3 - 1im, 9)]), 3 - 4im)
@@ -258,7 +251,7 @@ end
     @test !covered(T, [disc(-4 - 2im, 9)]) && isat(witness(T, [disc(-4 - 2im, 9)]), -4 + 1im)
 end
 
-# oracle: pinned an endless search for the root at infinity of the ellipse's parametrisation
+# Regression: an endless search for the root at infinity of the ellipse's parametrisation.
 @testset "A circle through the far vertex of an ellipse" begin
     T = BernsteinEllipse(0 // 1 - 2 // 1 * im, -3 // 1 + 4 // 1 * im, 3 // 1)
     centres = [1 + 3im, -4 - 3im, 1 - 5im, 1 + 4im, 3 - 1im, 3 + 3im, 4 + 5im, -2 - 3im, -2 - 3im]

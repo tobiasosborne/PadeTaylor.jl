@@ -1,4 +1,4 @@
-# oracle: exact exp(t³) has a vanishing coefficient at order N+1.
+# exp(t³) has a vanishing coefficient at order N+1.
 @testset "Occupied powers" begin
     u = zeros(31)
     for j in 0:10
@@ -24,7 +24,7 @@
     end
 end
 
-# oracle: law The order of the adjacent cross difference is exactly m+n+1 when its leading coefficient is nonzero.
+# The order of the adjacent cross difference is exactly m+n+1 when its leading coefficient is nonzero.
 @testset "Adjacent numerators" begin
     f = Q[1, 2, -1, 3, 5, -2, 7]
     a, b = build(PadeKernel(3, 3), f), build(PadeKernel(4, 2), f)
@@ -35,7 +35,7 @@ end
     end
 end
 
-# oracle: exact The denominator 1-t has a single pole at depth one.
+# The denominator 1-t has a single pole at depth one.
 @testset "Disc and connected rays" begin
     p = errorprofile(build(PadeKernel(3, 3), ones(7)))
     @test p(0.95) > p(-0.95)
@@ -51,7 +51,7 @@ end
     @test_throws ArgumentError radius_at(p, 1.0e-9, 0)
 end
 
-# oracle: exact Compare analytic singularity types with isolated poles, cut approximants, and a weak pole supported by the jet.
+# Compare analytic singularity types with isolated poles, cut approximants, and a weak pole supported by the jet.
 @testset "Resolved and unresolved features" begin
     f = ones(31)
     for k in 1:30
@@ -85,7 +85,7 @@ end
     end
 end
 
-# oracle: exact A value computed with its neighbours inherits their rounding.
+# A value computed with its neighbours inherits their rounding.
 @testset "Rounding at the centre" begin
     v = [Float64(big(10)^i / factorial(big(i))) for i in 0:30]
     v[1] += eps() * v[4]
@@ -93,7 +93,7 @@ end
     @test abs(t(0.0) - 1) <= 10errorprofile(t)(0.0)
 end
 
-# oracle: exact A faint term off the lattice of a sparse jet counts.
+# A faint term off the lattice of a sparse jet counts.
 @testset "A faint term" begin
     u = zeros(31)
     u[1:3:31] .= [1 / Float64(factorial(k)) for k in 0:10]
@@ -105,7 +105,7 @@ end
 end
 
 # The last coefficients sit just inside the exponent range.
-# oracle: law f(λt)λᴴ has the profile E(λt)λᴴ. H is 2 for a double pole density and 0 without one.
+# f(λt)λᴴ has the profile E(λt)λᴴ. H is 2 for a double pole density and 0 without one.
 @testset "Profiles of steep jets" begin
     v = [Float64(k + 1) * (1 + inv(Float64(k + 2))) for k in 0:30]
     t = 0.4 + 0.3im
@@ -124,7 +124,7 @@ end
 
 # The allocation-free sweep over 10⁵ points takes under 0.1 s. The former bound needed over 3·10⁵
 # subdivisions per ray here, where the bound below allows 2·10³ evaluations of the profile.
-# oracle: independent The endpoint of a ray is compared with a dense sweep of the pointwise profile.
+# The endpoint of a ray is compared with a dense sweep of the pointwise profile.
 @testset "Rays of a steep denominator" begin
     v = [Float64(inv(factorial(big(k)))) for k in 0:30]
     e = errorprofile(build(TauKernel(SimplePole(1)), v))
@@ -137,7 +137,7 @@ end
     end
 end
 
-# oracle: exact Closed forms with known poles, cuts and lattice, each chosen so that one term of the estimate decides.
+# Closed forms with known poles, cuts and lattice, each chosen so that one term of the estimate decides.
 @testset "Terms of the estimate that decide" begin
     # exp(t³) with noise off the lattice. The approximant keeps only the powers of t³.
     u = zeros(31)
@@ -163,7 +163,7 @@ end
     @test unresolved(4.0).distance == 4unresolved(1.0).distance
 end
 
-# oracle: exact The poles and branch points are those of the closed forms.
+# The poles and branch points are those of the closed forms.
 @testset "What a feature may claim" begin
     # Double poles at 1 and -1.5 plus exp(t).
     v = [Float64((k + 1) * (1 + big"-1.5"^-(k + 2)) + 1 / factorial(big(k))) for k in 0:30]

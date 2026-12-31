@@ -5,7 +5,7 @@ const Q = Rational{BigInt}
 include("algebra.jl")
 include("weierstrass.jl")
 
-# oracle: exact rational pairs, including common factors, zeros and polynomials
+# Exact rational pairs, including common factors, zeros and polynomials.
 @testset "Padé blocks" begin
     for T in (Q, Complex{Q})
         ws = KernelWorkspace(T, 8)

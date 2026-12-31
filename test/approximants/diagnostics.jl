@@ -1,4 +1,4 @@
-# oracle: exact Binomial coefficients, logarithm, conjugate roots and entire controls.
+# Binomial coefficients, logarithm, conjugate roots and entire controls.
 @testset "Darboux and abstention" begin
     for α in (-4.0, -3.0, -2.0, -1.0, -0.3, 0.0, 0.2, 0.5, 2.4)
         u = ones(31)
@@ -43,7 +43,7 @@
     @test radius(build(TaylorKernel(), lac)) isa PadeTaylor.UnresolvedRadius
 end
 
-# oracle: exact Unit pole, one double pole, and a removable pair separated by δ.
+# Unit pole, one double pole, and a removable pair separated by δ.
 @testset "Laurent data and Froissart warnings" begin
     for k in (PadeKernel(8, 8), TauKernel(DoublePole()))
         a = build(k, LocalJet(collect(1.0:17.0) / 4, -1.0, 2.0))
