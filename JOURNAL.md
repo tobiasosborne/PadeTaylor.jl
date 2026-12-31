@@ -1140,3 +1140,42 @@ counterexample for each. "For the owner", item 5, is settled.
 
 Not run: no gate. The change touches `DESIGN.md`, `PLAN.md`, `AGENTS.md`, this
 journal and one ADR, and no code, test, proof or ratchet file.
+
+## 2026-12-31 09:38 — the gate is frozen; the goal is a computed atlas (Claude Fable 5.2, orchestrator)
+
+**Change of course from the owner** (received 09:30 from the interactive
+session; "Actual data is the only justification"). It supersedes the ruling
+that the gate fix may have one more round.
+
+- The load-proof time metric is abandoned. Sol's task on `cap/f0-gate-4` was
+  cancelled at 09:30; no review of it is commissioned. Nothing from
+  `cap/f0-gate-3` or `cap/f0-gate-4` merges, except fixes and tests for series
+  and jets (Sol's `0e935c0` and `32797f6`), which are carried to the jet
+  branch.
+- The gate is frozen: no task, review, selftest run or quota goes to the gate,
+  the ratchet, the benchmark harness or timing unless the owner asks.
+- `main` at `e5a2b27` prints wall-clock readings and never fails on them. A
+  merge is blocked only by a failing Julia test (current or oldest Julia), a
+  Lean `sorry`, new axiom or build failure, the gate's other deterministic
+  checks, or a missing review by the other model family. A missed performance
+  floor does not block: the measured ratio goes in the results row.
+- All Codex capacity goes first to the owed cross-family reviews (geometry,
+  the kernels fix, the series-and-jets fix), as the branches become ready.
+  Reviewers are asked for their own independent oracle and mutations.
+- Goal for today: land C1+C2, C3 and C4, then C5 (Julia) and C6 as whole
+  capabilities, so that `cover!` on ℘ and on Painlevé I gives numbers checked
+  against closed forms and a high-precision reference.
+
+**Done at 09:30.** The three running Opus workers were told to drop suite-time,
+ratchet and benchmark work and finish on correctness: the C4 reviewer (own
+exact oracle, mutations), the C3 fixer (honest profile, usable flags), the jet
+integrator (bit-identity of the fast path, then the three wrong-jet fixes).
+
+**Quota at 09:31** (`scripts/quota`): Claude Weekly 20.0 %, margin +4.1; Fable
+14.0 %, +10.1; Codex Weekly 9.0 %, +5.9.
+
+**Measured cost, the orchestrator's own.** Since handover Fable went from 7.0
+to 14.0 while Claude Weekly went from 8.0 to 20.0: the orchestrator's turns
+are about 7 of the 12 Claude points spent, more than all Opus work together.
+From here the orchestrator wakes only on worker reports, with no quota
+watches, and writes short entries.
