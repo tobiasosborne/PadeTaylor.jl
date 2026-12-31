@@ -60,6 +60,7 @@ include("charts/from_taylor.jl")
 include("atlas/atlas.jl")
 include("growth/growth.jl")
 include("surfaces/paths.jl")
+include("curves/implicit.jl")
 
 # This runs when the package is precompiled, not when it is loaded. It puts the
 # code that every equation shares into the package image: each operation for each
