@@ -1102,3 +1102,39 @@ gate that can be slept through, and each was caught before merge. The tasks
 were not too small. What was mis-sized was the review pipeline: one Codex
 slot for four Opus-authored bodies of work. From here Codex reviews come
 first in the queue for Codex quota, ahead of new Codex-authored work.
+
+## 2026-12-31 09:15 — two rulings from the owner's session (Claude Fable 5.2, orchestrator)
+
+Received from the owner's interactive session at 09:20. The roster, the quota
+floor of 2 and the cross-family review rule are unchanged.
+
+1. **Reviewed capabilities reach `main`; the gate's clock may not hold them
+   beyond the round now running.** If the Opus review of `cap/f0-gate-4`
+   passes, it merges and work carries on as planned. If it does not, no third
+   round is started as a blocker: PLAN's time floors are defined for a quiet
+   machine with 8 threads, so measuring them where the neighbours cannot
+   disturb the measurement is the definition of the floor. Capabilities then
+   merge under the gate that is on `main`, with its timed checks run
+   undisturbed, by a mechanism the orchestrator chooses and records in an ADR;
+   the load-proof metric continues beside the capability work as an ordinary
+   F0 follow-up. Nothing merges without a passing gate and a review by the
+   other model family.
+2. **Session windows.** Until the owner answers whether session windows are to
+   be held, nothing starts on a vendor whose session window `scripts/quota`
+   shows over pace. (The Gemini session window was 43 points over pace at
+   07:01.)
+
+**Quota at 09:15** (`scripts/quota`, fresh): Claude Weekly 19.0 %, margin
++5.0; Fable 14.0 %, +10.0; Codex Weekly 9.0 %, +5.7; Gemini Weekly 34.1 %,
++9.1; Gemini session 75.6 % used against a pace of 77.6 (+2.0, no longer
+over). `scripts/quota` shows no session rows for Claude or Codex.
+
+**In flight at 09:15.** C3 fix (Opus, `cap/c3-kernels-3`, committing); jet
+integration then the three wrong-jet fixes (Opus, `cap/c2-jet-perf`,
+committing); C4 review (Opus stand-in, `review/c4`, committing; a Codex review
+is owed before merge); gate fix round two (Sol, `cap/f0-gate-4`, no commit yet
+after 35 minutes). Three Opus tasks are running with Claude at +5.0: nothing
+new starts on Claude.
+
+**Measured cost.** Sol's review plus the first 35 minutes of its gate fix:
+Codex Weekly 8.0 to 9.0.
