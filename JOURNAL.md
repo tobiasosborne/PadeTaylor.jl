@@ -1191,3 +1191,40 @@ commit from its most advanced passing commit, and lists the known defects in
 `PLAN.md`. The three Opus workers rebase onto `main` afterwards and finish.
 Then C5 (Julia) and C6 start. Quota at 09:31: Claude +4.1, Fable +10.1, Codex
 +5.9.
+
+## 2026-12-31 — C4 geometry (Claude Opus 5.6)
+
+**The criterion in PLAN is false as written.** For closed discs it fails, and for open ones it misses
+holes that are single points (`not_criterion_closedBall`, `subset_iUnion_iff_frontier`). The
+convention is now: discs open, targets closed, in Lean and in Julia. ADR `geometry-covers`.
+
+**A false "covered" was found and fixed.** The 10⁴ run found two sectors whose arc a circle touches
+from inside. A doubtful crossing had been judged by the placeholder for its point. All 13 kinds
+of boundary piece now have an exact test for it.
+
+**A thread bug was found by Julia 1.10.** Exposed arcs were ordered with `BigFloat`, whose precision
+belongs to the process there. Rational enclosures do it now. Whether a target is covered never
+depended on it.
+
+**Measured.** 10⁴ and 10⁶ random configurations: 0 wrong; 860 and 72,822 holes too small for the
+samples, each with an exact witness. 27 of 27 mutations red after a first round found two gaps
+in the suite. A 60 × 60 box by 5,372 discs in 13 to 15 ms. Numbers, commands and floors:
+`research/evidence/c4/README.md`.
+
+**Not met.** Point location is within 3× of the floor of its own layout (1.2 to 2.3) for discs of similar
+size, and not for fewer than 10⁵ discs whose radii span six powers of ten (3.3 to 7.5). Against one
+dependent load, the floor for any index, it is at 4 to 7 and 9 to 40.
+
+**The benchmark model has loads now** (ADR `benchmark-memory`): `loads` and `reach` in `Work`.
+
+**The time budget of the fast gate is nearly used up.** Geometry takes about 40 s of the suite, most of it
+compilation. `gate_fast_seconds` was 80 to 85 s of 90 in five runs, four of them at load 8 to 12. It was
+102 s in two others, one at load 30 and one just after `gate selftest`, 110 to 127 s when the
+package had to be compiled inside the timer, and 140 s with that at load 39.
+All worktrees share the compiled packages of one Julia depot, which keeps a few versions. After other
+checkouts have run, this one compiles again inside the timer: 106 s at load 7 to 12.
+
+**The selftest of the gate does not survive a package with tests.** "Healthy checkout", "Broken test" and
+"Missing oracle" expect "2 passing tests" or line 13 of `test/runtests.jl`, and fail with this suite. In
+parallel, three of the five benchmark cases ran into the limit of 400 s; two of them pass alone in 267 and
+315 s, and the third was not finished. Left to `cap/f0-gate-3`, which replaces that part of the selftest.
