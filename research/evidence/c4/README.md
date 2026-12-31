@@ -109,6 +109,39 @@ circles meet, returned a placeholder for the point, and the next test judged the
 Now a point is used only when it is known to exist. The test "One point of contact with every kind of
 boundary piece" holds all 13 kinds of piece against it.
 
+## The review: an exact oracle of its own
+
+The configurations above did not show four errors, all below the predicates that the Lean development
+specifies, in the search for neighbours and in the conversion of numbers. `review/arrangement.jl`
+decides coverage by testing every vertex and arc of the arrangement of all curves in ℚ(√D);
+for ellipses the crossings are found with 1000 bits and only the arcs are tested exactly.
+`review/hunt.jl` and `review/ellipse.jl` put it to random degenerate configurations. On the code before
+the review, in 45 s, family 6 gave 107 wrong answers in 2,318 in Float64, and some in rationals.
+
+1. A disc whose edge is a coordinate axis has an edge at -1e-323. That is cell 0 of a coarse grid
+   and cell -1 of a fine one, and smaller discs that touch it were not found. Seven discs in Float64
+   were said to cover a target with a hole.
+2. Two discs that nearly touch, far from the origin, were not neighbours once their rational or BigFloat
+   centres were rounded. Six discs were said to cover a target whose centre is in none.
+3. The error bound of a converted rational held only at the default precision of BigFloat.
+4. BigFloat data of more digits than the precision that is set were rounded before the decision.
+
+    scripts/cap research/evidence/c4/review/hunt.sh 330 700000000 2
+
+    family                     configurations  disagreements
+    1 lattice                          26,859              0
+    2 through special points           17,983              0
+    3 tangent chains                   18,638              0
+    4 critical lattice                  3,371              0
+    5 coincident, huge, tiny           18,375              0
+    6 cusp holes                       29,453              0
+    7 tangent to the axes              36,408              0
+    8 ellipse                           4,993              0
+    total                             156,080              0
+
+`review/determinism.jl` prints the same digest, `f168f95c8ecfa93f`, with 1, 4 and 8 threads, with a task
+that keeps changing the precision of BigFloat, and with Julia 1.10.0 and 1.13.3.
+
 ## Mutations
 
     scripts/cap python3 research/evidence/c4/mutate.py
@@ -116,36 +149,66 @@ boundary piece" holds all 13 kinds of piece against it.
 | mutation | file | caught by |
 |---|---|---|
 | none (control) | `cover.jl` | nothing: the unchanged code passes |
-| touching counts as inside, exact stage | `cover.jl` | Circles through one point (degeneracies.jl:72), 2 failures |
-| touching counts as inside, after the filter | `cover.jl` | Circles through one point (degeneracies.jl:64), 3 failures |
-| touching counts as inside, when pruning | `cover.jl` | Tangent discs (degeneracies.jl:32), 9 failures |
-| no crossing where circles touch | `predicates.jl` | One point of contact with every kind of boundary piece (degeneracies.jl:193), 12 failures |
-| a doubtful crossing is judged by its placeholder | `pieces.jl` | One point of contact with every kind of boundary piece (degeneracies.jl:14), 17 failures |
-| one end of every arc dropped | `cover.jl` | Circles through one point (degeneracies.jl:64), 5 failures |
-| circles that cross nothing are not tested | `cover.jl` | Coincident, nested and distant discs (degeneracies.jl:89), 4 failures |
-| first boundary piece not tested | `cover.jl` | Tangent discs (degeneracies.jl:31), 25 failures |
-| first corner not tested | `cover.jl` | Tangent discs (degeneracies.jl:32), 32 failures |
-| opening of a sector reversed | `predicates.jl` | Small integers: tangencies and triple points everywhere (cover.jl:42), 11 failures |
-| arcs run clockwise | `coverage.jl` | The exposed arcs are all that is exposed (cover.jl:161), 1 failures |
-| error bound of the filter too small | `numbers.jl` | Error bounds enclose the exact value (numbers.jl:36), 17 failures |
-| sign of a surd from the wrong term | `numbers.jl` | caught: the suite did not end |
-| enclosures rounded inwards | `numbers.jl` | Enclosures contain the number and are narrow (numbers.jl:91), 1 failures |
-| a gap between exposed points judged at its end | `coverage.jl` | Tangent discs (degeneracies.jl:47), 7 failures |
-| gain: nearest points of circles skipped | `cover.jl` | No missed gain (cover.jl:126), 1 failures |
-| ellipse: far circles skipped too early | `cover.jl` | One point of contact with every kind of boundary piece (degeneracies.jl:193), 8 failures |
-| deep inside a box: slack forgotten and one side | `cover.jl` | Holes that are single points (degeneracies.jl:14), 3 failures |
-| later of equals owns, in a cell | `index.jl` | Points on the edges of discs and cells (index.jl:102), 3 failures |
-| later of equals owns, across levels | `index.jl` | Points on the edges of discs and cells (index.jl:108), 3 failures |
-| last column of cells left out | `index.jl` | Tangent discs (degeneracies.jl:14), 86 failures |
-| cells not linked to a new coarser one | `index.jl` | z ↦ λz + μ with rational complex λ (covariance.jl:32), 7 failures |
-| neighbours: a disc found in no other cell is skipped | `index.jl` | Tangent discs (degeneracies.jl:14), 64 failures |
-| a deletion moves the last record | `index.jl` | Points on the edges of discs and cells (index.jl:115), 1 failures |
-| points on the edge owned without exact test | `index.jl` | Points on the edges of discs and cells (index.jl:102), 6 failures |
-| bounding box of a sector from its corners | `cover.jl` | One point of contact with every kind of boundary piece (degeneracies.jl:194), 16 failures |
+| touching counts as inside, exact stage | `cover.jl` | Circles through one point (degeneracies.jl:75), 2 failures |
+| touching counts as inside, after the filter | `cover.jl` | Circles through one point (degeneracies.jl:67), 3 failures |
+| touching counts as inside, when pruning | `cover.jl` | Tangent discs (degeneracies.jl:35), 5 failures |
+| no crossing where circles touch | `predicates.jl` | One point of contact with every kind of boundary piece (degeneracies.jl:246), 11 failures |
+| a doubtful crossing is judged by its placeholder | `pieces.jl` | One point of contact with every kind of boundary piece (degeneracies.jl:17), 16 failures |
+| one end of every arc dropped | `cover.jl` | Circles through one point (degeneracies.jl:67), 3 failures |
+| circles that cross nothing are not tested | `cover.jl` | Coincident, nested and distant discs (degeneracies.jl:142), 3 failures |
+| first boundary piece not tested | `cover.jl` | Tangent discs (degeneracies.jl:34), 17 failures |
+| first corner not tested | `cover.jl` | Tangent discs (degeneracies.jl:35), 7 failures |
+| opening of a sector reversed | `predicates.jl` | Membership and distance (domains.jl:34), 3 failures |
+| arcs run clockwise | `coverage.jl` | The exposed arcs are all that is exposed (cover.jl:164), 1 failures |
+| error bound of the filter too small | `numbers.jl` | Error bounds enclose the exact value (numbers.jl:37), 107 failures |
+| sign of a surd from the wrong term | `numbers.jl` | Signs of a + b√d, nested twice (numbers.jl:142), 2 failures |
+| enclosures rounded inwards | `numbers.jl` | Enclosures contain the number and are narrow (numbers.jl:160), 1 failures |
+| a gap between exposed points judged at its end | `coverage.jl` | Tangent discs (degeneracies.jl:50), 6 failures |
+| gain: nearest points of circles skipped | `cover.jl` | No missed gain (cover.jl:129), 1 failures |
+| ellipse: far circles skipped too early | `cover.jl` | One point of contact with every kind of boundary piece (degeneracies.jl:246), 6 failures |
+| deep inside a box: slack forgotten and one side | `cover.jl` | Holes that are single points (degeneracies.jl:17), 2 failures |
+| later of equals owns, in a cell | `index.jl` | Points on the edges of discs and cells (index.jl:130), 3 failures |
+| later of equals owns, across levels | `index.jl` | Points on the edges of discs and cells (index.jl:136), 3 failures |
+| last column of cells left out | `index.jl` | Tangent discs (degeneracies.jl:17), 57 failures |
+| cells not linked to a new coarser one | `index.jl` | Insertions, deletions and queries interleaved (index.jl:87), 3 failures |
+| neighbours: a disc found in no other cell is skipped | `index.jl` | Tangent discs (degeneracies.jl:17), 56 failures |
+| a deletion moves the last record | `index.jl` | Points on the edges of discs and cells (index.jl:143), 1 failures |
+| points on the edge owned without exact test | `index.jl` | Discs that touch the axes, and centres that are rounded (index.jl:101), 8 failures |
+| bounding box of a sector from its corners | `cover.jl` | One point of contact with every kind of boundary piece (degeneracies.jl:247), 3 failures |
 | inversion: exterior and disc confused | `coordinates.jl` | Preimages of discs, half planes and exteriors (coordinates.jl:69), 543 failures |
+| filter: rounding constant halved | `numbers.jl` | Error bounds enclose the exact value (numbers.jl:37), 5 failures |
+| filter: an error term of the product dropped | `numbers.jl` | Error bounds enclose the exact value (numbers.jl:37), 1 failures |
+| filter: error of the square root halved | `numbers.jl` | Error bounds enclose the exact value (numbers.jl:46), 1 failures |
+| filter: a difference of coordinates taken as exact | `predicates.jl` | Data enter the filter with their rounding (numbers.jl:86), 1 failures |
+| filter: a converted rational taken as exact | `predicates.jl` | Data enter the filter with their rounding (numbers.jl:86), 1 failures |
+| surd: no sign when the rational part is 0 | `numbers.jl` | Signs of a + b√d, nested twice (numbers.jl:142), 1 failures |
+| surd: root of 0 counted | `numbers.jl` | Signs of a + b√d, nested twice (numbers.jl:142), 1 failures |
+| sector: outer arc not in the sector | `predicates.jl` | Small integers: tangencies and triple points everywhere (cover.jl:45), 4 failures |
+| sector: inner arc not in the sector | `predicates.jl` | Small integers: tangencies and triple points everywhere (cover.jl:45), 3 failures |
+| union: only the first part asked | `cover.jl` | Growing a cover (cover.jl:108), 2 failures |
+| a part without area dropped while exposed | `cover.jl` | Tangent discs (degeneracies.jl:17), 2 failures |
+| index: cells of a tiny negative number and of 0 confused | `index.jl` | A hole between discs that touch the axes, in Float64 (degeneracies.jl:17), 2 failures |
+| index: rounding of the centres ignored | `index.jl` | A hole between discs that nearly touch, far from the origin (degeneracies.jl:17), 3 failures |
+| index: no margin at the edge of a disc | `index.jl` | The owner of a point one rounding away from an edge (index.jl:161), 1 failures |
+| index: hull not rounded outwards | `index.jl` | One point of contact with every kind of boundary piece (degeneracies.jl:17), 29 failures |
+| index: old children kept by a new level between | `index.jl` | Insertions, deletions and queries interleaved (index.jl:87), 2 failures |
+| index: a deletion leaves a record | `index.jl` | Insertions, deletions and queries interleaved (index.jl:87), 3 failures |
+| gain: first probe skipped | `cover.jl` | Disjoint from, inside of and around a disc (domains.jl:129), 8 failures |
+| gain: a point on the circle pruned as inside | `cover.jl` | Discs that touch a domain (domains.jl:138), 3 failures |
+| a circle crosses itself | `predicates.jl` | Tangent discs (degeneracies.jl:30), 2 failures |
+| BigFloat read at the ambient precision | `numbers.jl` | A BigFloat is read exactly at any precision (numbers.jl:117), 6 failures |
+| rational rounded at the ambient precision | `numbers.jl` | Rounding a rational to Float64 (numbers.jl:106), 201 failures |
+| box of a sector: slack without the apex | `recttree.jl` | A small sector with a far apex is in its bounding box (domains.jl:174), 4 failures |
 
-27 of 27 turn the suite red. A first round of 23 found two gaps, now closed: the exact stage of
-the test for touching circles, and ties between discs in different grids.
+50 of 50 turn the suite red, each in bounded time. A first round of 23 found two gaps, now closed:
+the exact stage of the test for touching circles, and ties between discs in different grids. The
+review found four more: a coordinate difference, a converted rational and the parameter of an ellipse
+taken without rounding, and the margin at the edge of an owner's disc. The third can be seen only when
+the roots are isolated to fewer than the 60 bits used, so it is not in the table.
+
+Four mutations change no answer and are not in the table: the end of a segment or of the side of a box left out,
+and two corners of a stadium or one of an ellipse not tested. That point is tested as another one
+too, and on a smooth boundary one corner is enough.
 
 ## Time
 
