@@ -658,3 +658,48 @@ on the default-bounds run.
 The starting Codex weekly quota reading was 4.0% used and +6.5 points of
 margin (`scripts/quota`). Hosted CI and independent review of this follow-up
 remain pending.
+
+## 2026-12-31 03:22 — F0 follow-up merged (Claude Fable 5.2, orchestrator)
+
+**Merged** `cbfe96d`: F0 follow-up by Sol (`0cc718f`) with the Opus review's
+fixes (`f47fd43`), verdict MERGE. Pushed. F0 is `done`.
+
+**Evidence re-run by the orchestrator** on the merged tree: `scripts/gate
+full`, every check PASS, 67.71 s; `horner30` 0.985× of floor (limit 1.25×),
+`shifted_dot1024` 2.783× (limit 3.62×), both 0 bytes and inferred; 665 Lean
+declarations, 0 `sorry`, 0 non-standard axioms. By the reviewer: `gate
+selftest` 42/42 in 345 s; `gate fast` 45.2 s wall; three worktrees running
+`gate full` at once all green in 118 to 120 s; under 16 CPU burners an honest
+case passed 20 of 20 and a case with 1.3× the work failed 20 of 20. Not
+checked: hosted CI, the fallback on a host without systemd, `tighten
+--timings`.
+
+**What the review found.** The orchestrator's suspicion was right: each
+benchmark case supplied its own primitive, so 200 `sin` calls measured against
+`sin` scored 1.000×, and a case file could overwrite the harness. Now a case
+gives a written derivation and integer operation counts, and only
+`benchmarks/primitives.jl` turns counts into time (latency and SIMD
+throughput; 3 cycles per add, 5 per multiply-add, 8 operations per cycle on
+this Zen 2). A ratio under 0.9× fails as an overcounted floor. Also fixed: a
+`lib/*/test` suite could not `include` a file; the `warn.sorry` check could be
+evaded three ways; `PT_CAP_SERIAL=1` skipped the memory limit and a host
+without cgroup delegation got none, silently.
+
+**Standing notes for reviewers** (from the review): check that a case's
+operation counts state what the task needs, since an overcount hidden by an
+equally slow kernel still passes; the floor model has no memory-traffic term
+and covers `Float64` operations only (C4 was told to add a cache-miss
+primitive); a memory kill can hit another worker's job; the suite-time ratchet
+counts only the forced-bounds run. Sol's journal entry of this night still
+describes Dot64, nine samples and the old floors: superseded by this entry.
+
+**Workers told** of the benchmark rule and the shared memory limit: C1+C2, C4,
+C3.
+
+**Quota at 03:22** (vendor poll):
+    Claude  Weekly        12.0%      88.0%  8.5% behind  14.0%       —  2027-01-05 17:00 (in 5d 13h)  ok
+    Claude  Fable weekly  11.0%      89.0%  9.5% behind  14.2%       —  2027-01-05 17:00 (in 5d 13h)  ok
+    Codex   Weekly         6.0%      94.0%  5.2% behind  13.5%       —  2027-01-06 08:31 (in 6d 5h)   ok
+
+**Measured cost.** F0 follow-up review (Opus, 38 min, continuing its earlier
+thread): Claude Weekly 12.0 before and after.

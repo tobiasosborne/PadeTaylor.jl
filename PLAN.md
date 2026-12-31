@@ -15,7 +15,7 @@ relaxes a floor to pass.
 
 ## Layer 0 — the floor
 
-### F0. Gate, ratchet and Lean project — `done` (follow-up in progress)
+### F0. Gate, ratchet and Lean project — `done`
 
 The machinery that keeps quality from sliding, so that later work can move fast.
 
@@ -209,5 +209,5 @@ given to one worker as a single task. No capability is split further.
 
 | Capability | Evidence | Reproduce |
 |---|---|---|
-| F0 | `gate fast` warm 21.7 to 26.3 s, 6.6× its derived floor of 3.27 s (`scripts/gate floor`); `gate full` 44.1 s, running Julia 1.13.3 and 1.10.0 and replaying every Lean declaration through the kernel; 31 of 31 deliberately broken commits fail their check; a fresh worktree builds the Lean project with 0 Mathlib modules compiled and nothing downloaded. Reviewed by Opus: 12 holes found and closed. | `scripts/gate fast`, `scripts/gate full`, `scripts/gate selftest`, `scripts/gate floor` |
+| F0 | `gate fast` warm 36.5 s with 665 Lean declarations (limit 90 s); `gate full` 67.7 s, running Julia 1.13.3 and 1.10.0, tests with forced and default bounds checks, every Lean declaration replayed through the kernel, and the benchmark table (`horner30` 0.985× of its derived floor, `shifted_dot1024` 2.78×); 42 of 42 deliberately broken commits fail their check; a fresh worktree builds the Lean project with 0 Mathlib modules compiled. Reviewed twice by Opus: 12 and then 5 holes found and closed, among them benchmark floors that a case could fake. GitHub Actions never run. | `scripts/gate fast`, `scripts/gate full`, `scripts/gate selftest` |
 | C5, Lean side | 665 declarations under `lean/PadeTaylor/{Charts,Atlas}/` audited and replayed through the kernel, 0 `sorry`, 0 non-standard axioms: the solution sheaf (holomorphic and meromorphic) as a Mathlib sheaf, the category of charts, rigidity for ODEs of any order, gluing, ownership, the restrict, pullback and map functors with scale covariance, defect, thickened charts and the lineage bound, nerve, continuation, monodromy of the logarithm. Reviewed by Opus: 36 mutations, all red. | `scripts/gate full` |
