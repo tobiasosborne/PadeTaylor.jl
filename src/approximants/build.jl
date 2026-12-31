@@ -2,7 +2,7 @@ function KernelWorkspace(::Type{T}, N::Integer) where {T}
     N >= 0 || throw(ArgumentError("Supply a nonnegative order."))
     return KernelWorkspace(
         zeros(T, N + 3), zeros(T, N + 3), zeros(T, N + 1), zeros(T, N + 2),
-        zeros(T, N + 1, N + 1), zeros(T, N + 1, N + 1), zeros(Int, N + 1)
+        zeros(T, N + 4, N + 1), zeros(T, N + 1, N + 1), zeros(Int, N + 1)
     )
 end
 
@@ -58,19 +58,21 @@ function build!(ws::KernelWorkspace{T}, k, j::LocalJet) where {T}
     end
     tol = _settings(k, T)
     b = _balance(ws.data, N)
-    m, n, d, cond = _construct!(ws, k, N, j.scale, tol, b)
+    stride, offset = _support!(ws.data, N, b, tol)
+    stride > 1 && (b = _balance(ws.data, N))
+    m, n, d, cond, spread = _construct!(ws, k, N, j.scale, tol, b, stride)
     for (v, l) in ((ws.p, m), (ws.q, n)), i in 1:(l + 1)
         isfinite(v[i]) || throw(KernelFailure("Coefficient overflow. Rescale or increase precision."))
     end
-    profile = _profile(ws, k, N, m, n, d, cond, b, j.scale)
     suspect, limit = _decay(ws, k, N, n, b, tol)
+    profile = _profile(ws, k, N, m, n, d, spread, b, j.scale, stride, offset, tol, suspect, limit)
     return Model(k, j.centre, j.scale, ws.data, ws.p, ws.q, N, m, n, d, cond, profile, suspect, limit)
 end
 
-function _construct!(ws::KernelWorkspace{T}, ::TaylorKernel, N, R, tol, b) where {T}
+function _construct!(ws::KernelWorkspace{T}, ::TaylorKernel, N, R, tol, b, stride) where {T}
     copyto!(ws.p, 1, ws.data, 1, N + 1)
     ws.q[1] = one(T)
-    return N, 0, 0, one(_measuretype(T))
+    return N, 0, 0, one(_measuretype(T)), zero(_measuretype(T))
 end
 
 # The signed residual of column j is A*witness[:,j]. No normality
@@ -130,27 +132,111 @@ function _dependence!(ws::KernelWorkspace{T}, m, n, tol) where {T}
     throw(KernelFailure("No finite convolution relation. Rescale the jet or increase precision."))
 end
 
-function _construct!(ws::KernelWorkspace{T}, k::PadeKernel, N, R, tol, b) where {T}
+# Solve the normalised system by row-pivoted elimination. One border
+# (row m, column n+1) and a right hand side e₁ give both neighbours
+# without two further factorisations. Store rows contiguously.
+function _border!(ws::KernelWorkspace{T}, m, n, tol) where {T}
+    A, f, q = ws.columns, ws.w, ws.q
+    S = real(T)
+    peak, small = zero(S), S(Inf)
+    @inbounds for i in 1:(n + 1)
+        k = i == n + 1 ? m : m + i
+        for j in 1:(n + 1)
+            A[j, i] = j > k ? zero(T) : f[k + 1 - j]
+        end
+        A[n + 2, i] = -f[k + 1]
+        A[n + 3, i] = i == 1 ? one(T) : zero(T)
+    end
+    @inbounds for j in 1:n
+        l = j
+        for i in (j + 1):n
+            if abs(A[j, i]) > abs(A[j, l])
+                l = i
+            end
+        end
+        x = abs(A[j, l])
+        peak = max(peak, x)
+        small = min(small, x)
+        # Numerical rank loss returns to the homogeneous algorithm.
+        x > tol.rank * peak || return false, one(S), zero(S)
+        if l != j
+            for k in j:(n + 3)
+                A[k, j], A[k, l] = A[k, l], A[k, j]
+            end
+        end
+        for i in (j + 1):(n + 1)
+            c = A[j, i] / A[j, j]
+            @simd for k in (j + 1):(n + 3)
+                A[k, i] -= c * A[k, j]
+            end
+        end
+    end
+    @inbounds for i in n:-1:1
+        s = A[n + 2, i]
+        for j in (i + 1):n
+            s -= A[j, i] * q[j + 1]
+        end
+        q[i + 1] = s / A[i, i]
+    end
+    q[1] = one(T)
+    # Right neighbour: cancel qₙ by adding a multiple of A⁻¹e₁.
+    # Left neighbour: divide the residual in row m by the Schur pivot.
+    invcorner = A[n + 3, n] / A[n, n]
+    schur = A[n + 1, n + 1]
+    if iszero(invcorner) || iszero(schur) || !isfinite(peak / small)
+        return false, one(S), zero(S)
+    end
+    c = abs2(q[n + 1]) / abs(invcorner) + abs2(A[n + 2, n + 1]) / abs(schur)
+    return isfinite(c), peak / small, c
+end
+
+function _construct!(ws::KernelWorkspace{T}, k::PadeKernel, N, R, tol, b, stride) where {T}
     m, n = k.m, k.n
     h = _isexact(T) ? 0 : b
+    # Minimise the spread of the equilibrated endpoints for pivoting.
+    # This rounds to the nearest binade, breaking ties towards the lower.
+    if !_isexact(T) && N > 0 && !iszero(ws.data[1]) && !iszero(ws.data[N + 1])
+        diff = exponent(abs(ws.data[1])) - exponent(abs(ws.data[N + 1]))
+        h += 2 * (diff - h * N) > N
+    end
     @inbounds for i in 0:N
         ws.w[i + 1] = _weight(ws.data[i + 1], h * i)
     end
-    j, cond = _dependence!(ws, m, n, tol)
     V, p, q = ws.witness, ws.p, ws.q
+    S = _measuretype(T)
     d = 0
-    while d < j - 1 && iszero(V[d + 1, j])
-        d += 1
+    normal, cond, spread = if !_isexact(T) && stride == 1 && min(m, n) > 0
+        _border!(ws, m, n, tol)
+    else
+        false, one(S), zero(S)
     end
-    n = j - 1 - d
-    @inbounds for l in 0:n
-        q[l + 1] = _weight(V[d + l + 1, j] / V[d + 1, j], -h * l)
+    if normal
+        spread = ldexp(spread, (b - h) * (N + 1))
+    else
+        if !_isexact(T) && h != b
+            h = b
+            @inbounds for i in 0:N
+                ws.w[i + 1] = _weight(ws.data[i + 1], h * i)
+            end
+        end
+        j, cond = _dependence!(ws, m, n, tol)
+        while d < j - 1 && iszero(V[d + 1, j])
+            d += 1
+        end
+        n = j - 1 - d
+        @inbounds for l in 0:n
+            q[l + 1] = V[d + l + 1, j] / V[d + 1, j]
+        end
+        spread = zero(S)
+    end
+    @inbounds for l in 1:n
+        q[l + 1] = _weight(q[l + 1], -h * l)
     end
     q[1] = one(T)
     m -= d
     if m < 0
         p[1] = zero(T)
-        return 0, n, d, cond
+        return 0, n, d, cond, spread
     end
     @inbounds for i in 0:m
         s = zero(T)
@@ -167,7 +253,7 @@ function _construct!(ws::KernelWorkspace{T}, k::PadeKernel, N, R, tol, b) where 
     while m > 0 && iszero(p[m + 1])
         m -= 1
     end
-    return m, n, d, cond
+    return m, n, d, cond, spread
 end
 
 _height(::SimplePole) = 1
@@ -206,7 +292,7 @@ function _density!(w, u, N, R, ::DoublePole)
     end
 end
 
-function _construct!(ws::KernelWorkspace{T}, k::TauKernel, N, R, tol, b) where {T}
+function _construct!(ws::KernelWorkspace{T}, k::TauKernel, N, R, tol, b, stride) where {T}
     w, q = ws.w, ws.q
     L = N + _height(k.density)
     length(w) >= L || throw(ArgumentError("Use a workspace of order N+J-2 for a Jth log derivative."))
@@ -232,7 +318,7 @@ function _construct!(ws::KernelWorkspace{T}, k::TauKernel, N, R, tol, b) where {
         end
     end
     ws.p[1] = one(T)
-    return 0, degree, 0, one(_measuretype(T))
+    return 0, degree, 0, one(_measuretype(T)), zero(_measuretype(T))
 end
 
 function Base.show(io::IO, a::Model)

@@ -7,7 +7,25 @@ struct RadiusEstimate{S}
     exponent_error::S
 end
 struct NoSingularity end
-struct UnresolvedRadius end
+struct UnresolvedRadius{S}
+    distance::S
+    uncertainty::S
+end
+struct NoFit end
+
+# An inconclusive type still gives a length unit for chart growth.
+# Use an occupied secant well separated from the final index.
+function _unresolved(u, N, R)
+    i = _previous(u, N)
+    S = _measuretype(eltype(u))
+    j = _previous(u, max(0, i ÷ 2))
+    r = if i > j >= 0
+        S(R) * (abs(float(u[j + 1])) / abs(float(u[i + 1])))^(one(S) / (i - j))
+    else
+        S(R)
+    end
+    return UnresolvedRadius(r, r)
+end
 
 function radius(a::ClosedForm)
     isempty(a.poles) && return NoSingularity()
@@ -26,22 +44,22 @@ end
 function _pairfit(u, i)
     a, b, c, d = ntuple(j -> float(u[i + j - 3]), 4)
     Δ = b * b - a * c
-    iszero(Δ) && return UnresolvedRadius()
+    iszero(Δ) && return NoFit()
     r, s = (c * b - a * d) / Δ, (c * c - b * d) / Δ
     S = typeof(real(s))
     e = sqrt(eps(S))
     (
         real(s) > 0 && abs(imag(s)) <= e * abs(s) && abs(imag(r)) <= e * sqrt(real(s)) &&
             abs2(r) < 4real(s)
-    ) || return UnresolvedRadius()
+    ) || return NoFit()
     err = zero(S)
     for k in (i - 4):i
         v, x, y = float(u[k + 1]), float(u[k]), float(u[k - 1])
         scale = abs(v) + abs(r * x) + abs(s * y)
-        iszero(scale) && return UnresolvedRadius()
+        iszero(scale) && return NoFit()
         err = max(err, abs(v - r * x + s * y) / scale)
     end
-    err <= e || return UnresolvedRadius()
+    err <= e || return NoFit()
     return RadiusEstimate(Pole, inv(sqrt(real(s))), -one(S), (err + e) / sqrt(real(s)), e)
 end
 
@@ -76,7 +94,7 @@ radius(a::Model) = _radius(a.data, a.order, a.scale)
 function _radius(u, N, R)
     i = _previous(u, N)
     i <= 0 && return NoSingularity()
-    i < 6 && return UnresolvedRadius()
+    i < 6 && return _unresolved(u, N, R)
     S = _measuretype(eltype(u))
     p = _pairfit(u, i)
     if p isa RadiusEstimate
@@ -84,7 +102,7 @@ function _radius(u, N, R)
     end
     _factorial_decay(u, i) && return NoSingularity()
     g = i - _previous(u, i - 1)
-    if g in 1:2 && i >= 4g && all(j -> !iszero(u[i - j * g + 1]), 1:4)
+    if g >= 1 && i >= 4g && all(j -> !iszero(u[i - j * g + 1]), 1:4)
         λ, v = _fit(u, i, g)
         μ, w = _fit(u, i - g, g)
         ν, _ = _fit(u, i - 2g, g)
@@ -102,11 +120,11 @@ function _radius(u, N, R)
                 ratio = abs(float(u[i + 1]) / float(u[i - 3g + 1]))
                 for k in (i - 2g):g:i
                     factor = abs(1 - g * (1 + x) / k)
-                    iszero(factor) && return UnresolvedRadius()
+                    iszero(factor) && return _unresolved(u, N, R)
                     ratio /= factor
                 end
                 root = S(R) / ratio^(one(S) / (3g))
-                isfinite(root) || return UnresolvedRadius()
+                isfinite(root) || return _unresolved(u, N, R)
                 label = if abs(x) <= err
                     Logarithmic
                 elseif x < 0 && abs(x - round(x)) <= err
@@ -114,9 +132,17 @@ function _radius(u, N, R)
                 else
                     Algebraic
                 end
-                return RadiusEstimate(label, r, x, max(r * δ / g, abs(root - r)), err)
+                uncertainty = max(r * δ / g, abs(root - r))
+                # Adjacent fits share nearly all their data. If a
+                # nonintegral power drifts across the tail, widen the
+                # interval to include a competing singularity.
+                if (label != Pole && err > sqrt(eps(S))) || err > inv(sqrt(S(i)))
+                    uncertainty = max(uncertainty, r / sqrt(S(i)))
+                    err = max(err, one(S))
+                end
+                return RadiusEstimate(label, r, x, uncertainty, err)
             end
         end
     end
-    return UnresolvedRadius()
+    return _unresolved(u, N, R)
 end

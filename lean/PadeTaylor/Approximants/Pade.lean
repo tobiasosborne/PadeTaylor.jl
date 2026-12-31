@@ -93,6 +93,34 @@ theorem unique (h : Pair f m n p q) (g : Pair f m n a b) :
     exact PowerSeries.X_pow_dvd_iff.mp ht i (by omega)
   · exact coeff_eq_zero_of_natDegree_lt (by omega)
 
+/-- Adjacent entries on a fixed antidiagonal agree through m+n+1. Their
+cross difference therefore has just the top monomial. This is the identity
+before division by the two denominators, including at a defective entry. -/
+theorem adjacent (h : Pair f m (n+1) p q) (g : Pair f (m+1) n a b) :
+    p*b - a*q = Polynomial.C ((p*b-a*q).coeff (m+n+2)) * Polynomial.X^(m+n+2) := by
+  have hd : (p*b-a*q).natDegree ≤ m+n+2 :=
+    (natDegree_sub_le _ _).trans (max_le
+      (natDegree_mul_le.trans ((Nat.add_le_add h.left g.right).trans (by omega)))
+      (natDegree_mul_le.trans ((Nat.add_le_add g.left h.right).trans (by omega))))
+  have e := h.contact
+  have d := g.contact
+  rw [show m + (n+1) + 1 = m+n+2 by omega] at e
+  rw [show m + 1 + n + 1 = m+n+2 by omega] at d
+  have ht : (PowerSeries.X : K⟦X⟧) ^ (m+n+2) ∣ ((p*b-a*q : K[X]) : K⟦X⟧) := by
+    convert dvd_sub (dvd_mul_of_dvd_right d (q : K⟦X⟧))
+      (dvd_mul_of_dvd_right e (b : K⟦X⟧)) using 1
+    simp only [coe_sub, coe_mul]
+    ring
+  ext i
+  rw [Polynomial.coeff_C_mul_X_pow]
+  split
+  · subst i
+    rfl
+  · by_cases hi : i < m+n+2
+    · rw [← Polynomial.coeff_coe]
+      exact PowerSeries.X_pow_dvd_iff.mp ht i hi
+    · exact coeff_eq_zero_of_natDegree_lt (by omega)
+
 theorem reproduce (h : Pair f m n p q) (ha : a.natDegree ≤ m) (hb : b.natDegree ≤ n)
     (hne : b ≠ 0) (hf : (b : K⟦X⟧) * f = a) : p * b = a * q := by
   exact unique h ⟨ha, hb, hne, by rw [hf, sub_self]; exact dvd_zero _⟩

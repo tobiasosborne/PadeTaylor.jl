@@ -60,7 +60,9 @@ struct WorkingPrecision end
 """
     PadeKernel(m, n[, tolerance])
 
-First dependent column of rows `m+1:m+n` of the jet convolution. Strip common
+For a normal floating entry use one pivoted solve bordered by the
+preceding equation and two additional right-hand sides. Rank loss and
+exact arithmetic use the first dependent column of rows `m+1:m+n` of the jet convolution. Strip common
 initial zeros and normalise `q[0]=1`. The returned `defect` is the number of
 lost orders when Baker normalisation is impossible. The unreduced Frobenius
 pair is recovered by multiplying both polynomials by `t^defect`, up to a unit.
@@ -293,8 +295,10 @@ function evaluation_error end
 """
     errorprofile(a)
 
-A callable monotone estimate of absolute error versus depth from truncation
-and build/evaluation roundoff. No inherited error or ODE information is used.
+Estimate the absolute local error at the signed or complex parameter `t`.
+For Padé the directional denominator comes from
+`PadeTaylor.Approximants.Pade.adjacent`. This is a local estimate without
+inherited error. Use `radial_error` for discs and `read_domain` for rays.
 
 ```julia
 e = errorprofile(build(TaylorKernel(), [1.,1.,1.]))
@@ -303,9 +307,9 @@ e(0.5) <= e(1.)
 """
 function errorprofile end
 """
-    radius_at(profile,tol)
+    radius_at(profile,tol[,direction])
 
-Invert the profile in dimensionless depth. Throws for an empty sublevel set.
+Largest centred read disc in local units, or first exit along a ray. Throws for an empty sublevel set.
 An unbounded set has radius `Inf`.
 
 ```julia
@@ -313,6 +317,31 @@ radius_at(errorprofile(build(TaylorKernel(), ones(8))), 1e-4) < 1
 ```
 """
 function radius_at end
+
+"""
+    radial_error(profile, ρ)
+
+Monotone maximum error over the closed local disc. Numerical angular
+maximisation is used up to the nearest denominator zero.
+
+```julia
+radial_error(errorprofile(build(TaylorKernel(),ones(8))),0.5)>0
+```
+"""
+function radial_error end
+
+"""
+    read_domain(profile, tol)
+
+Star-shaped part of the pointwise sublevel set visible along segments
+from zero. A point beyond an intervening pole is excluded even if the
+pointwise error there is small.
+
+```julia
+0.1im in read_domain(errorprofile(build(TaylorKernel(),ones(12))),1e-8)
+```
+"""
+function read_domain end
 """
     densitycheck(a)
 
@@ -329,7 +358,8 @@ function densitycheck end
 
 Infer the nearest singularity from the jet, in physical distances. A result
 has `kind`, `distance`, `exponent` (local power), and `uncertainty`. A
-`NoSingularity` or `UnresolvedRadius` gives no finite singularity estimate.
+`NoSingularity` indicates no observed obstruction. `UnresolvedRadius` retains
+an estimated length scale with an uncertainty but makes no type claim.
 For the infinite-series limits see Lean `PadeTaylor.Approximants.root_test`
 and `PadeTaylor.Approximants.ratio_test`.
 
@@ -342,7 +372,8 @@ function radius end
     singularities(a)
 
 Physical locations, multiplicities, leading Laurent coefficients, uncertainty,
-residue and proximity flags for the model. A flagged candidate is not evidence
+residue and proximity flags for the model. A `CutFeature` represents a
+pole-zero chain. A flagged candidate is not evidence
 of a pole of the germ. Root analysis is diagnostic and may allocate.
 
 ```julia

@@ -1,61 +1,28 @@
-# Error = local roundoff + sensitivity to data in the tail + truncation.
-# All three amplitudes refer to the same binary reference depth h.
-struct KernelProfile{S}
+# All polynomials are in the local coordinate. The absolute truncation
+# coefficient is stored at a power-of-two depth h to preserve covariance.
+struct KernelProfile{T, S}
+    data::Vector{T}
+    p::Vector{T}
+    q::Vector{T}
+    order::Int
+    m::Int
+    n::Int
     h::S
     base::S
-    slope::S
-    build::S
-    degree::Int
+    roundoff::S
     tail::S
     power::Int
-    rate::S
-    cutoff::S
-    cut::S
-    branch::S
+    denominator::Int
+    cut::Bool
+    limit::S
 end
 struct OracleProfile end
 errorprofile(::ClosedForm) = OracleProfile()
 errorprofile(a::Model) = a.profile
-(::OracleProfile)(ρ) = zero(ρ)
+(::OracleProfile)(t) = zero(real(t))
+radial_error(::OracleProfile, r) = zero(r)
 radius_at(::OracleProfile, tol) = tol >= 0 ? Inf : throw(ArgumentError("Use a nonnegative tolerance."))
-
-@inline function (p::KernelProfile)(ρ)
-    ρ >= 0 || throw(ArgumentError("Supply a nonnegative depth."))
-    x = ρ / p.h
-    r = iszero(p.slope) ? p.base : p.base + p.slope * x
-    iszero(p.build) || (r += p.build * x^p.degree)
-    if !iszero(p.cut)
-        # Uniformise a single radial slit. For sqrt(1-z) the diagonal
-        # error involves the (N+1)st power of this coordinate.
-        u = min(one(x), x * p.cut)
-        w = u / (1 + sqrt(1 - u))^2
-        r += p.branch * w^p.power
-    end
-    iszero(p.tail) && return r
-    # The two neighboring denominators contribute two rms gains. Their
-    # product is a geometric sum in squared depth, clipped at N+1.
-    gain = iszero(p.rate) ? one(x) : inv(max(p.cutoff, one(x) - (p.rate * x)^2))
-    return r + p.tail * x^p.power * gain
-end
-function radius_at(p::KernelProfile{S}, tol) where {S}
-    tol >= p.base || throw(KernelFailure("Empty read domain. Increase precision or the tolerance."))
-    (isinf(tol) || (iszero(p.slope) && iszero(p.build) && iszero(p.tail))) && return S(Inf)
-    lo, hi = zero(S), p.h
-    while p(hi) <= tol
-        lo, hi = hi, 2hi
-        isfinite(hi) || throw(KernelFailure("Radius out of range. Change the local scale."))
-    end
-    while true
-        m = lo + (hi - lo) / 2
-        (lo == m || m == hi) && return lo
-        if p(m) <= tol
-            lo = m
-        else
-            hi = m
-        end
-    end
-    return
-end
+radius_at(p::OracleProfile, tol, dir) = radius_at(p, tol)
 
 _amp(v, i, b) = ldexp(abs(float(v[i + 1])), b * i)
 function _previous(v, k)
@@ -64,31 +31,104 @@ function _previous(v, k)
     end
     return k
 end
-function _next(v, k, b)
-    i = _previous(v, k)
-    j = _previous(v, i - 1)
-    j < 0 && return zero(_measuretype(eltype(v))), k + 1
-    # Continue the observed lattice of occupied powers (e.g. odd jets).
-    step = i - j
-    next = i + step
-    next <= k && return zero(_measuretype(eltype(v))), k + 1
-    a = _amp(v, i, b)
-    return a * (a / _amp(v, j, b)), next
+
+# Estimate the support lattice before computing a ratio. Relative roundoff
+# at a symmetry zero is set by neighbouring occupied terms. The two end
+# bands refine a secant that may start or end on a roundoff-sized sample.
+function _support!(v, N, b, tol)
+    S = _measuretype(eltype(v))
+    exact = _isexact(eltype(v))
+    # Two resolved consecutive coefficients disprove a proper sublattice.
+    if N >= 1 && !iszero(v[1]) && !iszero(v[2])
+        exact && return 1, 0
+        peak = zero(S)
+        for k in 0:min(4, N)
+            peak = max(peak, _amp(v, k, b))
+        end
+        if min(_amp(v, 0, b), _amp(v, 1, b)) > tol.rank * peak
+            return 1, 0
+        end
+    end
+    i = 0
+    while i < N && iszero(v[i + 1])
+        i += 1
+    end
+    j = _previous(v, N)
+    i >= j && return 1, i
+    if !exact
+        @inbounds for k in (i + 1):min(i + N ÷ 4, j - 1)
+            _amp(v, k, b) > _amp(v, i, b) && (i = k)
+        end
+        @inbounds for k in (j - 1):-1:max(j - N ÷ 4, i + 1)
+            _amp(v, k, b) > _amp(v, j, b) && (j = k)
+        end
+        b = fld(exponent(abs(v[i + 1])) - exponent(abs(v[j + 1])), j - i)
+    end
+    start, g = -1, 0
+    @inbounds for k in 0:N
+        iszero(v[k + 1]) && continue
+        if !exact
+            level = _amp(v, k, b)
+            localmax = level
+            for l in max(0, k - 3):min(N, k + 3)
+                localmax = max(localmax, _amp(v, l, b))
+            end
+            level <= tol.rank * localmax && continue
+        end
+        if start < 0
+            start = k
+        else
+            g = gcd(g, k - start)
+            g == 1 && return 1, start
+        end
+    end
+    if g > 1 && !exact
+        for k in 0:N
+            (k < start || (k - start) % g != 0) && (v[k + 1] = zero(eltype(v)))
+        end
+    end
+    return max(1, g), max(0, start)
 end
 
-# The two rational functions agree through degree N. In their first
-# unconstrained coefficient the unknown f[N+1] cancels. Sum the spread
-# on the two sides of the table, avoiding ratios of small residuals.
-function _neighbor!(ws, m, n, b, degree, tol)
+# Estimate a log slope over two successive gaps, with the most recent
+# slope as a safeguard against a disappearing penultimate coefficient.
+function _next(v, k, b, step, tol)
+    S = _measuretype(eltype(v))
+    i = _previous(v, k)
+    i < step && return zero(S), k + 1
+    j = _previous(v, i - step)
+    j < 0 && return zero(S), k + 1
+    l = _previous(v, j - step)
+    gap = i - j
+    a, c = _amp(v, i, b), _amp(v, j, b)
+    next = i + gap
+    if next <= k
+        # The observed gap failed to repeat. Forecast at the first
+        # unknown index rather than extrapolating a known zero.
+        return a * (a / c)^(S(k + 1 - i) / gap), k + 1
+    end
+    recent = a / c
+    l < 0 && return a * recent, next
+    previous = _amp(v, l, b)
+    if i - j == j - l
+        trend = sqrt(a / previous)
+        return a * max(trend, min(recent, sqrt(trend))), next
+    end
+    return a * (a / previous)^(S(gap) / (i - l)), next
+end
+
+# For gapped jets compare distinct entries in the table of the occupied
+# powers. The unknown next input term cancels, just as on the dense table.
+function _neighbor!(ws, m, n, b, degree, tol, step)
     T = eltype(ws.data)
     S = _measuretype(T)
     h = _isexact(T) ? 0 : b
     j, _ = _dependence!(ws, m, n, tol)
     V = ws.witness
     iszero(V[1, j]) && return zero(S)
-    k = m + n + 1
+    k = m + n + step
     acc = zero(T)
-    for i in 1:max(j - 1, degree)
+    for i in step:max(j - 1, degree)
         x = i < j ? V[i + 1, j] / V[1, j] : zero(T)
         y = i <= degree ? _weight(ws.q[i + 1], h * i) : zero(T)
         acc += (x - y) * ws.w[k + 1 - i]
@@ -96,38 +136,56 @@ function _neighbor!(ws, m, n, b, degree, tol)
     return ldexp(S(abs(acc)), (b - h) * k)
 end
 
-function _profile(ws::KernelWorkspace{T}, k, N, m, n, d, cond, b, R) where {T}
+# Linearise qf=p with fixed contact. The error in p/q has numerator
+# trunc_N(q² δf). The first term lost by truncation is an uncertainty
+# in the neighbour spread even when both fitted entries nearly coincide.
+function _spread_noise(ws, n, N, b, e)
+    v = zero(e)
+    n == 0 && return v
+    @inbounds for k in 1:min(2n, N + 1)
+        s = zero(eltype(ws.q))
+        @simd for j in max(0, k - n):min(k, n)
+            s += ws.q[j + 1] * ws.q[k - j + 1]
+        end
+        v += abs(s * ws.data[N + 2 - k])
+    end
+    return ldexp(e * v, b * (N + 1))
+end
+
+function _profile(ws::KernelWorkspace{T}, k, N, m, n, d, spread, b, R, stride, offset, tol, suspect, limit) where {T}
     S = _measuretype(T)
     h = ldexp(one(S), b)
     u = ws.data
     e = _isexact(T) ? zero(S) : eps(S)
-    head = _amp(u, 0, b)
-    slope = N == 0 ? zero(S) : 4e * _amp(u, 1, b)
-    last = maximum(i -> _amp(u, i, b), max(0, N - 2):N)
-    base = 4e * head
-    degree = max(1, N)
-    rate = zero(S)
-    cut, branch = zero(S), zero(S)
-    noise = e * last
-    a, power = _next(u, N, b)
+    base = e * _amp(u, offset, b)
+    if !iszero(e) && N >= 2
+        # The scale at the origin must also reflect the uncertainty
+        # of translating a jet by working precision.
+        base = max(base, e * _amp(u, 1, b), e * _amp(u, 2, b))
+    end
+    power = N + 1
+    cut = false
+    denom = 0
     if k isa TauKernel
         H = _height(k.density)
-        a, power = _next(ws.q, n, b)
-        # Exact terminal zeros are information. A polynomial τ such as
-        # 1-t leaves no truncation residual in the given jet.
+        step = gcd(stride, offset + H)
+        a, power = _next(ws.q, n, b, step, tol)
         if power <= N + H && _previous(ws.q, N + H) == n
             a = zero(S)
         end
+        # On an order-two Cauchy envelope the ratio over a support
+        # gap s falls like n^(-s/2). Advance it by one gap.
+        if n > step && power == n + step
+            a *= (S(n) / power)^(S(step) / 2)
+        end
         power = max(1, power - H)
-        a *= 2
-        # Differentiating the first neglected term restores physical units.
-        r = S(abs(_logweight(k.density)))
-        a *= r * (power + H) / h / S(R)
-        for l in 1:(H - 1)
+        a *= 2S(abs(_logweight(k.density)))
+        for l in H:-1:1
             a *= (power + l) / h / S(R)
         end
-        noise *= sqrt(S(N + 1))
-    elseif k isa PadeKernel
+        denom = _factorial_decay_safe(u, N) ? 3 : 1
+    elseif k isa PadeKernel && k.n > 0
+        denom = 2
         if d > 0
             power = N + 1 - d
             v = zero(T)
@@ -135,52 +193,100 @@ function _profile(ws::KernelWorkspace{T}, k, N, m, n, d, cond, b, R) where {T}
                 v += ws.q[i + 1] * u[power + 1 - i]
             end
             a = ldexp(S(abs(v)), b * power)
-        elseif n < k.n && m < k.m
+        elseif !iszero(spread)
+            a = spread
+        else
+            gap = stride - mod(N - offset, stride)
+            power = N + gap
             a = zero(S)
-        elseif k.n > 0
-            tol = _settings(k, T)
-            a = _neighbor!(ws, k.m + 1, k.n - 1, b, n, tol)
-            k.m > 0 && (a += _neighbor!(ws, k.m - 1, k.n + 1, b, n, tol))
-            power = N + 1
-            i = _previous(u, N)
-            j = _previous(u, i ÷ 2)
-            if i > j >= 0
-                rate = (_amp(u, i, b) / _amp(u, j, b))^(one(S) / (i - j))
-            end
-        end
-        if d == 0 && n > 0
-            info = _radius(u, N, one(S))
-            if info isa RadiusEstimate && info.kind != Pole
-                cut = h / info.distance
-                branch = max(head, S(abs(float(u[2]))) * info.distance) / sqrt(S(N + 1))
-            end
-        end
-        # Forward errors in coefficients may be large while their quotient
-        # is stable. Use the actual coefficient majorant for the latter.
-        if !_isexact(T)
-            pnorm = sum(i -> _amp(ws.p, i, b), 0:m)
-            qnorm = sum(i -> _amp(ws.q, i, b), 0:n)
-            # With compensated Horner the leading uncertainty is in the
-            # shared build data. Count that scale once for both polynomials.
-            slope += e * (iszero(cut) ? pnorm + qnorm * head : max(pnorm, qnorm * head))
-            if m + n < N - 1
-                # A rank-reduced denominator can dominate rounding already
-                # at low orders, even for an exactly reproducible quotient.
-                degree = max(1, m, n)
-                noise = e * (pnorm + qnorm * head)
-                if d == 0 && m < k.m && n < k.n && n > 0
-                    # A second reciprocal factor occurs when a perturbation
-                    # in the denominator is propagated through the quotient.
-                    rate = _amp(ws.q, n, b)^(one(S) / n)
-                    power = N + 1
-                    a = e * qnorm * head * rate^power
+            # Skip non-normal blocks, including the two adjacent columns
+            # that round to the same reduced entry on a symmetry lattice.
+            for shift in stride:max(k.m, k.n)
+                left = shift <= k.m ? _neighbor!(ws, k.m - shift, k.n + shift, b, n, tol, gap) : zero(S)
+                right = shift <= k.n ? _neighbor!(ws, k.m + shift, k.n - shift, b, n, tol, gap) : zero(S)
+                a = left + right
+                if !iszero(a)
+                    if shift > stride && min(left, right) > 0
+                        a = sqrt(left) * sqrt(right)
+                    end
+                    break
                 end
+                # A relation with slack on both sides may reproduce a
+                # rational function exactly through all given data.
+                m + n + 2stride < N && break
             end
         end
+        # A long terminal gap can put all neighbours in the same
+        # polynomial block. Absence of a spread is then no evidence for
+        # zero truncation (for example at a lacunary natural boundary).
+        if iszero(a) && n == 0 && m < N
+            a, power = _next(u, N, b, stride, tol)
+        end
+        if !iszero(e) && power == N + 1 && n > 0
+            a += _spread_noise(ws, n, N, b, e)
+        end
+        if n > 0
+            info = _radius(u, N, one(S))
+            cut = info isa RadiusEstimate && info.kind != Pole
+        end
+    else
+        a, power = _next(u, N, b, stride, tol)
     end
-    h > 0 && all(isfinite, (h, base, slope, noise, a, rate, cut, branch)) || throw(KernelFailure("Error estimate overflow. Rescale or increase precision."))
-    return KernelProfile(h, base, slope, noise, degree, a, power, rate, inv(S(N + 1)), cut, branch)
+    h > 0 && all(isfinite, (h, base, a)) || throw(KernelFailure("Error estimate overflow. Rescale or increase precision."))
+    return KernelProfile(u, ws.p, ws.q, N, m, n, h, base, e, a, power, denom, cut, suspect ? limit : S(Inf))
 end
+
+@inline function _normpoly(v, n, r)
+    x = abs(float(v[n + 1]))
+    @inbounds for i in n:-1:1
+        x = muladd(x, r, abs(float(v[i])))
+    end
+    return x
+end
+
+# An rms data term, one absolute polynomial majorant for the numerator
+# and one for the denominator. The two reciprocals are essential at poles.
+@inline function _parts(p, r)
+    tail = iszero(p.tail) ? zero(p.tail) : p.tail * (r / p.h)^p.power
+    e = p.roundoff
+    a = p.base
+    if !iszero(e)
+        x = zero(a)
+        @inbounds for i in (p.order + 1):-1:1
+            x = max(r * x, abs(float(p.data[i])))
+        end
+        a += 2e * x
+    end
+    p.denominator == 0 && return (a + tail, zero(a), zero(a))
+    if p.denominator == 1 || p.denominator == 3
+        if p.denominator == 3
+            # For an entire input, the product of its known polynomial
+            # with τ also resolves terms beyond the contact order. Track
+            # their scale when the truncated exponential grows rapidly.
+            high = zero(a)
+            @inbounds for i in p.order:-1:1
+                high = r * (high + abs(float(p.data[i + 1])))
+            end
+            tail += high * r^p.n * abs(float(p.q[p.n + 1]))
+        end
+        return (a, tail, a * _normpoly(p.q, p.n, r))
+    end
+    num = e * _normpoly(p.p, p.m, r)
+    den = p.base * _normpoly(p.q, p.n, r)
+    return (a, num, tail + den)
+end
+@inline function _assemble(w, q)
+    iszero(q) && return oftype(float(q), Inf)
+    return w[1] + (w[2] + w[3] / q) / q
+end
+@inline function (p::KernelProfile)(t)
+    r = abs(float(t))
+    r >= p.limit && return oftype(p.base, Inf)
+    q = abs(first(_horner(p.q, p.n, float(t), Val(1))))
+    return _assemble(_parts(p, r), q)
+end
+
+_factorial_decay_safe(u, N) = N >= 6 && _factorial_decay(u, N)
 _decay(ws, k, N, n, b, tol) = (false, one(_measuretype(eltype(ws.q))))
 function _decay(ws, k::TauKernel, N, n, b, tol)
     S = _measuretype(eltype(ws.q))
@@ -192,8 +298,18 @@ function _decay(ws, k::TauKernel, N, n, b, tol)
     u, v, w = _amp(q, i, b), _amp(q, j, b), _amp(q, l, b)
     r = (v / u)^(one(S) / (i - j))
     s = (w / v)^(one(S) / (j - l))
-    # A geometric or algebraic tail has an asymptotically stationary
-    # ratio, unlike the factorial decay of a finite-order entire function.
-    unresolved = abs(r / s - 1) * i < inv(sqrt(S(i))) && u * r^i > tol.rank
-    return unresolved, ldexp(r, b)
+    stationary = abs(r / s - 1) * i < inv(sqrt(S(i))) && u * r^i > tol.rank
+    info = _radius(ws.data, N, one(S))
+    mismatch = info isa RadiusEstimate && info.kind == Pole && info.exponent_error < inv(sqrt(S(N))) &&
+        abs(info.exponent + _height(k.density)) > info.exponent_error
+    # Compare convergence at the scale of the original jet. A stationary
+    # ratio far out in a decaying tau tail does not indicate a residual
+    # singularity at the first obstruction of u.
+    if info isa NoSingularity
+        stationary = false
+    else
+        scale = info.distance
+        stationary &= abs(float(q[i + 1])) * scale^i > sqrt(tol.noise) * _normpoly(q, i, scale)
+    end
+    return stationary || mismatch, ldexp(r, b)
 end

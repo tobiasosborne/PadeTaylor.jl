@@ -1,4 +1,5 @@
-struct Feature{S}
+abstract type AbstractFeature{S} end
+struct Feature{S} <: AbstractFeature{S}
     location::Complex{S}
     multiplicity::Int
     leading::Complex{S}
@@ -7,9 +8,34 @@ struct Feature{S}
     small_residue::Bool
     near_zero::Bool
     unresolved::Bool
+    supported::Bool
+end
+"""
+    CutFeature
+
+An alternating chain of poles and zeros with a putative branch endpoint,
+a direction and a physical location uncertainty. No isolated pole order
+is assigned to a cut.
+
+```julia
+f = [0.; -1 ./ (1:30)]
+any(p -> p isa CutFeature, singularities(build(PadeKernel(15,15), f)))
+```
+"""
+struct CutFeature{S} <: AbstractFeature{S}
+    location::Complex{S}
+    direction::Complex{S}
+    error::S
+    members::Int
+end
+function Base.getproperty(c::CutFeature, s::Symbol)
+    s === :spurious && return false
+    s === :unresolved && return true
+    s === :multiplicity && return 0
+    return getfield(c, s)
 end
 function Base.getproperty(p::Feature, k::Symbol)
-    k === :spurious && return p.small_residue || p.near_zero
+    k === :spurious && return !p.supported && (p.small_residue || p.near_zero)
     return getfield(p, k)
 end
 Base.propertynames(p::Feature, private::Bool = false) = (fieldnames(typeof(p))..., :spurious)
@@ -107,7 +133,41 @@ end
 # The splitting scale grows as ε^(1/l). Proximity only proposes a
 # cluster. Every lower derivative must nearly vanish at the polished
 # centre, relative to its own absolute Horner majorant.
-function _group(p, roots, indices, tol, cluster)
+struct AlgebraicRoots end
+# A Padé difference c t^k/q² induces a perturbation c t^k/p of
+# the denominator. The tau model needs the omitted term before the
+# logarithmic derivatives. Add rounding in the absolute polynomial.
+function _perturbation(a, z)
+    e = a.profile
+    r = abs(z)
+    arithmetic = (a.order + 1) * e.roundoff * _normpoly(a.q, a.n, r)
+    amplitude = e.tail * (r / e.h)^e.power
+    if a.kernel isa PadeKernel
+        v = abs(first(_horner(a.p, a.m, z, Val(1))))
+        iszero(v) && return arithmetic
+        amplitude /= v
+    else
+        H = _height(a.kernel.density)
+        amplitude /= abs(_logweight(a.kernel.density))
+        for i in 1:H
+            amplitude *= a.scale * r / (e.power + i)
+        end
+        # A near-cancellation in either of the last two coefficients can
+        # conceal a term large enough to move a zero. The order-two
+        # Cauchy envelope fitted to a trailing window gives a second
+        # scale, before the quotient is differentiated.
+        if !iszero(e.tail)
+            k = e.power + H
+            for i in max(1, a.n - isqrt(a.n)):a.n
+                sample = abs(float(a.q[i + 1])) * r^i
+                amplitude = max(amplitude, sample^(oftype(r, k) / i) * (oftype(r, i) / k)^(oftype(r, k) / 2))
+            end
+        end
+    end
+    return arithmetic + amplitude
+end
+
+function _group(p, roots, indices, tol, cluster, model, b)
     S = typeof(real(first(roots)))
     seed = roots[first(indices)]
     if !iszero(cluster)
@@ -119,25 +179,34 @@ function _group(p, roots, indices, tol, cluster)
             # (2|z|)^l, and the distance between two roots spans a diameter.
             backward = length(p)^2 * tol.refine
             relative = max(cluster, 4 * backward^(one(S) / l))
-            spread <= relative * abs(seed) || continue
+            # Within one angular resolution element test truncation as
+            # well as pure polynomial rounding. Farther apart we demand
+            # the much stronger coefficientwise backward test.
+            candidate = !(model isa AlgebraicRoots) && spread * (model.order + 1) <= abs(seed)
+            (candidate || spread <= relative * abs(seed)) || continue
             mean = sum(i -> roots[indices[i]], 1:l) / l
             r = _polish(p, mean, l, spread, tol)
             (r.unresolved || abs(r.z - mean) > spread + tol.refine * abs(seed)) && continue
+            extra = zero(S)
+            if candidate
+                δ = _perturbation(model, _binary(r.z, b))
+                # q(z+h) ≈ D^l q(z) h^l/l!. Distinguish a split root
+                # from resolvable curvature using the predicted diameter.
+                coeff = abs(last(_horner(p, length(p) - 1, r.z, Val(l + 1))))
+                if isfinite(δ) && !iszero(coeff) && spread <= 2 * (δ / coeff)^(one(S) / l)
+                    extra = δ
+                end
+            end
             q = p
             valid = true
             for k in 1:l
                 bound = first(_majorants(q, length(q) - 1, r.z, Val(1)))
-                allowance = backward
-                # A Darboux-supported double pole may split from truncation
-                # even if the arithmetic is exact.
-                if l == 2 && k == 1 && cluster > tol.cluster
-                    allowance = max(allowance, cluster^2)
-                end
-                if abs(evalpoly(r.z, q)) > bound * allowance
+                if abs(evalpoly(r.z, q)) > bound * backward + extra
                     valid = false
                     break
                 end
                 q = _polyderivative(q)
+                candidate && (extra *= (model.order + 1) / abs(r.z))
             end
             valid && return r
         end
@@ -145,7 +214,7 @@ function _group(p, roots, indices, tol, cluster)
     return _polish(p, seed, 1, zero(S), tol)
 end
 
-function _roots(v, tol, cluster = tol.cluster)
+function _roots(v, tol, cluster = tol.cluster, model = AlgebraicRoots())
     S = _measuretype(eltype(v))
     result = _Root{S}[]
     n = _previous(v, length(v) - 1)
@@ -164,7 +233,7 @@ function _roots(v, tol, cluster = tol.cluster)
     for i in eachindex(roots)
         used[i] && continue
         indices = sort!([j for j in i:length(roots) if !used[j]], by = j -> abs(roots[j] - roots[i]))
-        r = _group(p, roots, indices, tol, cluster)
+        r = _group(p, roots, indices, tol, cluster, model, b)
         for l in 1:r.count
             used[indices[l]] = true
         end
@@ -226,21 +295,47 @@ functionzeros(a::ClosedForm) = a.roots
 singularities(a::Model{TaylorKernel}) = Feature{_measuretype(eltype(a.p))}[]
 
 function _poles(a, tol)
-    cluster = tol.cluster
-    if a.kernel isa PadeKernel
-        # A double pole supported by the jet may be split by truncation,
-        # even at arbitrarily high working precision.
-        r = radius(a)
-        if r isa RadiusEstimate && r.kind == Pole && round(r.exponent) == -2
-            cluster = max(cluster, inv(typeof(cluster)(a.order)^2))
-        end
-    end
-    return _roots(a.q[1:(a.n + 1)], tol, cluster)
+    return _roots(a.q[1:(a.n + 1)], tol, tol.cluster, a)
 end
 
-function _feature(a, r, l, lead, res, small, close)
+# For a sole pole the ratios furnish an overdetermined independent
+# estimate of its location. Check every coefficient before using this
+# much tighter structured error in place of a table comparison.
+function _single_mode(a, r)
+    (a.kernel isa PadeKernel && r.count == a.n && a.order >= r.count && !iszero(a.data[2])) || return NoFit()
+    tol = _settings(a.kernel, eltype(a.data))
+    z = r.count * float(a.data[1]) / float(a.data[2])
+    iszero(z) && return NoFit()
+    for i in 1:a.order
+        left = i * z * float(a.data[i + 1])
+        right = (r.count + i - 1) * float(a.data[i])
+        abs(left - right) <= tol.refine * (abs(left) + abs(right)) || return NoFit()
+    end
+    return z
+end
+
+function _feature(a, r, l, lead, res, small, close, supported = false, uncertain = false)
     S = typeof(r.error)
-    return Feature{S}(a.centre + a.scale * r.z, l, lead, res, r.error * a.scale, small, close, r.unresolved)
+    err = r.error
+    if !iszero(lead)
+        δ = _perturbation(a, r.z)
+        k = r.count
+        c = abs(last(_horner(a.q, a.n, r.z, Val(k + 1))))
+        # The polished centre solves D^(k-1)q=0. Bound perturbations
+        # of this derivative on the local scale |z|/(N+1).
+        single = _single_mode(a, r)
+        if !(single isa NoFit)
+            err += abs(single - r.z) + eps(S) * abs(single) * (a.order + 1)
+        elseif iszero(c) || !isfinite(δ)
+            uncertain = true
+        else
+            err += δ * ((a.order + 1) / abs(r.z))^(k - 1) / (k * c)
+        end
+        uncertain |= !isfinite(err) || err * (a.order + 1) > abs(r.z) || a.suspect
+    end
+    z = a.centre + a.scale * r.z
+    physical = err * a.scale + eps(S) * (abs(a.centre) + abs(a.scale * r.z))
+    return Feature{S}(z, l, lead, res, physical, small, close, r.unresolved || uncertain, supported)
 end
 function singularities(a::Model{<:TauKernel})
     tol = _settings(a.kernel, eltype(a.q))
@@ -268,23 +363,91 @@ function _laurent(p, q, z, l)
     h = _divide(_horner(p, length(p) - 1, z, Val(l)), _horner(q, length(q) - 1, z, Val(l)), Val(l))
     return first(h), last(h)
 end
-function singularities(a::Model{<:PadeKernel})
+# A ray carrying at least three alternating pole-zero pairs is
+# evidence for a cut. Ignore near-coincident Froissart pairs.
+function _cut_axis(poles, zeros, N, tol)
+    for seed in poles
+        axis = seed.z / abs(seed.z)
+        previous = zero(abs(seed.z))
+        count = 0
+        for r in poles
+            w = r.z / axis
+            (real(w) > 0 && abs(imag(w)) * (N + 1) <= real(w)) || continue
+            if !iszero(previous)
+                for z in zeros
+                    v = z.z / axis
+                    if previous < real(v) < real(w) && abs(imag(v)) * (N + 1) <= real(v) &&
+                            min(real(v) - previous, real(w) - real(v)) > tol.distance * real(v)
+                        count += 1
+                        break
+                    end
+                end
+            end
+            previous = real(w)
+        end
+        count >= 3 && return axis
+    end
+    return NoFit()
+end
+
+function _analysis(a::Model{<:PadeKernel})
     tol = _settings(a.kernel, eltype(a.q))
     p = complex.(float.(_numerator(a)))
     q = complex.(float.(a.q[1:(a.n + 1)]))
     S = _measuretype(eltype(a.p))
-    results = Feature{S}[]
-    a.n == 0 && return results
+    info = _radius(a.data, a.order, a.scale)
+    results = Union{Feature{S}, CutFeature{S}}[]
+    a.n == 0 && return info, results
     zeros = all(iszero, p) ? _Root{S}[] : _roots(p, tol)
-    for r in _poles(a, tol)
+    poles = _poles(a, tol)
+    axis = _cut_axis(poles, zeros, a.order, tol)
+    if !(axis isa NoFit)
+        chain = [
+            r for r in poles if abs(r.z / abs(r.z) - axis) * (a.order + 1) <= 2 &&
+                !any(z -> abs(z.z - r.z) <= tol.distance * abs(r.z), zeros)
+        ]
+        isempty(chain) && throw(KernelFailure("Unresolved pole-zero chain. Increase the jet precision."))
+        distance = abs(first(chain).z) * a.scale
+        width = distance / sqrt(S(a.order + 1))
+        if info isa RadiusEstimate && info.kind != Pole && abs(info.distance - distance) <= width
+            width = max(width, info.uncertainty)
+            distance = info.distance
+        else
+            if info isa RadiusEstimate
+                width = max(width, abs(info.distance - distance) + info.uncertainty)
+            end
+            info = UnresolvedRadius(distance, width)
+        end
+        push!(results, CutFeature{S}(a.centre + distance * axis, axis, width, length(chain)))
+        filter!(r -> !(r in chain), poles)
+    end
+    for r in poles
         lead, res = _laurent(p, q, r.z, r.count)
         scale = maximum(i -> abs(float(a.data[i + 1])) * abs(r.z)^i, 0:min(a.order, 2))
         small = abs(lead) <= tol.residue * scale * abs(r.z)^r.count
         close = any(x -> abs(x.z - r.z) <= tol.distance * abs(r.z), zeros)
-        push!(results, _feature(a, r, r.count, lead * a.scale^r.count, res * a.scale, small, close))
+        strong = info isa RadiusEstimate && info.kind == Pole && info.exponent_error < 1 &&
+            abs(info.exponent + r.count) <= info.exponent_error &&
+            abs(info.distance - a.scale * abs(r.z)) <= info.uncertainty + sqrt(eps(S)) * info.distance
+        # A tiny residue can be real if the jet independently resolves
+        # its pole. Preserve both raw flags and record that evidence.
+        uncertain = info isa NoSingularity || (info isa RadiusEstimate && info.exponent_error >= 1)
+        if r.count == 1 && any(s -> s.z != r.z && abs(s.z - r.z) * (a.order + 1) < abs(r.z), poles)
+            uncertain = true
+        end
+        push!(results, _feature(a, r, r.count, lead * a.scale^r.count, res * a.scale, small, close, strong, uncertain))
     end
-    return results
+    if info isa UnresolvedRadius
+        i = findfirst(r -> !r.unresolved && !r.spurious, results)
+        if i !== nothing
+            distance = abs(results[i].location - a.centre)
+            info = UnresolvedRadius(distance, max(info.uncertainty, abs(distance - info.distance)))
+        end
+    end
+    return info, results
 end
+radius(a::Model{<:PadeKernel}) = first(_analysis(a))
+singularities(a::Model{<:PadeKernel}) = last(_analysis(a))
 function functionzeros(a::Model)
     tol = _settings(a.kernel, eltype(a.q))
     roots = _roots(_numerator(a), tol)
