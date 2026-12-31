@@ -22,6 +22,10 @@ export SimplePole, DoublePole, LogDensity, Approximant, ClosedForm, DensityMisma
 export build, build!, derivatives, evaluation_error, radius, singularities, functionzeros
 export errorprofile, radius_at, read_domain, radial_error, CutFeature, UnboundedTail
 
+# `scripts/cap` sets PADETAYLOR_WORKLOAD=0: in development the source changes more often than it is loaded,
+# and precompiling everything at every change takes a minute.
+const PRECOMPILE_ALL = get(ENV, "PADETAYLOR_WORKLOAD", "1") != "0"
+
 include("errors.jl")
 
 include("series/scalars.jl")
@@ -102,6 +106,6 @@ module Workload
     end
 
 end
-Workload.run()
+PRECOMPILE_ALL && Workload.run()
 
 end

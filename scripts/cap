@@ -19,6 +19,7 @@ fi
 cpu_list=$(IFS=,; echo "${cores[*]}")
 # Many agents share the slice. Lake starts one compiler per task thread, and each may hold 1 to 3 GB.
 export JULIA_NUM_THREADS=6 JULIA_NUM_GC_THREADS=2 OPENBLAS_NUM_THREADS=1 LEAN_NUM_THREADS=6
+export PADETAYLOR_WORKLOAD=${PADETAYLOR_WORKLOAD:-0}
 # Julia locks the precompilation of a package per depot, whatever the project, so worktrees that share one
 # compile it one at a time. Each worktree gets a depot of its own in front of the user's.
 if [[ -z ${JULIA_DEPOT_PATH:-} ]]; then

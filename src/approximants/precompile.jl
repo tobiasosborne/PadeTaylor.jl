@@ -1,7 +1,7 @@
 # Building and reading approximants repeatedly uses these method instances.
 # Specialise on the field and the density, independently of jet order. The
 # 256-bit instances take longer to compile than a whole path takes to run.
-if ccall(:jl_generating_output, Cint, ()) != 0
+if PRECOMPILE_ALL && ccall(:jl_generating_output, Cint, ()) != 0
     for T in (Float64, ComplexF64, BigFloat, Complex{BigFloat})
         S = _measuretype(T)
         P = KernelProfile{T, S}
