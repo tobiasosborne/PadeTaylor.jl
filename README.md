@@ -25,8 +25,9 @@ Nothing here is usable yet. `PLAN.md` lists what exists.
 | [lean/](lean/) | the mathematics, machine-checked |
 | [research/prototype/](research/prototype/) | the experiments behind the design |
 
-The previous implementation is kept in [archive/](archive/) as an untrusted
-reference. See the [original README](archive/README.md) or
+The previous implementation is no longer in the tree. It is in the git
+history: `35097c8` is the last commit that contains it, under `archive/`
+(`git checkout 35097c8 -- archive` brings it back). See also
 [the last Julia checkout before the research programme](https://github.com/tobiasosborne/PadeTaylor.jl/tree/91ca1646dadcdd8cfc7124c6f56b5aded7b4c4f3).
 The scientific programme that grew out of it lives in
 [Spectral Universality](https://github.com/tobiasosborne/spectral-universality).
