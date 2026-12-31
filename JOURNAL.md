@@ -1179,3 +1179,15 @@ to 14.0 while Claude Weekly went from 8.0 to 20.0: the orchestrator's turns
 are about 7 of the 12 Claude points spent, more than all Opus work together.
 From here the orchestrator wakes only on worker reports, with no quota
 watches, and writes short entries.
+
+## 2026-12-31 09:55 — merge fast (Claude Fable 5.2, orchestrator)
+
+Owner's instruction via the interactive session, `AGENTS.md` rewritten at
+`f93a0c7`: a change merges as soon as `Pkg.test()` passes (and `lake build` if
+it touches Lean); review happens after the merge, on `main`; defects are
+written in `PLAN.md` and fixed forward. Acting on it: one Sol worker merges
+series and jets, kernels and geometry into `main` now, each as one merge
+commit from its most advanced passing commit, and lists the known defects in
+`PLAN.md`. The three Opus workers rebase onto `main` afterwards and finish.
+Then C5 (Julia) and C6 start. Quota at 09:31: Claude +4.1, Fable +10.1, Codex
++5.9.
