@@ -171,7 +171,7 @@ end
 
 function Base.:^(x::Tracer, m::Integer)
     m == 0 && return one(x)
-    m < 0 && return inv(x^(-m))
+    m < 0 && return inv(x^(-widen(m)))
     result, base = nothing, x
     while true
         isodd(m) && (result = result === nothing ? base : result * base)

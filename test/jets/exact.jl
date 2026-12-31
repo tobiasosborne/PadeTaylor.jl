@@ -33,6 +33,19 @@ exact_jet(p, c::Case, scale, n) = jet(p, c.centre, c.state, scale, n)
     @test jet(ODE((z, u, p) -> -(1 + z)^(-3 // 2) / 4; order = 2), big(0) // 1, (1, 1 // 2), 1, 20) == half
 end
 
+# oracle: exact binomial coefficients and u″(0) = m for u′ = (1 + z)^m
+@testset "Smallest machine integer as an exponent" begin
+    m = typemin(Int)
+    a = Series([1, 1, 0] .// big(1))
+    @test a^m == Series([1, big(m), big(m) * (big(m) - 1) ÷ 2] .// big(1))
+    f(z, u) = (1 + z)^m
+    r = 0x1.0p-64
+    expected = Series([1.0, r, (r * m) * r / 2])
+    for rhs in (f, Opaque(f))
+        @test jet(ODE(rhs; order = 1), 0.0, 1.0, r, 2) == expected
+    end
+end
+
 # Shared subexpressions are found by comparing nodes with their constants.
 # oracle: exact the same right-hand side written without the pair of similar nodes
 @testset "Nodes that differ only in a constant" begin

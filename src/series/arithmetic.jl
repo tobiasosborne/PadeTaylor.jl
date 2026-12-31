@@ -311,7 +311,7 @@ Base.:/(c::Number, b::Series) = c * inv(b)
 # coefficient. Miller's recurrence (`pow!`) needs fewer operations from the
 # seventh power on, but divides by a_0 and amplifies rounding when a_0 is small.
 function Base.:^(a::Series, m::Integer)
-    m < 0 && return inv(a^(-m))
+    m < 0 && return inv(a^(-widen(m)))
     m == 0 && return one(a)
     base = a
     for _ in 1:trailing_zeros(m)

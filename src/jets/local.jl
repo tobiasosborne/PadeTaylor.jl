@@ -112,7 +112,7 @@ end
     return L(q, combine(p -> times(p, v), r -> times(negate(times(q, r)), v), x, y))
 end
 Base.://(x::Local, y::Local) = x / y
-Base.:^(x::Local, m::Integer) = m == 0 ? one(x) : m < 0 ? inv(x^(-m)) : Base.power_by_squaring(x, m)
+Base.:^(x::Local, m::Integer) = m == 0 ? one(x) : m < 0 ? inv(x^(-widen(m))) : Base.power_by_squaring(x, m)
 Base.literal_pow(::typeof(^), x::Local, ::Val{p}) where {p} = x^p
 Base.:^(x::Local, r::Rational) = fractional(x, r)
 Base.:^(x::Local, r::AbstractFloat) = fractional(x, r)
