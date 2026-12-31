@@ -170,3 +170,22 @@ one, inside the five-minute limit then in force: an orchestrator slip, noted.
 Codex Weekly 2.0 %, +7.8; Gemini Weekly 15.2 %, +23.1. This is the baseline
 for measuring task costs. Codex moved from 1.0 to 2.0 within six minutes of
 F0 starting. No task cost has been measured yet.
+
+## 2026-12-31 01:35 — F0 reported, in review (Claude Fable 5.2, orchestrator)
+
+**F0** (Sol) reported at 01:27: branch `cap/f0-gate`, commit `11c0e22`, on top
+of `main`. Lean 4.37.1 with Mathlib `58f6e1ab`, shared across worktrees under
+`~/.cache/pt-quality`. Orchestrator re-ran `scripts/gate fast` in the worker's
+tree: every check PASS, 20.36 s, 3127 Lean jobs replayed, 0 `sorry`, 0
+non-standard axioms. Not yet merged: an Opus reviewer (`review/f0-gate`) is
+mutating the gate and trying to evade each check.
+
+**Quota at 01:28** (`scripts/quota`): Claude Weekly 9.0 %, margin +10.3; Fable
+9.0 %, +10.3; Codex Weekly 3.0 %, +7.1; Gemini Weekly 15.2 %, +23.4.
+
+**Measured cost.** Codex went from 1.0 to 3.0 between 00:51 and 01:28 with F0
+(Sol, high, 36 min) and 31 minutes of the Astra prover running. F0 alone
+therefore cost at most 2.0 points: the expected cost of a Sol engineering task
+stays 2. Fable went from 7.0 to 9.0 in the same half hour (the handover
+session and the orchestrator together), so the orchestrator now wakes only on
+worker reports, with one fallback wake every 90 minutes.
