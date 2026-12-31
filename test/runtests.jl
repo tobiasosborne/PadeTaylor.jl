@@ -40,3 +40,4 @@ include("atlas/taylor_data.jl")
 include("surfaces/paths.jl")
 
 include("curves/implicit.jl")
+include("curves/theta.jl")
