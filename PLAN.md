@@ -115,5 +115,13 @@ None has been checked on `main` by running it.
 - Kernels: `_denoise!` in `PadeKernel` drops a faint `1e-14` pole lane
   (`<= 1024*eps`), leaving `tail = 0`, understating error by ~6.6e5 and admitting
   points with error `4.9e-6` inside `read_domain(e, 1e-10)`.
+- Engine: an atlas never owns a pole. A chart's read disc is where the absolute
+  error meets the tolerance, so it stops short of every pole, and `poles`
+  reports only poles that their chart owns. For `u = 1/(z − 1)²` the first
+  chart locates the pole to `4e-15` with read radius 0.87; `cover!` then stalls
+  at 195 charts, none closer than 0.015, and `poles` returns nothing
+  (`test/atlas/poles.jl`). On the classical solutions of P II to P VI: none of
+  69 poles. A chart needs an error measure that stays finite through a pole,
+  relative or chordal, for reads, and its germ disc kept clear of the pole.
 - ~~Geometry: four ways to get a false "covered" were found. They are reported
   fixed in the merged code.~~ (verified fixed on `main` against an independent exact rational oracle)

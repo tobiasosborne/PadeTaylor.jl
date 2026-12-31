@@ -43,6 +43,7 @@ wants("geometry") && include("geometry/runtests.jl")
 
 wants("atlas") && include("atlas/interface.jl")
 wants("atlas") && include("atlas/growth.jl")
+wants("atlas") && include("atlas/poles.jl")
 wants("atlas") && include("atlas/taylor_data.jl")
 wants("surfaces") && include("surfaces/paths.jl")
 wants("surfaces") && include("surfaces/transport.jl")
