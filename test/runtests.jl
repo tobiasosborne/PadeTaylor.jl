@@ -34,3 +34,5 @@ include("jets/workspace.jl")
 
 include("approximants/runtests.jl")
 include("geometry/runtests.jl")
+
+include("atlas/interface.jl")

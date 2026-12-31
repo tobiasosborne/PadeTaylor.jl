@@ -1,0 +1,120 @@
+export Atlas, glue!, restrict, pullback, compare, nerve, poles, defects, GlueMismatch
+
+"""
+    Atlas(problem, seed::Germ; tol=1e-10, germ_tol=tol/100, kernel, order, maker)
+    Atlas(problem, first::Chart; tol, germ_tol, maker=nothing)
+    Atlas(problem=nothing; tol, germ_tol, maker=nothing, T=Float64)
+
+An indexed family of sections. With a germ, construct the first chart by
+[`makechart`](@ref). With no seed, add charts with [`glue!`](@ref).
+`A(z)` reads the chart of least depth, breaking ties in insertion order.
+`A(z; sheet=s)` limits the search to one sheet. `owner(A,z)` is a chart
+number, so `A[owner(A,z)]` is the owning chart. Reads of a built atlas are
+thread-safe. Do not mutate it during reads.
+
+`tol` and `germ_tol` are relative to `scale`, the value scale of the problem.
+The default scale for continuation is the larger of one and the initial
+value's magnitude. The two budgets passed to makers are absolute.
+"""
+mutable struct Atlas{P,M,C,T,D<:Disc}
+    const problem::P
+    const maker::M
+    charts::Union{Vector{C},Vector{Chart}}
+    const index::DiscIndex{D}
+    const ids::Vector{Int}       # disc number → chart number
+    const other::Vector{Int}     # arbitrary domains and coordinates
+    const tol::T
+    const germ_tol::T
+    const scale::T
+end
+function _emptyatlas(eq, m, ::Type{C}, ::Type{D}, tol, germ_tol, scale) where {C,D}
+    t, g, s = promote(float(tol), float(germ_tol), float(scale))
+    isfinite(t) && 0 <= g <= t && isfinite(s) && s > 0 ||
+        throw(ArgumentError("Use finite 0 ≤ germ_tol ≤ tol and positive finite scale."))
+    return Atlas{typeof(eq),typeof(m),C,typeof(t),D}(
+        eq, m, C[], DiscIndex{D}(), Int[], Int[], t, g, s)
+end
+function Atlas(eq=nothing; maker=nothing, tol=1e-10, germ_tol=tol/100, scale=1, T=Float64)
+    return _emptyatlas(eq, maker, Chart, Disc{T,T}, tol, germ_tol, scale)
+end
+_disctype(d::Disc) = typeof(d)
+_disctype(d) = Disc{Float64,Float64}
+function Atlas(eq, c::Chart; maker=nothing, tol=1e-10, germ_tol=tol/100, scale=1)
+    A = _emptyatlas(eq, maker, typeof(c), _disctype(c.domain), tol, germ_tol, scale)
+    return glue!(A, c; check=false)
+end
+Atlas(c::Chart; kwargs...) = Atlas(nothing, c; kwargs...)
+_seedscale(eq, g) = 1
+_seedscale(::ODE, g) = max(1, abs(first(entries(g.state))))
+_seedscale(::System, g) = max(1, _absmax(g.state))
+function Atlas(eq, g::Germ; tol=1e-10, germ_tol=tol/100, scale=_seedscale(eq, g),
+               kernel=PadeKernel(15,15), order=_defaultorder(kernel),
+               maker=Continuation(kernel; order), kwargs...)
+    c = makechart(maker, eq, g; tol=scale*tol, germ_tol=scale*germ_tol, kwargs...)
+    return Atlas(eq, c; maker, tol, germ_tol, scale)
+end
+Base.length(A::Atlas) = length(A.charts)
+Base.getindex(A::Atlas, i::Integer) = A.charts[i]
+Base.firstindex(A::Atlas) = 1
+Base.lastindex(A::Atlas) = length(A)
+Base.iterate(A::Atlas, args...) = iterate(A.charts, args...)
+Base.show(io::IO, A::Atlas) = print(io, "Atlas(", length(A), " charts, tol = ", A.tol, ")")
+
+# Use the index's fast owner only when its depth and the chart's agree.
+_indexable(::Type, c) = false
+function _indexable(::Type{D}, c::Chart{<:Affine}) where {D<:Disc}
+    d, φ = c.domain, c.coordinate
+    return d isa D && d.center == φ.center && d.radius == abs(φ.scale)
+end
+
+"""
+    glue!(A, c; check=true)
+
+Insert a chart and return A. On the same sheet test the overlap before
+insertion, throwing [`GlueMismatch`](@ref) on disagreement. Different
+sheets may lie over the same base point. Use `check=false` for a known
+matching family, or to inspect a proposed family with [`defects`](@ref).
+"""
+function glue!(A::Atlas{P,M,C,T,D}, c::Chart; check=true) where {P,M,C,T,D}
+    check && _check_glue(A, c)
+    i = length(A) + 1
+    if _indexable(D, c)
+        push!(A.index, c.domain)
+        push!(A.ids, i)
+    else
+        push!(A.other, i)
+    end
+    if !(c isa C) && !(A.charts isa Vector{Chart})
+        A.charts = convert(Vector{Chart}, A.charts)
+    end
+    push!(A.charts, c)
+    return A
+end
+
+function containing(A::Atlas, z::Number; sheet=nothing)
+    ids = [A.ids[i] for i in containing(A.index, z)]
+    append!(ids, (i for i in A.other if z in A[i]))
+    isnothing(sheet) || filter!(i -> A[i].sheet == sheet, ids)
+    return inorder!(ids)
+end
+function tryowner(A::Atlas, z::Number; sheet=nothing)
+    if isnothing(sheet) && isempty(A.other)
+        k = tryowner(A.index, z)
+        return isnothing(k) ? nothing : @inbounds A.ids[k]
+    end
+    ids = containing(A, z; sheet)
+    return isempty(ids) ? nothing : argmin(i -> depth(A[i], z), ids)
+end
+function owner(A::Atlas, z::Number; sheet=nothing)
+    i = tryowner(A, z; sheet)
+    isnothing(i) && throw(NotCoveredError(z))
+    return i
+end
+Base.in(z::Number, A::Atlas) = !isnothing(tryowner(A, z))
+(A::Atlas)(z::Number; sheet=nothing) = A[owner(A, z; sheet)](z)
+derivatives(A::Atlas, z, d::Val; sheet=nothing) = derivatives(A[owner(A, z; sheet)], z, d)
+error_at(A::Atlas, z; sheet=nothing) = error_at(A[owner(A, z; sheet)], z)
+germ_at(A::Atlas, z; sheet=nothing) = germ_at(A.problem, A[owner(A, z; sheet)], z)
+
+include("agreement.jl")
+include("calculus.jl")
