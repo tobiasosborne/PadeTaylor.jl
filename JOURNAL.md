@@ -171,6 +171,111 @@ Codex Weekly 2.0 %, +7.8; Gemini Weekly 15.2 %, +23.1. This is the baseline
 for measuring task costs. Codex moved from 1.0 to 2.0 within six minutes of
 F0 starting. No task cost has been measured yet.
 
+## 2026-12-31 — F0 gate, ratchet and Lean project (Codex)
+
+The gate runs the Julia suite, Aqua, Runic, the oracle and export checks, the
+Lean build and semantic proof audit, and the metric ratchet. The full gate
+also runs Julia at the minimum compat version and opens the benchmark registry.
+
+**Lean cache.** Lean 4.37.1, Lake 5.0.0, Mathlib
+`58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf`. The Mathlib tag uses the installed
+toolchain. `scripts/lean-setup` reported 9,211 artifacts already decompressed
+after `lake exe cache get` and 18,444 jobs up to date under
+`lake --no-build build +Mathlib`. Bootstrap compiled the cache utility and
+its supporting code. The decompressor runs on four cores after the wider
+initial invocation hit a thread-pool limit.
+
+In a freshly checked-out detached worktree, `scripts/gate lean` used the same
+shared package directory and built nine local modules, including the root.
+`strace -f -qq -e trace=network,execve -o trace.log scripts/gate lean`
+recorded zero Internet sockets and zero compiler invocations on Mathlib
+sources, hence zero bytes downloaded. The fresh Lean step took 9.80 s with
+`/usr/bin/time -f %e scripts/gate lean`. The traced gate took 94.58 s
+(`/usr/bin/time -f %e` with that command). Simultaneous `scripts/lean-setup`
+calls from the two worktrees returned the same cache entry. The compiler
+guard returned exit 1 when invoked on the cached checkout's
+`Mathlib/Data/Set/Basic.lean`.
+
+**Julia cache.** In that worktree the first `scripts/gate fast` took 19.82 s,
+with 1.887 s in the Julia environment step. Warm environment steps took
+0.120–0.138 s. A before-and-after `find ~/.julia/compiled/v1.13 -maxdepth 2 -type f`
+snapshot with relative paths and modification times showed the same Aqua,
+Runic and JuliaSyntax native images and new images for the worktree-specific
+root package.
+
+**Five warm runs.** Each column comes from
+`/usr/bin/time -f %e scripts/gate fast`. Times are seconds. The sorry row
+includes the shared semantic traversal for both Lean metrics.
+
+| Step | 1 | 2 | 3 | 4 | 5 |
+|---|---:|---:|---:|---:|---:|
+| Ratchet configuration | 0.001 | 0.000 | 0.001 | 0.001 | 0.001 |
+| Lean cache | 0.019 | 0.019 | 0.020 | 0.017 | 0.021 |
+| Julia environment | 0.136 | 0.120 | 0.137 | 0.130 | 0.138 |
+| Julia tests | 1.234 | 0.970 | 0.932 | 0.995 | 0.990 |
+| Aqua | 10.177 | 10.445 | 10.214 | 10.752 | 11.169 |
+| Formatter | 0.335 | 0.338 | 0.334 | 0.335 | 0.383 |
+| Test oracles | 0.273 | 0.316 | 0.307 | 0.285 | 0.279 |
+| Export docstrings | 0.241 | 0.228 | 0.219 | 0.230 | 0.236 |
+| Lean build | 2.274 | 2.240 | 2.143 | 2.344 | 2.445 |
+| Lean sorry audit | 4.773 | 4.922 | 4.652 | 4.767 | 4.900 |
+| Lean axiom audit | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
+| Ratchet | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
+| External wall time | 20.93 | 21.09 | 20.52 | 21.35 | 22.17 |
+| Wall time divided by measured floor | 6.17× | 6.21× | 6.05× | 6.29× | 6.53× |
+
+`scripts/gate floor` measured 1.232 s for Julia startup plus loaded package
+caches and 2.162 s for the no-op Lake build. Their sum at timer precision is
+3.394 s. The gate must pay for those operations before the cost of the
+actual checks.
+
+The five `gate_fast_seconds` readings ranged from 20.409 to 22.061 s.
+Three observed ranges give 4.956 s of headroom, producing a 28 s suggested
+machine-local cap under the ADR's tightening rule. The suite readings
+ranged from 0.715 to 0.980 s, giving 0.796 s of headroom by the same rule.
+The initial 90 s and 120 s ceilings preserve the capability budgets while
+more workloads and a CI baseline are added.
+
+**Full gate.** `/usr/bin/time -f %e scripts/gate full` passed in 23.14 s.
+Julia 1.13.3 and 1.10.0 each ran two passing package assertions with eight
+threads. Aqua passed 11 assertions. The Lean audit visited eight library
+declarations, with zero admissions and zero non-standard axioms. The benchmark
+entry point found zero registered cases. The CI YAML and version matrix were
+validated locally with Ruby's YAML parser. GitHub Actions execution and the
+independent capability review remain pending.
+
+**Broken commits.** `scripts/gate selftest` creates each mutation in a detached
+worktree. Each row records a deliberately broken gate run. Targeted reruns verified
+the corrections for Lean's anonymous warning and Julia's doc metadata.
+
+| Check | Mutation | Failure seen |
+|---|---|---|
+| Julia assertions | Add a false assertion | `FAIL Julia tests (3.772 s)` |
+| Missing oracle | Add an unmarked qualified Test macro after a string containing a fake annotation | `FAIL Test oracles (0.308 s)` |
+| Aqua method ambiguity | Add intersecting method signatures | `FAIL Aqua (12.226 s)` |
+| Noncanonical Julia formatting | Remove required spacing from a passing assertion | `FAIL Formatter (0.345 s)` |
+| Lean elaboration error | Use a proposition where a natural number is required | `FAIL Lean build (2.527 s)` |
+| Lean sorry | Admit a named theorem | `FAIL Lean sorry audit (4.254 s)` |
+| Lean anonymous sorry | Admit an anonymous example | `FAIL Lean sorry audit (4.301 s)` |
+| Transitive Lean sorry | Use a private admitted theorem from a public theorem | `FAIL Lean sorry audit (4.680 s)` |
+| Unused Lean axiom | Declare an unused private axiom | `FAIL Lean axiom audit (0.000 s)` |
+| Native decide axiom | Generate an unlisted native decision axiom | `FAIL Lean axiom audit (0.000 s)` |
+| Ratchet max regression | Set the suite limit below its measured time | `FAIL Ratchet (0.000 s)` |
+| Ratchet min regression | Raise the test-count floor above the measured count | `FAIL Ratchet (0.000 s)` |
+| Ratchet exact regression | Set a different required sorry count | `FAIL Ratchet (0.000 s)` |
+| Missing export docstring | Export an undocumented function | `FAIL Export docstrings (0.322 s)` |
+| Missing docstring example | Export a documented function with no example | `FAIL Export docstrings (0.322 s)` |
+| Julia 1.10-only assertion | Fail an assertion on Julia 1.10.0 only | `FAIL Julia oldest tests (2.599 s)` |
+| Benchmark ratio regression | Register a case that exceeds its ratio limit | `FAIL Benchmarks (2.000 s)` |
+
+The native axiom also passed `scripts/gate lean` after adding its exact name
+to the scratch ratchet. The same probe contained `sorry` and `axiom` in a
+comment and a string. `scripts/ratchet tighten` raised the scratch minimum
+from two to three after adding a passing test, accepted the documented export
+with a multiline doctest, and refused to lower the minimum when the added
+test was removed. The ratchet file hash was identical before and after the
+refused update.
+
 ## 2026-12-31 01:35 — F0 reported, in review (Claude Fable 5.2, orchestrator)
 
 **F0** (Sol) reported at 01:27: branch `cap/f0-gate`, commit `11c0e22`, on top

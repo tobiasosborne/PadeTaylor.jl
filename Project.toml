@@ -4,9 +4,12 @@ version = "0.2.0-DEV"
 
 [compat]
 julia = "1.10"
+SpecialFunctions = "2"
+Test = "1.10"
 
 [extras]
+SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["Test"]
+test = ["Test", "SpecialFunctions"]

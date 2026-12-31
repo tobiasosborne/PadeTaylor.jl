@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+command -v python3 >/dev/null || { echo "FAIL Gate driver — install Python 3.11 or newer." >&2; exit 1; }
+exec "$root/scripts/cap" python3 "$root/quality/gate.py" "$@"

@@ -77,6 +77,7 @@ Testing time is development time. A test earns its place by bite per second.
   rational arithmetic), **independent** (a different algorithm or a higher
   precision), **law** (a property proved in Lean, mirrored here), or
   **pinned** (a frozen number; allowed only with a note on the bug it guards).
+- A standalone `# oracle: exact|independent|law|pinned` directly above a `@test*` invocation covers it and, for `@testset`, its syntactically nested tests. Add the guarded bug on the same line after `pinned`. An included file needs its own. Include test files by literal path; the gate rejects a file that is never run, `@test true`, and broken or skipped tests.
 - "It did not throw" is not a test. A test that cannot fail under any plausible
   bug is deleted.
 - Budget: the whole suite runs warm in under 120 s on 8 threads. A single test
@@ -109,7 +110,7 @@ is a test oracle that never needs maintenance.
   workspace as an argument.
 - No global state. No random numbers without an explicit `rng`.
 - Dependencies: standard libraries and `StaticArrays`. Anything else needs an ADR.
-- Every exported name has a docstring with a runnable example.
+- Every exported name has a docstring with a runnable example. The gate runs it. Prefer `jldoctest`, whose output is compared.
 - Comments say why. Design discussion goes in `DESIGN.md` or an ADR. No history,
   no ticket numbers, no "this change is additive" in source files.
 
