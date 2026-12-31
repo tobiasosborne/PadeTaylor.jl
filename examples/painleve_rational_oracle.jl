@@ -6,7 +6,7 @@ function check_polynomial(name, family, args...)
     p = family(args...)
     @assert p == family(args...; method = :determinant)
     roots = isolate_roots(p)
-    diameter = maximum(z -> 2 * (Nemo.radius(real(z)) + Nemo.radius(imag(z))), roots; init = 0)
+    diameter = maximum(z -> 2 * Float64(Nemo.radius(real(z)) + Nemo.radius(imag(z)), RoundUp), roots; init = 0.0)
     println(name, "  degree=", Nemo.degree(p), "  separated roots=", length(roots),
             "  max box diameter ≤ ", diameter)
 end

@@ -1,7 +1,7 @@
 import Nemo
 
 @testset "Recurrences and determinants agree exactly" begin
-    x = Painleve._rational_x
+    x = Painleve._rational_x()
     @test yablonskii_vorobev(2) == x^3 + 4
     @test generalized_hermite(2, 1) == x^2 - 1//2
     @test okamoto(1) == x^2 + 3//2
@@ -45,7 +45,7 @@ end
 end
 
 @testset "Certified pole separation and residues" begin
-    x = Painleve._rational_x
+    x = Painleve._rational_x()
     @test isempty(isolate_roots(one(x)))
     @test_throws ArgumentError isolate_roots(zero(x))
     @test_throws ArgumentError isolate_roots(x^2)

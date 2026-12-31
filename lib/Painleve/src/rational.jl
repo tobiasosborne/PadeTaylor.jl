@@ -5,7 +5,9 @@ export yablonskii_vorobev, generalized_hermite, okamoto, umemura_iii, umemura_v,
 export rational_pii, rational_piii, rational_piv_hermite, rational_piv_okamoto, rational_pv, rational_pvi
 export rational_residual, rational_poles, isolate_roots
 
-const _rational_ring, _rational_x = Nemo.polynomial_ring(Nemo.QQ, "z")
+const _rational_ring = first(Nemo.polynomial_ring(Nemo.QQ, "z"))
+# A polynomial points into FLINT's memory, which a precompiled image does not keep: make it at run time.
+_rational_x() = Nemo.gen(_rational_ring)
 
 _monic(p) = Nemo.divexact(p, Nemo.leading_coefficient(p))
 _bilinear(p, dp = Nemo.derivative(p)) = p * Nemo.derivative(dp) - dp^2
@@ -25,7 +27,7 @@ end
 # Coefficients of exp(sum(time(j) * s^j, j ≥ 1)).
 function _schur_coefficients(order, time)
     scaled_times = [j * time(j) for j in 1:order]
-    h = [one(_rational_x)]
+    h = [one(_rational_x())]
     for k in 1:order
         push!(h, Nemo.divexact(sum(scaled_times[j] * h[k - j + 1] for j in 1:k), k))
     end
@@ -34,13 +36,13 @@ end
 
 function _bareiss_det!(matrix)
     n = size(matrix, 1)
-    n == 0 && return one(_rational_x)
-    previous = one(_rational_x)
+    n == 0 && return one(_rational_x())
+    previous = one(_rational_x())
     sign = 1
     for k in 1:(n - 1)
         if iszero(matrix[k, k])
             row = findfirst(i -> !iszero(matrix[i, k]), (k + 1):n)
-            isnothing(row) && return zero(_rational_x)
+            isnothing(row) && return zero(_rational_x())
             i = k + row
             for j in k:n
                 matrix[i, j], matrix[k, j] = matrix[k, j], matrix[i, j]
@@ -58,11 +60,11 @@ function _bareiss_det!(matrix)
 end
 
 function _jacobi_trudi(partition, time)
-    isempty(partition) && return one(_rational_x)
+    isempty(partition) && return one(_rational_x())
     n = length(partition)
     h = _schur_coefficients(first(partition) + n - 1, time)
     entry(i, j) = partition[i] - i + j
-    matrix = [entry(i, j) < 0 ? zero(_rational_x) : h[entry(i, j) + 1]
+    matrix = [entry(i, j) < 0 ? zero(_rational_x()) : h[entry(i, j) + 1]
               for i in 1:n, j in 1:n]
     return _monic(_bareiss_det!(matrix))
 end
@@ -82,7 +84,7 @@ at times `(z, 0, -4/3, 0, …)`.
 """
 function yablonskii_vorobev(n::Integer; method = :recurrence)
     _polynomial_method(method, n)
-    x = _rational_x
+    x = _rational_x()
     if method === :determinant
         return _jacobi_trudi(n:-1:1, k -> k == 1 ? x : _rational_ring(k == 3 ? -4//3 : 0))
     end
@@ -98,7 +100,7 @@ times `(z, -1/4, 0, …)`. See Clarkson, *The fourth Painlevé equation*, §5.1.
 """
 function generalized_hermite(m::Integer, n::Integer; method = :recurrence)
     _polynomial_method(method, m, n)
-    x = _rational_x
+    x = _rational_x()
     if method === :determinant
         return _jacobi_trudi(fill(m, n), k -> k == 1 ? x : _rational_ring(k == 2 ? -1//4 : 0))
     end
@@ -119,7 +121,7 @@ and times `(z, 3/4, 0, …)`.
 """
 function okamoto(n::Integer; method = :recurrence)
     _polynomial_method(method, n)
-    x = _rational_x
+    x = _rational_x()
     if method === :determinant
         return _jacobi_trudi((2n):-2:2, k -> k == 1 ? x : _rational_ring(k == 2 ? 3//4 : 0))
     end
@@ -136,7 +138,7 @@ in Kajiwara and Masuda, equations (3) and (8).
 function umemura_iii(n::Integer, v; method = :recurrence)
     _polynomial_method(method, n)
     v = _exact_parameter(v)
-    x = _rational_x
+    x = _rational_x()
     if method === :determinant
         c = v + 1//2
         return _jacobi_trudi((n - 1):-1:1,
@@ -157,7 +159,7 @@ Kajiwara, Appendix A.
 function umemura_v(n::Integer, s; method = :recurrence)
     _polynomial_method(method, n)
     s = _exact_parameter(s)
-    x = _rational_x
+    x = _rational_x()
     if method === :determinant
         return _jacobi_trudi((n - 1):-1:1, k -> Nemo.divexact(x, 2) + (n - 2s)/k)
     end
@@ -178,7 +180,7 @@ change of variable `v = -(x+1/x)` (equations (2.3) and (7.22)).
 function umemura_vi(n::Integer, a, b; method = :recurrence)
     _polynomial_method(method, n)
     a, b = _exact_parameter(a), _exact_parameter(b)
-    x = _rational_x
+    x = _rational_x()
     n < 2 && return one(x)
     if method === :recurrence
         return _toda_chain(n, one(x), one(x), (k, p) -> begin
@@ -230,7 +232,7 @@ function jacobi_vi(n::Integer, a = 0, b = 0; method = :recurrence)
     _polynomial_method(method, n)
     a, b = _exact_parameter(a), _exact_parameter(b)
     a >= 0 && b >= 0 || throw(ArgumentError("Jacobi exponents must be nonnegative"))
-    x = _rational_x
+    x = _rational_x()
     iszero(n) && return one(x)
     if method === :recurrence
         coefficients = [Nemo.QQ(1)]
@@ -288,7 +290,7 @@ end
 function rational_piv_okamoto(n::Integer; method = :recurrence)
     upper = okamoto(n + 1; method)
     lower = okamoto(n; method)
-    y = (-2//3) * _rational_x + _log_derivative(upper) - _log_derivative(lower)
+    y = (-2//3) * _rational_x() + _log_derivative(upper) - _log_derivative(lower)
     return RationalPainleve(:PIV, map(_exact_parameter, (2(n + 1), -2//9)), y)
 end
 
@@ -304,7 +306,7 @@ function rational_pvi(n::Integer, a = 0, b = 0; method = :recurrence)
     q = jacobi_vi(n, a, b; method)
     a, b = _exact_parameter(a), _exact_parameter(b)
     k, s = n + a + b + 1, a + 1
-    x = _rational_x
+    x = _rational_x()
     p = x * q + Nemo.divexact(x * (x - 1) * Nemo.derivative(q), Nemo.QQ(k))
     parameters = (k^2/2, -(n + s)^2/2, (k - s + 1)^2/2, (1 - big(n)^2)//2)
     return _rational_solution(:PVI, parameters, p, q)
@@ -313,7 +315,7 @@ end
 # Evaluate the ODE identity with denominators cleared. The expressions use
 # P/Q, W/Q², and V/Q³ for y, y′, and y″ respectively.
 function rational_residual(solution::RationalPainleve)
-    x = _rational_x
+    x = _rational_x()
     p, q = numerator(solution.value), denominator(solution.value)
     dq = Nemo.derivative(q)
     w = Nemo.derivative(p) * q - p * dq
