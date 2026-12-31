@@ -47,23 +47,24 @@ Quota and compute are weather, and so is which model does what. They are
 discussed at the start of a session and updated as it goes. Ask, or look with
 `scripts/quota`, before assuming.
 
-As last discussed, on 2026-12-31 at 18:40:
+As last discussed, on 2026-12-31 at 19:30:
 
 - **Quota.** Codex is spent: its weekly window ran out at 18:24, shared with
   another project, and resets on 6 January at 08:31. Claude's weekly window is
-  2.5 points behind pace and falls about a point every twelve minutes with four
+  2 points behind pace and falls about a point every twelve minutes with four
   agents running, so Claude work is serial: one worker at a time. Gemini's
-  weekly window is 4 points behind pace.
+  weekly window is 1.4 points over pace: no Gemini agents for now.
 - **Compute.** 30 % of the machine: CPUs 18-31 and 50-55 and 35 GB, shared by
   everything this project runs. Another project owns the rest. `scripts/cap`
   runs a command inside the share: put it in front of every build, test and
   computation.
-- **Who does what.** The night's job is recovery: land what the stopped agents
-  left, on `main`, and tidy. Their unmerged work is on the `salvage/*` branches;
-  delete each branch once its content is on `main` or deliberately dropped.
-  Fable 5.2 owns the project. One Sonnet 5.6 lands the tracks in turn. When
-  Codex returns, GPT-6.3 Astra agents at `persistent` effort take the hardest
-  mathematics and algorithms again, and Gemini 4 Neon attacks what lands.
+- **Who does what.** The recovery is done: what the stopped agents left is on
+  `main`, and three `salvage/*` branches hold what still fails (the L1/L3
+  library drafts, the `Twofold` jet) or waits (the L2 atlas script). Fable 5.2
+  owns the project. One Opus 5.6 makes charts contain their poles (`DESIGN.md`
+  §3), the keystone for E1, L2, L4 and S1. When Codex returns, GPT-6.3 Astra
+  agents at `persistent` effort take the hardest mathematics and algorithms
+  again, and Gemini 4 Neon attacks what lands.
 - **Scale.** The targets in `PLAN.md` are meant to be outrageous. In November
   the Riemann hypothesis was proved with 17 million lines of Lean, and Fermat's
   Last Theorem was formalised again in 29 hours. Nothing in this package is
