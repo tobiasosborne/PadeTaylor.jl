@@ -382,9 +382,12 @@ def ratchet_check(config, readings):
             ok = False
         else:
             passed = COMPARISONS[direction](measured, value)
-            print(f"{name} = {measured:.6g} {unit} ({direction} {value})"
-                  + ("" if passed else " REGRESSION"), flush=True)
-            ok &= passed
+            # Wall-clock time measures whatever else the machine is doing, so it is
+            # reported and never fails the gate.
+            advisory = name in TIMINGS
+            verdict = "" if passed else " over budget, not enforced" if advisory else " REGRESSION"
+            print(f"{name} = {measured:.6g} {unit} ({direction} {value}){verdict}", flush=True)
+            ok &= passed or advisory
     return ok
 
 

@@ -38,7 +38,8 @@ Work is tracked by capability in `PLAN.md`. There is no ticket tracker, and
    the core. Solving a rescaled problem gives the rescaled answer to rounding.
 6. **The floor only rises.** `quality/ratchet.toml` records every tracked
    metric. A change that regresses one does not merge. A change that improves
-   one tightens the file.
+   one tightens the file. Wall-clock time is the exception: the gate reports
+   it and never fails on it.
 7. **Root causes.** No band-aids, no loosened tolerance to get to green. If a
    floor in `PLAN.md` is wrong, prove it and change it by ADR.
 8. **Privacy.** The owner's name, email and this repository's name do not go
@@ -52,6 +53,15 @@ code, proofs, evidence. If a task could be described as "add a helper",
 "rename", "wire up" or "write tests for", it is part of a capability, not a
 task. Progress is measured in the results table of `PLAN.md`, never in commits,
 lines or closed tickets.
+
+**Process earns its place with data.** A check, a metric or a rule stays only
+if it has caught a real defect or measurably sped the work up. The gate, the
+ratchet and the benchmark harness are frozen: nobody works on them unless the
+owner asks. On the first night about a third of the task rounds went to the
+gate. It caught no defect in capability code, and its wall-clock limit blocked
+the first Julia merge on a loaded machine. Every real defect was found by a
+reviewer with an independent oracle. A missed performance floor does not block
+a merge: the measured ratio goes in the results table.
 
 **The cycle for one capability.**
 
@@ -80,8 +90,8 @@ Testing time is development time. A test earns its place by bite per second.
 - A standalone `# oracle: exact|independent|law|pinned` directly above a `@test*` invocation covers it and, for `@testset`, its syntactically nested tests. Add the guarded bug on the same line after `pinned`. An included file needs its own. Include test files by literal path; the gate rejects a file that is never run, `@test true`, and broken or skipped tests.
 - "It did not throw" is not a test. A test that cannot fail under any plausible
   bug is deleted.
-- Budget: the whole suite runs warm in under 120 s on 8 threads. A single test
-  over 5 s justifies itself in a comment or moves to the benchmarks.
+- Keep the suite fast: aim for under 120 s warm on 8 threads. This is a
+  judgement, not a gate. Nobody spends a task tuning it.
 - Prefer exact arithmetic (`Rational{BigInt}`) oracles: zero tolerance, no
   argument about rounding.
 

@@ -286,7 +286,7 @@ def selftest(pattern=""):
          lambda root: lean(root, "theorem gateNative : (1 : Nat) + 1 = 2 := by native_decide\n"),
          ("Non-standard axiom", "native_decide")),
         ("Ratchet max regression", "fast", "Ratchet",
-         lambda root: threshold(root, "julia_suite_seconds", 0), ("(max 0) REGRESSION",)),
+         lambda root: threshold(root, "aqua_failures", -1), ("(max -1) REGRESSION",)),
         ("Ratchet min regression", "fast", "Ratchet",
          lambda root: threshold(root, "julia_test_count", 1000000000), ("(min 1000000000) REGRESSION",)),
         ("Ratchet exact regression", "fast", "Ratchet",
