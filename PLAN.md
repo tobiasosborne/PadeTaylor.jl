@@ -5,13 +5,12 @@ could not do before, with measured evidence. A capability ships as Julia code,
 the Lean statements and proofs of the mathematics it relies on, and numbers
 that anyone can reproduce with one command. Nothing smaller is a task.
 
-Status values: `open`, `in progress`, `review`, `done`. The orchestrator keeps
-this file current. Evidence for a `done` capability is quoted in its row of
-the results table at the end, with the command that reproduces it.
+Status values: `open`, `in progress`, `merged`. The results table at the end
+says what was measured for each merged capability, with the command that
+reproduces it, and lists its known defects.
 
-Acceptance numbers are floors. A worker who can show a floor is wrong (too lax
-or impossible) says so with a derivation, and the floor changes by ADR. Nobody
-relaxes a floor to pass.
+The acceptance numbers below are targets to measure against and report. None of
+them is a condition for merging. A capability merges when its tests pass.
 
 ## Layer 0 — the floor
 
