@@ -2,7 +2,7 @@
     Problem{N, D}
 
 What makes a function a solution: `N` components of order `D`. The subtypes are
-[`ODE`](@ref) and [`System`](@ref).
+[`ODE`](@ref), [`System`](@ref) and [`TaylorData`](@ref).
 
 ```jldoctest
 julia> ODE((z, u) -> u; order = 1) isa Problem

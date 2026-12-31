@@ -36,4 +36,5 @@ include("approximants/runtests.jl")
 include("geometry/runtests.jl")
 
 include("atlas/interface.jl")
+include("atlas/taylor_data.jl")
 include("surfaces/paths.jl")

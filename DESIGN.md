@@ -50,6 +50,11 @@ the germ it was built from + provenance (who made it, from what) + sheet.
 
 **Maker.** A procedure that produces a chart.
 
+- *Interpolation from data*. A finite Taylor record can determine a chart
+  without an ODE. This is a constraint on the germ at the observation point.
+  Distinct analytic continuations can match all the observations. A fitted
+  chart can be read but has no germination domain. Additional hypotheses,
+  such as positivity for a moment sequence, can give separate certificates.
 - *Continuation*: germ → jet → kernel (Padé, tau, Taylor). Needs one germ.
 - *Spine*: a boundary-value solve along a segment between two germs.
   Its error does not pass through a single initial state, so it works where
@@ -183,7 +188,7 @@ Layers, lowest first. `series` to `geometry` are built; `charts`, `atlas` and
 | Layer | Contents | Knows nothing about |
 |---|---|---|
 | `series` | truncated power series arithmetic and coefficient recurrences | ODEs, charts |
-| `problems` | ODE of order `d`, first-order systems; later algebraic curves | jets, charts |
+| `problems` | ODE of order `d`, first-order systems, finite Taylor data; later algebraic curves | jets, charts |
 | `jets` | problem + germ → jet, in `O(n²)` | approximants, atlases |
 | `approximants` | polynomial, rational, tau quotient, later Chebyshev: evaluate, differentiate, locate singularities, estimate radius and error | ODEs, atlases |
 | `geometry` | domains, depth, coordinates, spatial index, exact cover test | everything above |
