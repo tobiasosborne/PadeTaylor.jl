@@ -9,4 +9,6 @@ The concepts are fixed in `DESIGN.md` and the capabilities in `PLAN.md`.
 """
 module PadeTaylor
 
+include("geometry/geometry.jl")
+
 end
