@@ -27,6 +27,9 @@ function finite(z, what)
     isfinite(z) || throw(InvalidDomain("$what must be finite, got $z."))
     return z
 end
+# Tests come after the conversion to the number type of the domain: rounding can make ends equal.
+converted(::Type{T}, z::Number, what) where {T} = finite(convert(Complex{T}, z), what)
+converted(::Type{T}, x::Real, what) where {T} = finite(convert(T, x), what)
 function positive(::Type{T}, r::Real, what) where {T}
     s = convert(T, r)
     isfinite(s) && s > 0 || throw(InvalidDomain("$what must be positive and finite, got $r."))
@@ -54,7 +57,7 @@ struct Disc{T <: Real, R <: Radius{T}}
     radius::R
     function Disc(c::Number, r::Union{Real, Root})
         T = common(c, r)
-        center = convert(Complex{T}, finite(c, "The centre of a disc"))
+        center = converted(T, complex(c), "The centre of a disc")
         radius = positive(T, r, "The radius of a disc")
         return new{T, typeof(radius)}(center, radius)
     end
@@ -95,7 +98,7 @@ true
 """
 struct Point{T <: Real} <: Domain{T}
     z::Complex{T}
-    Point(z::Number) = new{common(z)}(finite(z, "A point"))
+    Point(z::Number) = (T = common(z); new{T}(converted(T, complex(z), "A point")))
 end
 
 """
@@ -114,9 +117,10 @@ struct Segment{T <: Real} <: Domain{T}
     a::Complex{T}
     b::Complex{T}
     function Segment(a::Number, b::Number)
-        a == b && throw(InvalidDomain("The ends of a segment must differ. Use Point($a)."))
         T = common(a, b)
-        return new{T}(finite(a, "The end of a segment"), finite(b, "The end of a segment"))
+        A, B = (converted(T, complex(z), "The end of a segment") for z in (a, b))
+        A == B && throw(InvalidDomain("The ends of a segment must differ. Use Point($A)."))
+        return new{T}(A, B)
     end
 end
 
@@ -139,14 +143,15 @@ struct Box{T <: Real} <: Domain{T}
     y0::T
     y1::T
     function Box(x0::Real, x1::Real, y0::Real, y1::Real)
-        foreach(x -> finite(x, "The side of a box"), (x0, x1, y0, y1))
+        T = common(x0, x1, y0, y1)
+        x0, x1, y0, y1 = map(x -> converted(T, x, "The side of a box"), (x0, x1, y0, y1))
         x0 < x1 && y0 < y1 || throw(
             InvalidDomain(
                 "A box needs x₀ < x₁ and y₀ < y₁, got [$x0, $x1] × [$y0, $y1]. " *
                     "Use Segment or Point for a degenerate box."
             )
         )
-        return new{common(x0, x1, y0, y1)}(x0, x1, y0, y1)
+        return new{T}(x0, x1, y0, y1)
     end
 end
 Box(lo::Number, hi::Number) = Box(real(lo), real(hi), imag(lo), imag(hi))
@@ -184,7 +189,7 @@ struct Sector{T <: Real, R <: Radius{T}} <: Domain{T}
         outer = positive(T, r1, "The outer radius of a sector")
         inner = r0 isa Real && iszero(r0) ? nothing : positive(T, r0, "The inner radius of a sector")
         checkradii(inner, outer)
-        U, V = convert(Complex{T}, finite(u, "A direction")), convert(Complex{T}, finite(v, "A direction"))
+        U, V = converted(T, complex(u), "A direction"), converted(T, complex(v), "A direction")
         (iszero(U) || iszero(V)) && throw(InvalidDomain("The directions of a sector must be nonzero."))
         eu, ev = exact(U), exact(V)
         s = sign(cross(eu, ev))
@@ -194,7 +199,7 @@ struct Sector{T <: Real, R <: Radius{T}} <: Domain{T}
                     "turn and Segment for a ray."
             )
         )
-        return new{T, typeof(outer)}(finite(c, "The apex of a sector"), inner, outer, U, V, s < 0)
+        return new{T, typeof(outer)}(converted(T, complex(c), "The apex of a sector"), inner, outer, U, V, s < 0)
     end
 end
 
@@ -246,7 +251,7 @@ struct Annulus{T <: Real, R <: Radius{T}} <: Domain{T}
         inner = positive(T, r0, "The inner radius of an annulus")
         outer = positive(T, r1, "The outer radius of an annulus")
         checkradii(inner, outer)
-        return new{T, typeof(outer)}(finite(c, "The centre of an annulus"), inner, outer)
+        return new{T, typeof(outer)}(converted(T, complex(c), "The centre of an annulus"), inner, outer)
     end
 end
 
@@ -270,12 +275,11 @@ struct Stadium{T <: Real, R <: Radius{T}} <: Domain{T}
     b::Complex{T}
     width::R
     function Stadium(a::Number, b::Number, w::Union{Real, Root})
-        a == b && throw(InvalidDomain("The ends of a stadium must differ. Use ClosedDisc($a, $w)."))
         T = common(a, b, w)
+        A, B = (converted(T, complex(z), "The end of a stadium") for z in (a, b))
+        A == B && throw(InvalidDomain("The ends of a stadium must differ. Use ClosedDisc($A, $w)."))
         width = positive(T, w, "The half width of a stadium")
-        return new{T, typeof(width)}(
-            finite(a, "The end of a stadium"), finite(b, "The end of a stadium"), width
-        )
+        return new{T, typeof(width)}(A, B, width)
     end
 end
 
@@ -299,12 +303,13 @@ struct BernsteinEllipse{T <: Real} <: Domain{T}
     b::Complex{T}
     ρ::T
     function BernsteinEllipse(a::Number, b::Number, ρ::Real)
-        a == b && throw(InvalidDomain("The foci of a Bernstein ellipse must differ. Use ClosedDisc."))
         T = common(a, b, ρ)
-        isfinite(ρ) && ρ > 1 || throw(
-            InvalidDomain("The Bernstein parameter must be finite and exceed 1, got $ρ. Use Segment for ρ = 1.")
+        A, B, P = converted(T, complex(a), "A focus"), converted(T, complex(b), "A focus"), convert(T, ρ)
+        A == B && throw(InvalidDomain("The foci of a Bernstein ellipse must differ. Use ClosedDisc."))
+        isfinite(P) && P > 1 || throw(
+            InvalidDomain("The Bernstein parameter must be finite and exceed 1, got $P. Use Segment for ρ = 1.")
         )
-        return new{T}(finite(a, "A focus"), finite(b, "A focus"), ρ)
+        return new{T}(A, B, P)
     end
 end
 
@@ -356,8 +361,8 @@ struct Polyline{T <: Real} <: Domain{T}
         T = _real(eltype(zs))
         out = Complex{T}[]
         for z in zs
-            finite(z, "A vertex of a polyline")
-            (isempty(out) || out[end] != z) && push!(out, z)
+            w = converted(T, complex(z), "A vertex of a polyline")
+            (isempty(out) || out[end] != w) && push!(out, w)
         end
         return new{T}(out)
     end

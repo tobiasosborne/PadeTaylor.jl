@@ -44,8 +44,11 @@ function ExposedPoint(::Cover{T}, v::Vertex, f, p, discs) where {T}
         bits *= 2
         x, y = enclose(f, p, bits)
     end
-    return ExposedPoint{F}(complex(F(mid(x)), F(mid(y))), discs, v, f, p)
+    return ExposedPoint{F}(complex(nearestin(F, mid(x)), nearestin(F, mid(y))), discs, v, f, p)
 end
+
+nearestin(::Type{Float64}, x::Exact64) = tofloat(x)
+nearestin(::Type{F}, x::Exact64) where {F} = F(x)
 
 "Enclosures of the two coordinates of a point."
 function enclose(f::Frame, p::Lifted, bits::Int)

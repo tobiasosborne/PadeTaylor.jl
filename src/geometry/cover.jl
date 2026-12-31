@@ -179,12 +179,13 @@ function bounds(s::Sector, u::Int)
         d = Complex{Int}(im)^k
         inopening(s, d) && push!(zs, c + R * d)
     end
-    return RectOf(real.(zs), imag.(zs))
+    # The apex may be far away from a sector with a large inner radius.
+    return RectOf(real.(zs), imag.(zs), max(abs(real(c)), abs(imag(c)), R))
 end
 # A direction as a Float64 vector of moderate size.
 function exactdir(d::Complex)
     m = max(abs(exact(real(d))), abs(exact(imag(d))))
-    return complex(Float64(exact(real(d)) / m), Float64(exact(imag(d)) / m))
+    return complex(tofloat(exact(real(d)) / m), tofloat(exact(imag(d)) / m))
 end
 function inopening(s::Sector, d::Complex)
     e = exact(d)
@@ -192,7 +193,7 @@ function inopening(s::Sector, d::Complex)
     return s.reflex ? left || right : left && right
 end
 function bounds(e::BernsteinEllipse, u::Int)
-    a, b, ρ = units(e.a, u), units(e.b, u), Float64(e.ρ)
+    a, b, ρ = units(e.a, u), units(e.b, u), tofloat(exact(e.ρ))
     m, h = (a + b) / 2, (b - a) / 2
     A, B = (ρ + 1 / ρ) / 2, (ρ - 1 / ρ) / 2
     wx, wy = hypot(A * real(h), B * imag(h)), hypot(A * imag(h), B * real(h))

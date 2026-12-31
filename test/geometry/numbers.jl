@@ -3,7 +3,7 @@
 module NumberTests
 
 using PadeTaylor, Random, Test
-using PadeTaylor: Span, mid, width, Approx, Surd, sgn, twice, square, UNKNOWN
+using PadeTaylor: Span, mid, width, Approx, Surd, exact, sgn, tofloat, twice, square, UNKNOWN
 using ..Families: Q
 
 "A random expression, evaluated in `Approx` and exactly at once."
@@ -48,6 +48,29 @@ end
     # Overflow and underflow leave the sign open instead of guessing it.
     @test sgn(Approx(1.0e300) * Approx(1.0e300) - Approx(1.0e300) * Approx(1.0e300)) == UNKNOWN
     @test sgn(Approx(1.0e-300) * Approx(1.0e-300)) == UNKNOWN
+end
+
+# oracle: exact
+@testset "Rounding a rational to Float64" begin
+    rng = Xoshiro(4)
+    some() = big(rand(rng, Int128)) // (big(rand(rng, UInt128)) + 1) * Q(2)^rand(rng, -900:900)
+    for x in [some() for _ in 1:200], bits in (8, 256)
+        v = setprecision(() -> tofloat(x), BigFloat, bits) # at any precision
+        # The nearest: not farther than either neighbour.
+        @test abs(Q(v) - x) <= min(abs(Q(prevfloat(v)) - x), abs(Q(nextfloat(v)) - x))
+    end
+    @test tofloat(Q(0.1)) == 0.1 && tofloat(Q(-5.0e-324)) == -5.0e-324 && tofloat(Q(2)^1100) == Inf && tofloat(Q(0)) === 0.0
+    @test tofloat(1 + 1 // big(2)^53) == 1 && tofloat(1 + 1 // big(2)^53 + 1 // big(2)^300) == nextfloat(1.0)
+end
+
+# oracle: exact
+@testset "A BigFloat is read exactly at any precision" begin
+    for x in (1 // big(3), -big(7)^500 // 3, 5 // big(3)^400), bits in (100, 1000)
+        y = setprecision(() -> BigFloat(x), BigFloat, bits)
+        value = setprecision(() -> Q(y), BigFloat, bits)
+        @test abs(value - x) <= 4 * abs(x) / big(2)^bits && exact(y) == value == setprecision(() -> exact(y), BigFloat, 20)
+    end
+    @test exact(big"0.0") == 0 && exact(big"-3.0") == -3 && exact(big(2.0)^70) == Q(2)^70
 end
 
 # oracle: independent

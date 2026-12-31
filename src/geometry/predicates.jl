@@ -59,7 +59,7 @@ shifted(x::Real, o::Real, s::Exact64) = toapprox((exact(x) - exact(o)) * s)
 shifted(x::Real, o::Exact64, ::Nothing) = exact(x) - o
 
 function toapprox(x::Exact64)
-    v = Float64(x)
+    v = tofloat(x)
     return Approx(v, (abs(v) * 2 * HALF_ULP + TINY) * INFLATE)
 end
 
@@ -294,8 +294,12 @@ sizeof_domain(d::Union{Disc, ClosedDisc}) = d.radius
 sizeof_domain(d::Union{Sector, Annulus}) = d.outer
 sizeof_domain(d::Stadium) = d.width
 sizeof_domain(d::Point{T}) where {T} = one(T)
-sizeof_domain(d::Box) = max(d.x1 - d.x0, d.y1 - d.y0)
-sizeof_domain(d::Union{Segment, BernsteinEllipse}) = max(abs(real(d.b - d.a)), abs(imag(d.b - d.a)))
+sizeof_domain(d::Box) = max(gapof(d.x0, d.x1), gapof(d.y0, d.y1))
+sizeof_domain(d::Union{Segment, BernsteinEllipse}) =
+    max(gapof(real(d.a), real(d.b)), gapof(imag(d.a), imag(d.b)))
+# Differences of `Float64` can overflow, and so can those of fixed-size rationals.
+gapof(x::Float64, y::Float64) = min(abs(y - x), floatmax(Float64))
+gapof(x::Real, y::Real) = abs(exact(y) - exact(x))
 sizeof_domain(d::UnionDomain) = sizeof_domain(first(d.parts))
 sizeof_domain(d::Polyline{T}) where {T} =
     length(d.vertices) == 1 ? one(T) : sizeof_domain(Segment(d.vertices[1], d.vertices[2]))
@@ -308,8 +312,16 @@ Whether `z` lies in the open disc, or in the closed domain. The answer is exact
 for the data as given, in every number type: floats are read as the binary
 fractions they are.
 """
-Base.in(z::Number, d::Disc{T}) where {T} = decide_in(convert(Complex{T}, z), d)
-Base.in(z::Number, d::Domain{T}) where {T} = decide_in(convert(Complex{T}, z), d)
+Base.in(z::Number, d::Disc{T}) where {T} = decide_as(T, z, d)
+Base.in(z::Number, d::Domain{T}) where {T} = decide_as(T, z, d)
+
+@inline decide_as(::Type{T}, z::Union{T, Complex{T}}, d) where {T} = decide_in(complex(z), d)
+function decide_as(::Type{T}, z::Number, d) where {T}
+    isfinite(z) || return false
+    w = convert(Complex{T}, z)
+    # Rounding `z` could move it across the boundary. An irrational constant has to be rounded.
+    return w == z || real(z) isa AbstractIrrational ? decide_in(w, d) : exact_in(complex(z), d)
+end
 
 within(f, p, d::Disc) = isneg(side(f, p, d))
 within(f, p, d::Domain) = contains(f, p, d)

@@ -88,6 +88,34 @@ end
 end
 
 # oracle: exact
+@testset "Discs that touch the axes, and centres that are rounded" begin
+    # The edge of the query disc is 0. Every level has to put it in the same cell.
+    index = DiscIndex([[Disc(0.5 * 1.0im^k, 0.75) for k in 0:3]; Disc(100.0im, 20.0)])
+    @test all(k -> touching(index, Disc(3 * 1.0im^k, 3.0)) == [1, 2, 3, 4], 0:3)
+    rng = Xoshiro(11)
+    side() = rand(rng, 1:12) / rand(rng, (1, 4, 16))
+    function axial()
+        r = side()
+        return Disc(rand(rng, ((1 + 0im), 1im, 1 + 1im)) * rand(rng, (-1, 1)) * r + rand(rng, (0, 1, 1im)) * side(), r)
+    end
+    @test all(1:60) do _
+        ds = [axial() for _ in 1:12]
+        push!(ds, Disc(1000.0 + 0im, 200.0))
+        index = DiscIndex(ds)
+        all(d -> isempty(touchcomplaint(index, ds, eachindex(ds), d)), ds) &&
+            all(z -> isempty(complaint(index, ds, eachindex(ds), z)), [complex(x, y) for x in (-5.0e-324, 0.0, 5.0e-324) for y in (-5.0e-324, 0.0, 0.25)])
+    end
+    # Discs in contact, far from the origin: rounding the centres must not part them.
+    unit = (3 + 4im) // big(5)
+    for F in (Rational{BigInt}, BigFloat), e in (0, 10, 40, 70)
+        o = complex(big(2)^e + 1 // 3, big(2)^e + 1 // 7)
+        chain = [Disc(complex(F(real(z)), F(imag(z))), F(2 // 1) / 2^3 + F(1 // big(2)^60)) for z in (o + unit * k // 2 for k in 0:9)]
+        index = DiscIndex(chain)
+        @test all(k -> issubset(max(k - 1, 1):min(k + 1, 10), touching(index, chain[k])), 1:10)
+    end
+end
+
+# oracle: exact
 @testset "Points on the edges of discs and cells" begin
     # Unit discs on a grid whose cell walls, circles and ties all lie on integers.
     discs = [Disc(complex(float(i), float(j)), 1.0) for i in -3:3 for j in -3:3]
@@ -189,6 +217,11 @@ end
         @test owner(index, T(0.1)) == 1 && containing(index, T(0.75)) == [1, 2, 3]
         @test owner(index, T(3) / 4) == 3 && tryowner(index, T(9)) === nothing
     end
+    # Depths 0.4 and 0.4 + 1e-12 are told apart at any precision.
+    near = DiscIndex([Disc(big"0.8" + big"1e-12", big"2.0"), Disc(big"-0.4", big"1.0")])
+    @test owner(near, big"0.0") == 2 == setprecision(() -> owner(near, big"0.0"), BigFloat, 20)
+    # Fixed-size rationals do not overflow.
+    @test owner(DiscIndex([Disc(k // 3, 3 // 7) for k in 0:6]), 1_000_003 // 1_000_000 + 99_999 // 10^7 * im) == 4
     index = DiscIndex([Disc(0.0, 1.0)])
     @test_throws NotCoveredError owner(index, 3.0)
     @test_throws NotCoveredError owner(index, 1.0) # open discs
@@ -197,6 +230,12 @@ end
     @test_throws KeyError delete!(index, 1)
     @test_throws KeyError index[1]
     @test tryowner(index, 0.0) === nothing
+    # The edge of the disc overflows, though centre and radius do not.
+    @test_throws InvalidDomain push!(index, Disc(floatmax(Float64), 2.0^1000))
+    # A disc of another number type is taken if it stays the same disc.
+    @test_throws InvalidDomain push!(index, Disc(1 // 3, 1 // 1))
+    @test_throws InvalidDomain push!(index, Disc(0.0, Root(2.0)))
+    @test push!(DiscIndex(), Disc(1 // 2, 1 // 4))[1] == Disc(0.5, 0.25)
     @test_throws InvalidDomain push!(index, Disc(0.0, 5.0e-324))
     @test_throws InvalidDomain push!(index, Disc(1.0e300, 1.0e-10))
     @test length(index) == 0

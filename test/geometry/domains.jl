@@ -148,6 +148,34 @@ end
 end
 
 # oracle: exact
+@testset "Numbers of another type are not rounded across the boundary" begin
+    ε = 1 // big(10)^30
+    for one_ in (1 // big(1), big"1.0"), (T, open) in ((Disc(0.0, 1.0), true), (ClosedDisc(0.0, 1.0), false))
+        @test (one_ - ε in T) && !(one_ + ε in T) && (1 in T) == !open
+    end
+    @test π in Disc(3, 1) && !(NaN in Disc(0 // 1, 1 // 1))
+    # Ends that differ as given and agree in the common number type.
+    @test_throws InvalidDomain Segment(1 // 3, 1 / 3)
+    @test_throws InvalidDomain Stadium(1 // 3, 1 / 3, 1.0)
+    @test_throws InvalidDomain Box(2^53, 2^53 + 1, 0, 1)
+    @test_throws InvalidDomain BernsteinEllipse(-1.0, 1.0, 1 + 1 // 2^60)
+    @test Polyline([2^53, 2^53 + 1]).vertices == [2.0^53]
+    # The size of a box may overflow, its answers do not.
+    @test !iscovered(Box(-1.5e308, 1.5e308, 0.0, 1.0), [Disc(0.0, 1.0)])
+end
+
+# oracle: exact
+@testset "A small sector with a far apex is in its bounding box" begin
+    for k in 0:3
+        R, u = 1.0e10 + 1, 3.0 + 4.0im
+        turn = 1.0im^k
+        S = Sector(-6.0e9 * turn - 8.0e9im * turn, 1.0e10 - 1, R, u * turn, (u + 1.0e-6im) * turn)
+        b, z = boundingbox(S), q(S.apex) + q(R) // 5 * q(u * turn) # a corner, exactly
+        @test q(b.x0) <= real(z) <= q(b.x1) && q(b.y0) <= imag(z) <= q(b.y1)
+    end
+end
+
+# oracle: exact
 @testset "Data that describe no domain are refused" begin
     for make in (
             () -> Disc(0.0, 0.0), () -> Disc(0.0, -1.0), () -> Disc(NaN, 1.0), () -> Disc(0.0, Inf), () -> ClosedDisc(0.0, 0.0),

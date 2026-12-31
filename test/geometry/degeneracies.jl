@@ -79,6 +79,57 @@ end
     T, ds = ball(0, 1), [disc(complex(cos(k) |> Q ∘ Float32, sin(k) |> Q ∘ Float32), 1 // 2) for k in 1:9]
     ends(arcs) = [(a.disc, a.from.vertex, a.to.vertex, a.full) for a in arcs]
     @test ends(answer(T, ds).arcs) == setprecision(() -> ends(answer(T, ds).arcs), BigFloat, 12)
+    # Coordinates that need more digits than are set, near a point of contact.
+    s = 1 // 3 + 1 // big(2)^40
+    @test all((8, 20, 40)) do p
+        setprecision(BigFloat, p) do
+            !iscovered(ball(s, s^2), [disc(0, 4s^2)]) && iscovered(ball(s, s^2), [disc(0, 4s^2 + 1 // big(2)^45)])
+        end
+    end
+end
+
+# oracle: pinned neighbours were lost when a disc touched a coordinate axis: the far cells and the near ones disagreed on the side of 0
+@testset "A hole between discs that touch the axes, in Float64" begin
+    # Discs 3 and 4 touch the axes. The hole between 2, 3 and 4 is half as wide as the target.
+    T = ClosedDisc(0.015 + 0.77im, 0.1)
+    ds = [
+        Disc(100.0im, 20.0), Disc(-0.075 - 0.25im, 0.975), Disc(-0.975 + 1.0im, 1.0), Disc(2.0 + 1.125im, 2.0),
+        Disc(-0.06 + 0.7im, 0.045), Disc(0.09 + 0.69im, 0.045), Disc(0.0165 + 0.9im, 0.0304),
+    ]
+    @test all(d -> abs2(q(T.center) - q(d.center)) > q(d.radius)^2, ds)
+    @test !covered(T, ds) && !iscovered(T, ds)
+    @test covered(T, [ds; Disc(T.center, 0.105)])
+end
+
+# oracle: pinned centres are rounded in the index, and discs that nearly touch were taken for separate
+@testset "A hole between discs that nearly touch, far from the origin" begin
+    # Radii near 1, 2 and 3 at the corners of a 3-4-5 triangle: each pair overlaps by 2^-39, and the
+    # hole between them contains 1 + 1im. A small disc covers the outer end of each overlap.
+    λ, μ, δ = 1 // big(7), complex(big(2)^15 + 1 // 7, big(2)^15 + 5 // 7), 1 // big(2)^40
+    outer = ((1, -1im), (1im, -1), ((9 + 8im) // 5, (4 + 3im) // 5))
+    at(z) = λ * q(complex(z)) + μ
+    ds = [
+        [Disc(at(c), λ * (r + δ)) for (c, r) in ((0, 1), (3, 2), (4im, 3))]
+        [Disc(at(p + n // 2), λ * (1 // 2 + 4δ)) for (p, n) in outer]
+    ]
+    T = ClosedDisc(at(1 + 1im), λ)
+    float_(z::Complex) = complex(BigFloat(real(z)), BigFloat(imag(z)))
+    @test all(d -> abs2(T.center - d.center) > d.radius^2, ds)
+    @test !covered(T, ds)
+    @test !covered(ClosedDisc(float_(T.center), BigFloat(T.radius)), [Disc(float_(d.center), BigFloat(d.radius)) for d in ds])
+    @test covered(T, [ds; Disc(T.center, λ + δ)])
+end
+
+# oracle: pinned numbers with more digits than the precision that is set were rounded before the decision
+@testset "BigFloat data of high precision" begin
+    # The point is at distance 3 + 1.5u from the centre, the radius is 3 + 1.2u. At 256 bits,
+    # where u is a unit of rounding of 1, they are read as 3 and 3 + 2u.
+    p, c, r = setprecision(BigFloat, 600) do
+        u = big(2.0)^-255
+        4 + 19u / 10, 1 + 4u / 10, 3 + 12u / 10
+    end
+    @test p - c > 0 && !iscovered(Point(p), [Disc(c, r)]) && !(p in Disc(c, r)) && tryowner(DiscIndex([Disc(c, r)]), p) === nothing
+    @test iscovered(Point(p), [Disc(c, setprecision(() -> r + big(2.0)^-256, BigFloat, 600))])
 end
 
 # oracle: exact

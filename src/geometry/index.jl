@@ -122,7 +122,7 @@ Base.show(io::IO, index::DiscIndex) = print(
 
 coordinate(::DiscIndex{<:Disc{Float64}}, x::Float64) = x
 coordinate(index::DiscIndex, x::Real) = inunits(x, something(index.unit, 0))
-inunits(x::Real, unit::Int) = Float64(exact(x) * exp2q(-unit))
+inunits(x::Real, unit::Int) = tofloat(exact(x) * exp2q(-unit))
 
 function hull(index::DiscIndex{D}, d::Disc) where {D <: Disc}
     x, y = coordinate(index, real(d.center)), coordinate(index, imag(d.center))
@@ -137,7 +137,7 @@ radiusvalue(::DiscIndex{<:Disc{Float64}}, r::Float64) = r
 radiusvalue(::DiscIndex{<:Disc{Float64}}, r::Root{Float64}) = nextfloat(sqrt(r.square))
 radiusvalue(index::DiscIndex, r::Real) = nextfloat(coordinate(index, r), 2)
 function radiusvalue(index::DiscIndex, r::Root)
-    return nextfloat(sqrt(Float64(exact(r.square) * exp2q(-2 * something(index.unit, 0)))), 3)
+    return nextfloat(sqrt(inunits(r.square, 2 * something(index.unit, 0))), 3)
 end
 
 # --- Hash table ----------------------------------------------------------------
@@ -151,7 +151,13 @@ end
     return h ⊻ (h >> 32)
 end
 
-@inline cellof(x::Float64, inv::Float64) = floor(x * inv) + 0.0 # no negative zero
+# The exact floor, without a negative zero. The product with a power of two is exact unless it
+# underflows. A negative number that underflows to zero is still in cell -1: a disc that touches a
+# coordinate axis has such an edge, and all levels have to agree on which side of 0 it is.
+@inline function cellof(x::Float64, inv::Float64)
+    y = x * inv
+    return floor(y) + 0.0 - ((y == 0) & (x < 0))
+end
 
 """
 Position of the cell's slot, or of the free slot where it belongs, and whether the
@@ -346,7 +352,7 @@ function levelexponent(index::DiscIndex, d::Disc)
     e = r > 0 && isfinite(r) ? exponent(r) : typemax(Int)
     ok = abs(e) <= EXPONENT_LIMIT
     c = max(abs(coordinate(index, real(d.center))), abs(coordinate(index, imag(d.center))))
-    ok = ok && isfinite(c) && (iszero(c) || exponent(c) - e <= EXPONENT_LIMIT)
+    ok = ok && isfinite(c) && (iszero(c) || exponent(c) - e <= EXPONENT_LIMIT) && all(isfinite, hull(index, d))
     ok || throw(
         InvalidDomain("The radius of $d is out of the range of the index. Rescale the problem.")
     )
@@ -372,8 +378,14 @@ function Base.push!(index::DiscIndex{D}, disc::Disc) where {D <: Disc}
     return index
 end
 Base.convert(::Type{D}, d::D) where {D <: Disc} = d
-Base.convert(::Type{Disc{T, R}}, d::Disc) where {T, R <: Radius{T}} =
-    Disc(convert(Complex{T}, d.center), convert(R, d.radius))
+# A rounded disc is another disc, and might cover what the given one does not.
+function Base.convert(::Type{Disc{T, R}}, d::Disc) where {T, R <: Radius{T}}
+    if (R <: Root) == (d.radius isa Root)
+        c, r = convert(Complex{T}, d.center), convert(R, d.radius)
+        c == d.center && r == d.radius && return Disc(c, r)
+    end
+    throw(InvalidDomain("$d is not a Disc{$T, $R} without rounding. Convert it, or the others, yourself."))
+end
 
 """
     delete!(index, i)
@@ -472,9 +484,9 @@ of least depth `|z - c| / r`, and among equals the one inserted first. If no
 disc contains `z`, `owner` throws [`NotCoveredError`](@ref); see [`tryowner`](@ref).
 
 Whether a disc contains `z` is decided exactly, so a point of a covered target
-always has an owner. Depths are compared as computed in the number type of the
-index: exactly for rationals, by a fixed sequence of operations for floats,
-independent of threads. Lean: `existsUnique_isOwner`, `depthOwner_eq_iff`, `ae_owner_locally_constant`,
+always has an owner. Depths are compared as computed by a fixed sequence of operations
+for Float64, and exactly for every other number type; neither depends on threads or on the
+precision set for `BigFloat`. A point of another number type is first rounded to that of the index. Lean: `existsUnique_isOwner`, `depthOwner_eq_iff`, `ae_owner_locally_constant`,
 `owner_mem_iff`.
 
 ```jldoctest
@@ -561,12 +573,14 @@ end
 
 function owner_or_zero(index::DiscIndex{<:Disc{T}}, z::Number) where {T}
     w = convert(Complex{T}, z)
+    isfinite(w) || return 0
+    e = exact(w)
     x, y = coordinate(index, real(w)), coordinate(index, imag(w))
-    _, id = foldnear((zero(T), 0), index, x, y) do (best, id), r
+    # Exact, because the arithmetic of `BigFloat` depends on a precision that is not in the data.
+    _, id = foldnear((one(Exact64), 0), index, x, y) do (best, id), r
         d = index.discs[r.id]
-        w in d || return best, id
-        δ = convert(T, abs2(w - d.center) / radius2(d))
-        better = id == 0 || δ < best || (δ == best && r.id < id)
+        δ = abs2(e - exact(d.center)) / exactsquare(d.radius)
+        better = δ < best || (δ == best && r.id < id)
         return better ? (δ, Int(r.id)) : (best, id)
     end
     return id
@@ -605,6 +619,7 @@ julia> containing!(Int[], DiscIndex([Disc(0, 1)]), 0)
 function containing!(out::Vector{Int}, index::DiscIndex{<:Disc{T}}, z::Number) where {T}
     empty!(out)
     w = convert(Complex{T}, z)
+    isfinite(w) || return out
     foldnear(nothing, index, coordinate(index, real(w)), coordinate(index, imag(w))) do _, r
         w in index.discs[r.id] && push!(out, r.id)
         return nothing
@@ -629,7 +644,7 @@ end
 
 The numbers of the discs whose closure meets the closure of `region`, in
 increasing order. The answer may contain discs that miss the region by a few
-units of rounding, and never lacks one that meets it.
+units of rounding of the coordinates in Float64, and never lacks one that meets it.
 
 ```jldoctest
 julia> using PadeTaylor
@@ -659,12 +674,17 @@ function touching!(out::Vector{Int}, index::DiscIndex, d::Disc)
     # Relative to the query disc: centres closer than 1 + r, up to rounding.
     x, y = coordinate(index, real(d.center)), coordinate(index, imag(d.center))
     inv = 1 / radiusvalue(index, d.radius)
+    far = abs(x) + abs(y)
     return collect!(out, index, Rect(hull(index, d)...)) do r
         a, b = (r.x - x) * inv, (r.y - y) * inv
-        s = 1.0 + inv / r.inv
+        s = 1.0 + inv / r.inv + blur(index, far + abs(r.x) + abs(r.y)) * inv
         !(a * a + b * b > s * s * (1.0 + 2.0^-45))
     end
 end
+
+# How far apart rounding the coordinates can move two centres whose coordinates add up to `size`.
+@inline blur(::DiscIndex{<:Disc{Float64}}, size::Float64) = 0.0
+@inline blur(::DiscIndex, size::Float64) = 2.0^-52 * size
 
 function touching!(out::Vector{Int}, index::DiscIndex, b::Box)
     lo(x) = prevfloat(coordinate(index, x), 2)

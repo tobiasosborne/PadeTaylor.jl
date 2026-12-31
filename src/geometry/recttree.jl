@@ -1,9 +1,10 @@
 # Rectangles in index units, and a static tree over those of a target's parts.
 
-function RectOf(xs, ys)
+# `size` bounds the numbers from which the ends were computed, if they may be larger than the ends.
+function RectOf(xs, ys, size = 0.0)
     x0, x1 = extrema(xs)
     y0, y1 = extrema(ys)
-    slack = 2.0^-46 * (max(abs(x0), abs(x1), abs(y0), abs(y1))) + TINY
+    slack = 2.0^-46 * max(abs(x0), abs(x1), abs(y0), abs(y1), size) + TINY
     return Rect(x0 - slack, x1 + slack, y0 - slack, y1 + slack)
 end
 overlap(a::Rect, b::Rect) = a.x0 <= b.x1 && b.x0 <= a.x1 && a.y0 <= b.y1 && b.y0 <= a.y1

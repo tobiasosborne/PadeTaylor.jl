@@ -276,7 +276,7 @@ function curvepoint(x::Poly, y::Poly, w::Poly, ρ::Exact64, r::RealRoot)
 end
 "The same point over `Approx`, scaled like the frame `g`."
 function curvepoint(::Filtered, x::Poly, y::Poly, w::Poly, ρ, r::RealRoot, scale::Exact64)
-    lo, hi = Float64(r.lo), Float64(r.hi)
+    lo, hi = tofloat(r.lo), tofloat(r.hi)
     s = Approx((lo + hi) / 2, (abs(hi - lo) + 4 * HALF_ULP * max(abs(lo), abs(hi)) + TINY) * INFLATE)
     at(p, c) = (q = map(a -> toapprox(a * c), p); (q[3] * s + q[2]) * s + q[1])
     X, Y, W = at(x, scale), at(y, scale), at(w, one(Exact64))

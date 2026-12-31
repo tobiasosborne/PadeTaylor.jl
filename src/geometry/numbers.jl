@@ -113,6 +113,19 @@ surd(a::R, b::R, d::R) where {R <: Scalar} = Surd{R}(a, b, d)
 surd(a::Surd{R}, b::R, d::Surd{R}) where {R} = Surd{Surd{R}}(a, embed(b, a), d)
 embed(x::R, like::Surd{R}) where {R} = Surd{R}(x, zero(x), like.d)
 
+"""
+The Float64 nearest to `q` (for a subnormal result, within one unit). Julia converts through
+`BigFloat`, at whatever precision is set: an error bound would hold or not depending on the caller.
+"""
+function tofloat(q::Exact64)
+    iszero(q) && return 0.0
+    k = 64 - binexp(q)
+    n, d = numerator(q), denominator(q)
+    m, rest = k >= 0 ? fldmod(n << k, d) : fldmod(n, d << -k)
+    # 63 digits or more; the last one records whether anything follows, so rounding is right.
+    return ldexp(Float64(iszero(rest) ? m : m | 1), -k)
+end
+
 # --- Enclosures ------------------------------------------------------------------------
 
 """
@@ -200,6 +213,12 @@ const Radius{T} = Union{T, Root{T}}
 exact(x::Rational) = Exact64(x)
 exact(x::Integer) = Exact64(x)
 exact(x::AbstractFloat) = Exact64(x)
+# `Rational{BigInt}(x)` rounds to the precision that is set, which may be less than that of `x`.
+function exact(x::BigFloat)
+    isfinite(x) || throw(InvalidDomain("Expected a finite number, got $x."))
+    s, e, d = Base.decompose(x) # x = s·2^e / d with d = ±1
+    return e >= 0 ? Exact64((s << e) * sign(d)) : (s * sign(d)) // (big(1) << -e)
+end
 exactsquare(r::Real) = square(exact(r))
 exactsquare(r::Root) = exact(r.square)
 
