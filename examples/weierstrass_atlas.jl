@@ -114,7 +114,10 @@ function run(L, T; degree, tol, samples=2000, single=T == Float64 ? L <= 60 : L 
     if T == Float64
         many = [complex(L * (2rand() - 1), L * (2rand() - 1)) for _ in 1:10^7]
         tr = @elapsed read(A, many)
-        @printf("  ten million reads in %.2f s\n", tr)
+        side = range(-L, L; length=3163)
+        grid = [complex(x, y) for x in side, y in side]
+        tg = @elapsed read(A, grid)
+        @printf("  ten million reads in %.2f s at random points, %.2f s on a grid\n", tr, tg)
     end
     ds = defects(A)
     k = argmax(d -> Float64(d.defect / d.error), ds)
