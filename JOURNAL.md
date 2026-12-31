@@ -732,3 +732,36 @@ At 0.6 points an hour it reaches 5 near 06:15 and 6 near 08:00.
 need reviewers while Codex is closed. If Codex is still under 5 when they
 report, a fresh Opus reviewer stands in and "cross-family review owed" is
 recorded, as the handover brief allows.
+
+## 2026-12-31 04:50 — C1 and C2 ready for review (Claude Opus 5.6)
+
+**Built.** Truncated series and jets on branch `cap/c1c2-series-jets`. A
+right-hand side is traced once to a tape. Every series on it is held at size one
+by powers of two. Equations that cannot be traced are declared `Opaque` and go
+through Newton's iteration on whole series. The recurrences, the uniqueness of
+the formal solution, scale covariance and the doubling of Newton's iteration are
+proved in Lean. Decisions: ADR 0003 to 0007.
+
+**Gate.** `scripts/ratchet tighten` (which runs `gate full`): every check PASS on
+Julia 1.13.3, with forced and default bounds, and on 1.10.0; 632 assertions; suite
+48.9 s, fast gate 83.9 s at a load average of 20 to 30. The run right after a
+change of `src/` also precompiles the package, about 40 s inside the timer, and
+then misses the 90 s of `gate_fast_seconds` (121 s). The next run passes. The
+suite target of 30 s in the brief is not met.
+
+**Not met: 3× for the Painlevé I jet.** Against the floor in the registry (15
+dependent multiply-adds and products, 29 ns) the ratio is 7.3 to 8.8. I first
+measured 2.7 to 3.4 against the critical path of my own operations. The benchmark
+rule of ADR 0002 rightly excludes that. ADR 0007 says what the time consists of
+and what was tried.
+
+**What the tests found that the design had not.** Units raised in the last sweep
+gave a wrong jet without an error (u′ = u², R = 1e40). The comparison of trace and
+function raised a false alarm at scales of 1e150. A mutation showed that nothing
+tested the logarithm of a value below the range of `Float64`. The tuple of a
+global vector is folded to its first entry by Julia 1.12 and 1.13.
+
+**Measured on the way.** A list of operations walked one by one gives the bits of
+the compiled code. `jet` now does that, so the first jet of a new equation takes
+about 0.1 s instead of 0.4 to 0.6 s. Under forced bounds checks most of the time
+of the suite is compilation, and more threads hardly help it.
