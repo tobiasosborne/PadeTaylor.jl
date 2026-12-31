@@ -67,15 +67,22 @@ function _support!(v, projection, N, b, tol)
         b = fld(exponent(abs(v[i + 1])) - exponent(abs(v[j + 1])), j - i)
     end
     start, g = -1, 0
+    !exact && fill!(projection, zero(eltype(v)))
     @inbounds for k in 0:N
         iszero(v[k + 1]) && continue
         if !exact
             level = _amp(v, k, b)
             localmax = level
-            for l in max(0, k - 3):min(N, k + 3)
+            # Until a smaller common divisor appears the full candidate
+            # stride must be visible, even at the last available sample.
+            reach = max(3, g)
+            for l in max(0, k - reach):min(N, k + reach)
                 localmax = max(localmax, _amp(v, l, b))
             end
-            level <= sqrt(tol.rank) * localmax && continue
+            if level <= sqrt(tol.rank) * localmax
+                projection[k + 1] = v[k + 1]
+                continue
+            end
         end
         if start < 0
             start = k
@@ -89,7 +96,7 @@ function _support!(v, projection, N, b, tol)
     # every projected coefficient to the profile at its full magnitude.
     if g > 1 && !exact
         for k in 0:N
-            missed = k < start || (k - start) % g != 0
+            missed = k < start || (k - start) % g != 0 || !iszero(projection[k + 1])
             projection[k + 1] = missed ? v[k + 1] : zero(eltype(v))
             missed && (v[k + 1] = zero(eltype(v)))
         end
@@ -121,6 +128,18 @@ function _next(v, k, b, step, tol)
     l = _occupied(v, j - step, b, tol, k)
     gap = i - j
     a, c = _amp(v, i, b), _amp(v, j, b)
+    # A geometric progression of occupied-index gaps is observable
+    # only with at least four terms. Continue the gap ratio as well as
+    # the coefficient rate, with no assumed absolute period.
+    if l >= step && gap > j - l
+        last = _occupied(v, l - step, b, tol, k)
+        if last >= 0 && gap * (l - last) == (j - l)^2
+            forecast = round(Int, gap^2 // (j - l))
+            if i + forecast > k
+                return a * (a / c)^(S(forecast) / gap), i + forecast
+            end
+        end
+    end
     next = i + gap
     if next <= k
         # The observed gap failed to repeat. Forecast at the first
