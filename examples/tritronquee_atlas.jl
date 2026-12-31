@@ -4,13 +4,25 @@
 #
 #     PT_CAP_THREADS=32 scripts/cap julia --gcthreads=16 --project=. examples/tritronquee_atlas.jl [half width] [bits] [degree] [tolerance]
 #
-# The defaults are `100 53 24 1e-13`. In 256 bits, `12 256 40 1e-34`. The oracle has its own series with proved bounds,
+# The defaults are `100 53 24 1e-13`. In 256 bits, `24 256 32 1e-34`. The oracle has its own series with proved bounds,
 # its own integration to the origin and an entire τ function (examples/oracles/tritronquee.jl).
 using PadeTaylor, Printf
 include("oracles/tritronquee.jl")
 
 from_series(c) = c.approximant isa PadeTaylor.AsymptoticSum
 exactly(z) = Rational{BigInt}(real(z)) + im * Rational{BigInt}(imag(z))
+# The oracle's series with as few terms as give the error
+function proved(z, error)
+    for n in (5, 10, 20, 40, 60, 80)
+        try
+            s = TritronqueeOracle.asymptotic(z, n)
+            s.error < error && return s
+        catch err
+            err isa DomainError || rethrow()
+        end
+    end
+    return nothing
+end
 ratio(d) = Float64(d.defect / d.error)
 
 function run(L, T; degree, tol, radius=8)
@@ -56,17 +68,14 @@ function run(L, T; degree, tol, radius=8)
         # The proved bounds of the oracle's own series, all over the pole-free sector
         worst, at_most, n = 0.0, 0.0, 0
         for θ in -0.78:0.06:0.78, ρ in (0.3, 0.6, 1.0, 1e2, 1e6)
-            z = Complex{T}(ρ * max(L, 30) * cispi(θ))
+            x = ComplexF64(ρ * max(L, 30) * cispi(θ))
+            z = Complex{T}(x)
             z in A || continue
-            s = try
-                TritronqueeOracle.asymptotic(exactly(z))
-            catch err
-                err isa DomainError || rethrow()
-                continue
-            end
-            s.error < tol / 100 || continue
-            x = Float64(chordal(big.(homogeneous(A, z)), s.value))
-            worst, at_most, n = max(worst, x), max(at_most, x / Float64(chordal_error_at(A, z, one(T)))), n + 1
+            stated = Float64(chordal_error_at(A, z, one(T)))
+            s = proved(exactly(x), stated / 10)
+            isnothing(s) && continue
+            d = Float64(chordal(big.(homogeneous(A, z)), s.value))
+            worst, at_most, n = max(worst, d), max(at_most, d / stated), n + 1
         end
         @printf("  %d reads in the pole-free sector out to |z| = %.0e against proved bounds: at most %.1e, true/stated at most %.2f\n",
             n, 1e6 * max(L, 30), worst, at_most)

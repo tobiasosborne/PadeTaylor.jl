@@ -238,7 +238,8 @@ function _absolute(p::AsymptoticError, t)
     S, a = typeof(p.scale), p.approximant
     iszero(t) && p.coordinate isa Composed && return S(Inf) # infinity itself
     z = from_local(p.coordinate, t)
-    e = _omitted(a.maker, a.order, _boutroux(a.maker, z).r) + SERIES_ROUNDINGS * Float64(eps(S))
+    # The precision of the chart, whatever that of BigFloat is now
+    e = _omitted(a.maker, a.order, _boutroux(a.maker, z).r) + SERIES_ROUNDINGS * exp2(1.0 - precision(p.scale))
     return S(_leading(a.maker, z) * e)
 end
 absolute_error(p::AsymptoticError, t) = _absolute(p, t)

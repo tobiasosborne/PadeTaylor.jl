@@ -82,7 +82,8 @@ feature, and is approached in sectors.
 - *Spine*: a boundary-value solve along a segment between two germs.
   Its error does not pass through a single initial state, so it works where
   continuation is ill-conditioned.
-- *Asymptotic*: an expansion at infinity valid in a sector. Needs no germ.
+- *Asymptotic*: an expansion at infinity valid in a sector. Needs no germ. The equation and the leading term
+  `c z^α` determine the series. They determine the solution where its neighbours oscillate along the ray.
 - *Oracle*: a closed form, or an external solver, wrapped as a chart.
 
 **Atlas.** A set of charts for one problem, with a spatial index and a glue
@@ -251,6 +252,20 @@ the budget, continuation is the wrong maker there. The atlas dispatches to a
 maker whose error does not pass through a germ (spine, asymptotic chart). This
 replaces any heuristic detection of "smooth regions".
 
+**The series at infinity.** Neighbours of a solution `u ~ c z^α` leave it like `exp(±it)`, with
+`t = C z^β` from the equation linearised at the leading term. The sum is cut at its least term. Its error is
+stated as twice Olver's factor `√(πp/2)` times the first omitted term `|a|/|t|^p`, where `|Im t|` replaces `|t|`
+beyond the Stokes lines `|arg t| = π/2`. On the tritronquée of P I the true error was up to 0.46 of that. So the
+region where the series meets a tolerance has the form `|Im t| > r` there, with `r = log(1/tol)` and
+a little more. It leaves out a strip about each ray `arg t = ±π`, which for a large disc is
+narrow: a disc must be kept off these rays, and not only be tested at points of its rim.
+
+**Where two makers meet.** Continuation from a germ of error `ε` near the origin is good to `tol` up to `|Im t| = log(tol/ε)`.
+The series is good from `log(1/tol)` on. They overlap if `ε < tol²`, up to a constant. With 32-digit
+germs `ε` is about `1e-28`, so `tol = 1e-13` is near the limit in Float64. The way of the lineage counts:
+one that leaves the ray where both exponentials oscillate and comes back lets each of them grow once. An excursion
+to `|Im t| = 9` cost a factor of 1000. So the first lineage follows the ray to the origin.
+
 ## 4. Growth
 
 `cover!(atlas, target)` extends the atlas until the target (a point, a path, a region, a set of points)
@@ -268,6 +283,10 @@ the circle of each disc.
 - **With which degree.** The full one, and lower ones where that does not cover the point. Next to a
   single pole the last orders of a jet hold only rounding: 0.45 from a pole of P VI, [12/12] has
   radius 1.3 and [20/20] has 0.38.
+- **With which maker.** The series, wherever it meets the tolerance with a little to spare, and not only
+  where continuation is refused: its error passes through no germ and its discs are as large as the sector
+  allows. The tritronquée on 200 × 200 has 112 charts from the series and 45,777 by continuation.
+  Discs from the series shrink to nothing at the edge of their region, so there continuation comes first.
 - **What enters.** A chart that covers the point, or else the one that comes closest to it and extends the
   cover. A chart whose inherited error takes a quarter of the read tolerance does not enter: there another
   maker is needed (§3).
@@ -278,7 +297,8 @@ the circle of each disc.
   `cover!`, and the number of threads is not used, so the atlas is the same on one core and on 32. The
   charts built and not used were 0.5 % on ℘ over 60 × 60 and 1.4 % over 100,000 poles. The factor
   10 matters: without it the rational solutions of P IV stalled, since a round then crosses the
-  sectors that Dijkstra's order leaves to the end.
+  sectors that Dijkstra's order leaves to the end. It also limits the use of the cores: in 256 bits the
+  inherited errors span 36 decades and most rounds hold a few points.
 - **When a point is blocked.** It is tried again after other charts have entered. If a round adds nothing, more
   germs and closer ones are tried, before growth reports that it has stalled.
 
@@ -356,7 +376,6 @@ port.
 |---|---|
 | Multivalued solutions, monodromy | sheet label on germ and chart; glue graph |
 | Algebraic curves, Puiseux charts | chart coordinate is a type parameter; problems own `germ → jet` |
-| Charts at infinity | coordinate `t = 1/z`; asymptotic maker |
 | Validated enclosures | error profile is an interface; ball arithmetic is a number type |
 | Equation libraries | `lib/`, depending on the core only through public API |
 

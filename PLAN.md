@@ -12,8 +12,8 @@ What the package is meant to do, and what is on `main`.
 | C6 | Growth | `cover!`: growing an atlas over a target | merged; charts are built on all threads, and the atlas does not depend on how many |
 | C7 | Error budgets | Inherited error along lineages; verification of an atlas | merged for Padé and Taylor charts: every read and defect of E1, L2 and L4 within its estimate |
 | C8 | Spines | Boundary-value charts between two germs | not started |
-| C9 | Asymptotic charts | Charts from expansions at infinity | not started |
-| C10 | Dispatch | Choosing a chart maker for each region | not started |
+| C9 | Asymptotic charts | Charts from expansions at infinity | merged for equations of order two with an algebraic leading term: `Asymptotic`; one chart holds the sector out to infinity |
+| C10 | Dispatch | Choosing a chart maker for each region | merged for series and continuation: `Dispatch`; the spine is not in it |
 | C11 | Sheets and monodromy | Multivalued solutions | not started |
 | C12 | Algebraic curves | Atlases of algebraic functions | not started |
 | C13 | Validated charts | Error bounds that are theorems | not started |
@@ -41,7 +41,7 @@ makes them harder.
 | | `main` computes | checked against | State |
 |---|---|---|---|
 | M1 | The Hastings–McLeod solution of Painlevé II on the real line and in the plane, where continuation from a germ is hopeless. | Tracy–Widom `F₂` from a Fredholm determinant of the Airy kernel | Real line done: `examples/hastings_mcleod.jl`, one `spine` of 32 panels on `[−36, 23]`, `(q, q′)` to `1e-44` against the Airy determinants at `x = −10 … 4`. The plane is open |
-| M2 | The tritronquée solution of Painlevé I on the whole plane with no hints: asymptotic charts in the pole-free sector, continuation in the pole field, dispatch between them. | its asymptotic series with a remainder bound; a 256-bit reference; the first poles in the literature | Open. An independent reference is on `main`: `examples/oracles/tritronquee.jl`, the first pole to `1e-59` of the published value |
+| M2 | The tritronquée solution of Painlevé I on the whole plane with no hints: asymptotic charts in the pole-free sector, continuation in the pole field, dispatch between them. | its asymptotic series with a remainder bound; a 256-bit reference; the first poles in the literature | Done: `examples/tritronquee_atlas.jl`, from the equation and `u ~ -√(z/6)` alone. Float64, tol `1e-13`, 200 × 200: 45,889 charts in 7 s, 112 of them from the series, and one chart out to infinity. Reads within `1.1e-15` of the reference on `|z| < 7.9` and within `1e-16` of proved bounds out to `1e8`; the published poles to `1.2e-16`; 723,233 overlaps, none above its estimate. 256 bits, tol `1e-34`, 48 × 48: 4534 charts in 148 s, reads within `4.5e-41`, the first pole to `1.8e-47`, 117,953 overlaps, none above. By the law of `DESIGN.md` §3 the two makers do not meet at `1e-61` in 256 bits (not run): that takes 512-bit germs or the Laplace sum of M3 |
 | M3 | An atlas on the Borel plane of the formal series of Painlevé I: the singularities and the Stokes constant. | the closed forms | Done: `examples/painleve_borel_atlas.jl`. From 240 terms the singularity to `2e-76` and the Stokes constant to `6e-72`; two turns about the singularity return the value |
 
 ## R: Riemann surfaces (C11, C12)
@@ -76,7 +76,7 @@ which local laws can be inferred from the singularities we observe?
 | | `main` computes | checked against | State |
 |---|---|---|---|
 | S1 | The Airy edge. For `q″ = xq + 2q³`, `q ~ √(1+e^E) Ai(x)`, the real poles of `q_E` as curves in `(E, x)`, thousands of them to 30 digits, with validated enclosures. | the zeros of the Fredholm determinant `det(I − (1+e^E) K_s)` of the Airy kernel, that is, the entanglement energies of the edge | In progress. The determinant side: `examples/airy_levels.jl` encloses twelve levels at `E = −2, 0, 2` to `1e-32`, each with its eigenvalue count. The seed: `examples/pii_airy_tail.jl` gives `q_E` at `+∞` to `1e-63` for amplitudes up to 8. The engine owns poles now; the pole curves are open |
-| S2 | The poles of the Painlevé I tritronquée, thousands of them. | the cubic oscillators with prescribed monodromy that describe them | open |
+| S2 | The poles of the Painlevé I tritronquée, thousands of them. | the cubic oscillators with prescribed monodromy that describe them | The poles are computed: 95,627 on 600 × 600 in 90 s of growth and 22 s of `poles`, stated errors at most `3e-13` (`examples/tritronquee_atlas.jl 300`). The check against the oscillators is open |
 | S3 | The route back to Padé. From finitely many moments `Tr Ωᵐ` of a positive trace-class operator: the poles and residues of `∂_z log det(I + zΩ)`, with a certificate of which poles positivity forces and to what precision a multiplicity is determined. Scaling dimensions and degeneracies of the Ising and other minimal-model tori from `Z(im)/Z(i)ᵐ`, exact and with noise. | the closed-form partition functions | In progress. `examples/moment_pade.jl`: six exact power sums give poles `−17/8, −17/3, −17` with residues 1, 2, 3 exactly. Noise, the positivity certificate and the minimal-model tori open |
 | S4 | The test beyond free particles in the programme: the weighted Airy kernel of the XXZ domain wall. | the programme's stated proposal | open |
 

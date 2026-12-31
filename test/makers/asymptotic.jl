@@ -50,6 +50,8 @@ include(joinpath(@__DIR__, "../../examples/oracles/tritronquee.jl"))
             d = c.domain
             @test w in d && all(k -> chordal_error_at(c, d.center + 0.999d.radius * cispi(k / 1000)) <= 1.05e-12, 0:1999)
         end
+        c = setprecision(() -> PadeTaylor.makechart(m, eq, 40; tol = 1e-20, T = BigFloat), BigFloat, 128)
+        @test setprecision(() -> error_at(c, 40), BigFloat, 512) > 1e-38
         # Far out the chart at infinity answers.
         z = 1e6 * cispi(0.7)
         s = TritronqueeOracle.asymptotic(Rational{BigInt}(real(z)) + im * Rational{BigInt}(imag(z)), 4)
