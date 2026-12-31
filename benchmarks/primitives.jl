@@ -6,6 +6,8 @@ change to this file as a change to every floor.
 """
 module Primitives
 
+using Random: Xoshiro, randperm
+
 const Lanes{W} = NTuple{W, VecElement{Float64}}
 const WIDTHS = (4, 8)
 
@@ -78,6 +80,49 @@ end
 
 "Nanoseconds per operation when each one needs the previous result."
 latency(op::Symbol; steps = 8192) = time_chain(Val(op), steps)
+
+const LINE = 64 # bytes that move together
+
+# One cycle through all lines of the memory in random order, so that neither the
+# prefetcher nor the line of the last load helps, and `reach` bytes stay in use.
+struct Chase
+    next::Vector{Int}
+    at::Base.RefValue{Int}
+end
+function Chase(reach::Int)
+    lines = max(cld(reach, LINE), 2)
+    order = randperm(Xoshiro(lines), lines)
+    next = zeros(Int, (LINE ÷ sizeof(Int)) * lines)
+    place(k) = (LINE ÷ sizeof(Int)) * (order[mod1(k, lines)] - 1) + 1
+    foreach(k -> next[place(k)] = place(k + 1), 1:lines)
+    return Chase(next, Ref(1))
+end
+
+@noinline function follow(next, at, steps)
+    for _ in 1:steps
+        at = @inbounds next[at]
+    end
+    return at
+end
+
+# As many lines as a private cache of 512 KB holds.
+const PRIVATE_LINES = 8192
+
+"""
+Nanoseconds per load when the address of each one is the result of the one before,
+and lines are drawn from the memory of the chase without order. It goes on where the
+last call stopped: a large memory is not in the cache because it was timed before.
+What fits in the private caches is brought back into them before the clock starts.
+"""
+function latency(chase::Chase; steps = 1024)
+    lines = length(chase.next) ÷ (LINE ÷ sizeof(Int))
+    chase.at[] = follow(chase.next, chase.at[], min(PRIVATE_LINES, lines))
+    start = time_ns()
+    at = follow(chase.next, chase.at[], steps)
+    elapsed = time_ns() - start
+    chase.at[] = at
+    return elapsed / steps
+end
 
 "Nanoseconds per scalar operation when all are independent, at the best SIMD width."
 throughput(op::Symbol; steps = 2048) =

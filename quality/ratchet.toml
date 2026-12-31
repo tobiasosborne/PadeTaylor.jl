@@ -77,3 +77,21 @@ value = 1.25
 direction = "max"
 unit = "ratio to calibrated floor"
 measure = "scripts/gate full"
+
+[metrics.benchmark_owner_1e3]
+value = 7.92
+direction = "max"
+unit = "ratio to calibrated floor"
+measure = "scripts/gate full"
+
+[metrics.benchmark_owner_1e6]
+value = 15.52
+direction = "max"
+unit = "ratio to calibrated floor"
+measure = "scripts/gate full"
+
+[metrics.benchmark_cover_gain]
+value = 184.4
+direction = "max"
+unit = "ratio to calibrated floor"
+measure = "scripts/gate full"

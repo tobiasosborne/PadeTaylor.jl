@@ -309,6 +309,11 @@ def selftest(pattern=""):
          lambda root: benchmark(root, "inflated", "muladd(x, 0.5, 0.25)",
                                 '"Claims twice the work."; chain = (fma = 2,), total = (fma = 2,)'),
          ("benchmark_inflated beats its floor",)),
+        ("Benchmark overcounts its memory", "full", "Benchmarks",
+         lambda root: benchmark(root, "faraway", "x + 1.0e-9",
+                                '"Claims a load it does not do."; chain = (add = 1,), total = (add = 1,), '
+                                'loads = 1, reach = 2^26', limit="1.0e6"),
+         ("benchmark_faraway beats its floor",)),
         ("Benchmark without a limit", "full", "Benchmarks",
          lambda root: benchmark(root, "unlimited", "x + 1.0e-9",
                                 '"One addition."; chain = (add = 1,), total = (add = 1,)', limit=None),
