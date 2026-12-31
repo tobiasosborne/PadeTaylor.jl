@@ -15,12 +15,16 @@ multivalued solutions and their Riemann surfaces; algebraic functions.
 Padé approximation of a Taylor jet is the first chart maker and gives the
 package its name.
 
-**Status: under construction.** The package is being rebuilt from nothing.
-The lower layers exist (series, jets, kernels, geometry); charts, the atlas and
-`cover!` do not yet. `PLAN.md` lists what exists.
+**Status: under construction.** The package was rebuilt from nothing in
+December 2026. The engine is on `main`: Padé charts that contain their poles,
+the atlas, `cover!` on all cores, and charts from a series at infinity.
+`PLAN.md` lists what exists and what each target measured. Six solutions can be
+turned and zoomed in the [atlas viewer](https://tobiasosborne.github.io/PadeTaylor.jl/),
+which reads the charts in the browser.
 
 | Read | For |
 |---|---|
+| [PRD.md](PRD.md) | what the project is for: the goal and the stretch goals |
 | [DESIGN.md](DESIGN.md) | the concepts, the calculus of charts, the error model |
 | [PLAN.md](PLAN.md) | the capabilities and what is merged |
 | [lean/](lean/) | the mathematics, machine-checked |

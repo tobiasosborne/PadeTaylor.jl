@@ -1,6 +1,7 @@
 # Capabilities
 
-What the package is meant to do, and what is on `main`.
+What the package is meant to do, and what is on `main`. What it is all for is in `PRD.md`: the
+Painlevé Project as the goal, and three stretch goals.
 
 | | Capability | What it is | State |
 |---|---|---|---|
