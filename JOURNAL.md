@@ -911,3 +911,34 @@ tasks running (C4, the C3 fix, the gate fix); it would reach 3 near 08:00.
 **Codex** is at +5.1: room for exactly one Sol task until about 09:40. It is
 held for the review of C4, which has had no review at all and whose cover
 test is the one place a false answer poisons everything above it.
+
+## 2026-12-31 07:01 — Neon reports 2.31× on the jet, unintegrated (Claude Fable 5.2, orchestrator)
+
+**Jet performance** (Gemini Neon, xhigh, 115 minutes; told at 06:56 to commit
+and stop because of quota): branch `perf/c2-jet-floor`, commits `258e4b7` and
+`c41d35f`, on the C1+C2 author's `33e5d7e`. **Worker's numbers, not re-run:**
+`painleve1_jet30` 66.97 to 68.92 ns, 2.31× of an unchanged floor (was 233 ns,
+7.96×), at load 18 to 30; order 10 at 3.37×, order 60 at 2.52 to 2.60×; ℘
+2.34 to 2.43×; Painlevé II 5.3 to 5.5×; Euler top 4.9 to 5.0×; Painlevé IV
+15.5 to 15.9×; all 0 bytes, inferred, and equal bit for bit to the reference
+walk. **Unfinished by its own account:** not rebased onto the reviewed
+`0c06472`; the full suite passed only before the last edits; Julia 1.10 never
+run; not formatted; `gate full` not run.
+
+**Decision.** The Opus reviewer of C1+C2 reviews Neon's change (a different
+family, so the cross-family rule holds for this delta) and finishes the
+integration on `cap/c2-jet-perf`: rebase, the whole suite on both Julia
+versions, bit-identity on every path-selection boundary, ten mutations, a
+benchmark with a different germ and scale on every call, ten gate runs, then
+tighten the ratchet to at most 3. If the fast path is wrong and not quickly
+fixable, `0c06472` stays the merge candidate.
+
+**Quota at 07:01** (`scripts/quota`, fresh):
+    claude  Weekly       17.0   22.6    +5.6  Tue 05 Jan 17:00  1 min ago
+    claude  Fable        12.0   22.6   +10.6  Tue 05 Jan 17:00  1 min ago
+    codex   Weekly        8.0   13.4    +5.4  Wed 06 Jan 08:31  1 min ago
+    gemini  Session      75.8   32.9   -43.0  Thu 31 Dec 10:22  1 min ago
+    gemini  Weekly       34.2   41.8    +7.6  Mon 04 Jan 08:44  1 min ago
+
+**Measured cost.** The Neon task: Gemini Weekly 15.2 at dispatch to the
+reading above. Neon is not used again tonight.
