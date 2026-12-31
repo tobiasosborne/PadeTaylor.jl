@@ -31,12 +31,11 @@ makes them harder.
 
 | | `main` computes | checked against | State |
 |---|---|---|---|
-| E1 | An atlas of ℘ (`u″ = 6u²`) on a 60 × 60 box, about 560 poles: every pole to `1e-13`, every read to `1e-12`. Then the same in 256-bit arithmetic to `1e-60`. | the closed form by lattice reduction | open |
+| E1 | An atlas of ℘ (`u″ = 6u²`) on a 60 × 60 box, about 560 poles: every pole to `1e-13`, every read to `1e-12` on the sphere (`DESIGN.md` §3), and absolute reads to `1e-12` outside the small discs the charts report. Then the same in 256-bit arithmetic to `1e-60`. | the closed form by lattice reduction | Open. First: an atlas must own its poles (the engine entry under Defects, `test/atlas/poles.jl`) |
 | E2 | Painlevé I, `u(0) = 0`, `u′(0) = 1.8518`, on `[−100, 100]²`, tens of thousands of poles. Whether the front beats a fine random path network in accuracy per chart (`DESIGN.md` §6). | a 256-bit reference built another way, and a second atlas built differently | open |
 | E3 | The predicted error of every chart and every read of E1 and E2: never below a tenth of the true error, with lineages chosen for least inherited error. | the closed form; Lean `optimal_of_relaxed` | open |
 | E4 | Every law of `DESIGN.md` §2 (`restrict`, `pullback`, `map`, `glue!`, `merge`, `compare`, `nerve`) as a property test with tolerances. | the Lean theorem of each law | open |
-| E5 | An atlas of ℘ over 100,000 poles in under a minute on the capped machine, and ten million reads a second. | E1's accuracy, unchanged | open |
-
+| E5 | An atlas of ℘ over 100,000 poles in under a minute on the capped machine, and ten million reads a second. | E1's accuracy, unchanged | Open. `homogeneous = true` gives a seeded atlas type-stable reads (`a9202c8`); not yet measured |
 ## M: makers that need no good germ (C8, C9, C10)
 
 | | `main` computes | checked against | State |
@@ -65,11 +64,10 @@ makes them harder.
 
 | | `main` computes | checked against | State |
 |---|---|---|---|
-| L1 | All six equations with their τ densities, named solutions and Bäcklund transformations as `map`. | the items below | open |
-| L2 | The pole fields of the rational solutions of P II to P VI. | the roots of the Yablonskii–Vorob'ev, Umemura and Okamoto polynomials, to `1e-12` | open |
+| L1 | All six equations with their τ densities, named solutions and Bäcklund transformations as `map`. | the items below | In progress. The six equations and the coordinates that open their fixed singularities are in `lib/Painleve` (37 checks). τ densities, Hamiltonians, σ-forms and the Bäcklund generators are drafts on `salvage/l1l3-library`: τ tests 100 passed, 34 failed, 52 errored; Bäcklund untested. Named solutions open |
+| L2 | The pole fields of the rational solutions of P II to P VI. | the roots of the Yablonskii–Vorob'ev, Umemura and Okamoto polynomials, to `1e-12` | Oracles done: `examples/painleve_rational_oracle.jl`, exact polynomials with ODE residual exactly zero (P II `n = 30`, P IV Okamoto `n = 19`, …), roots enclosed to `1e-137`. The atlases wait for the engine to own poles; their script is on `salvage/l2-rational` |
 | L3 | A Bäcklund transformation applied to an atlas agrees with the atlas of the transformed equation built directly. | `compare`, within the stated errors | open |
-| L4 | The classical solutions: Airy for P II, Bessel for P III, parabolic cylinder for P IV, Kummer for P V, hypergeometric for P VI. | `SpecialFunctions` and 256-bit series | open |
-
+| L4 | The classical solutions: Airy for P II, Bessel for P III, parabolic cylinder for P IV, Kummer for P V, hypergeometric for P VI. | `SpecialFunctions` and 256-bit series | Closed forms done: Hankel determinants up to 11 × 11 in any precision, ODE residual below `1e-72` at 256 bits, poles to 50 digits (193 checks). The atlases wait for the engine to own poles: a trial found none of 69 poles. No example script yet |
 ## S: the science the package is for
 
 The programme is [Spectral Universality](https://github.com/tobiasosborne/spectral-universality):
@@ -77,21 +75,22 @@ which local laws can be inferred from the singularities we observe?
 
 | | `main` computes | checked against | State |
 |---|---|---|---|
-| S1 | The Airy edge. For `q″ = xq + 2q³`, `q ~ √(1+e^E) Ai(x)`, the real poles of `q_E` as curves in `(E, x)`, thousands of them to 30 digits, with validated enclosures. | the zeros of the Fredholm determinant `det(I − (1+e^E) K_s)` of the Airy kernel, that is, the entanglement energies of the edge | open |
+| S1 | The Airy edge. For `q″ = xq + 2q³`, `q ~ √(1+e^E) Ai(x)`, the real poles of `q_E` as curves in `(E, x)`, thousands of them to 30 digits, with validated enclosures. | the zeros of the Fredholm determinant `det(I − (1+e^E) K_s)` of the Airy kernel, that is, the entanglement energies of the edge | In progress. The determinant side: `examples/airy_levels.jl` encloses twelve levels at `E = −2, 0, 2` to `1e-32`, each with its eigenvalue count. The seed: `examples/pii_airy_tail.jl` gives `q_E` at `+∞` to `1e-63` for amplitudes up to 8. The pole curves wait for the engine to own poles |
 | S2 | The poles of the Painlevé I tritronquée, thousands of them. | the cubic oscillators with prescribed monodromy that describe them | open |
-| S3 | The route back to Padé. From finitely many moments `Tr Ωᵐ` of a positive trace-class operator: the poles and residues of `∂_z log det(I + zΩ)`, with a certificate of which poles positivity forces and to what precision a multiplicity is determined. Scaling dimensions and degeneracies of the Ising and other minimal-model tori from `Z(im)/Z(i)ᵐ`, exact and with noise. | the closed-form partition functions | open |
+| S3 | The route back to Padé. From finitely many moments `Tr Ωᵐ` of a positive trace-class operator: the poles and residues of `∂_z log det(I + zΩ)`, with a certificate of which poles positivity forces and to what precision a multiplicity is determined. Scaling dimensions and degeneracies of the Ising and other minimal-model tori from `Z(im)/Z(i)ᵐ`, exact and with noise. | the closed-form partition functions | In progress. `examples/moment_pade.jl`: six exact power sums give poles `−17/8, −17/3, −17` with residues 1, 2, 3 exactly. Noise, the positivity certificate and the minimal-model tori open |
 | S4 | The test beyond free particles in the programme: the weighted Airy kernel of the XXZ domain wall. | the programme's stated proposal | open |
 
 ## A: attack
 
 | | Task | State |
 |---|---|---|
-| A1 | Reproduce on `main` each defect listed below, and fix it or strike it. | open |
-| A2 | For everything that lands: an agent of another model family builds its own oracle and tries to break it. | running |
+| A1 | Reproduce on `main` each defect listed below, and fix it or strike it. | Done for jets, kernels and geometry (`21bbecb`, `60958d1`, `7be2bbe`). What is not struck below is reproduced and open |
+| A2 | For everything that lands: an agent of another model family builds its own oracle and tries to break it. | Stopped on 2026-12-31 for quota. Nothing built that night after 18:15 has been attacked |
 
 ## Defects reported on what is merged
 
-None has been checked on `main` by running it.
+Struck entries were reproduced on `main` and fixed. The others are reproduced
+and open, each with a test marked broken.
 
 - ~~Jets: integer weights overflow before entering the number field
   (`u⁽²¹⁾ = 1` over `Rational{BigInt}` is wrong at degree 21).~~ (reproduced and
@@ -128,5 +127,14 @@ None has been checked on `main` by running it.
   regular point, and the next germ is taken at a regular handover
   (`Painleve/Globalization.lean`). The engine instead cuts the domain down to
   where the absolute error meets the tolerance.
+- Growth: `cover!` over a pole field can run for minutes inside the exact cover
+  predicates (`growth.jl:182` → `Cover` `push!` → `isexposed` → `exact`), with
+  the front cascading toward the poles. Seen on the rational solutions of P II
+  and P V. Expected to go once charts contain their poles; check that it does.
+- Validated: `validated_taylor` encloses `sin` and `cos`, but its enclosures
+  widen from `1e-30` at the centre to `6e-3` at the rim, far from V1's `1e-10`.
+- Tests: the full tests have no example for V1, and `Twofold` (`d445dca`) has
+  no tests and no user; its compiled `jet!` on `salvage/e-twofold-jet` fails
+  with `InconsistentRHS` at the first germ.
 - ~~Geometry: four ways to get a false "covered" were found. They are reported
   fixed in the merged code.~~ (verified fixed on `main` against an independent exact rational oracle)

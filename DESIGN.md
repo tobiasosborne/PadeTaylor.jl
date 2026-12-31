@@ -235,8 +235,11 @@ the predicted gain in cover.
 
 ## 5. Architecture
 
-Layers, lowest first. `series` to `geometry` are built; `charts`, `atlas` and
-`growth`, with every chart maker, are not yet.
+Layers, lowest first. All are built. `charts`, `atlas` and `growth` date from
+2026-12-31 and are the thinnest: they do not yet let a chart contain a pole
+(§3). Above the table sit `makers` (spines, the Borel plane), `surfaces`
+(lifting, monodromy), `curves` (implicit jets, Puiseux places, theta) and
+`validated` (balls, enclosures).
 
 | Layer | Contents | Knows nothing about |
 |---|---|---|
