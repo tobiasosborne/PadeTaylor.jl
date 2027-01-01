@@ -305,6 +305,7 @@ _exhausted(A, c) = !(chordal_error_at(c, center(c)) <= A.tol * A.scale / 4)
 # the one nearest to w. This only reads the atlas, so that several tasks can do it at once.
 const ATTEMPTS = 4 # for each clearance, times the effort
 const SEPARATION = 1 / 20
+const REACH = 0.7
 function _chart_towards(A, maker, makers, w, step, divisors, effort, axis)
     a = _series_chart(maker, A, w, HANDOVER)
     isnothing(a) || return a, Tuple{typeof(A.tol),Chart}[], 1
@@ -332,7 +333,8 @@ function _continued_towards(A, makers, w, step, divisors, effort, axis)
     for k in ids
         _germs_towards!(places, A, A.ids[k], w, step, divisors, R, effort > 1 || axis, axis ? AXIS_GRID : GERM_GRID)
     end
-    sort!(places; by=x -> (x[1], x[2]))
+    # A chart is about as large as its neighbours. From farther away the clearest germ does not reach w.
+    sort!(places; by=x -> (x[2] > REACH * radius, x[1], x[2]))
     # A germ next to an old one gives the same chart again.
     used = [Complex{T}(A.index.discs[k].center) for k in ids]
     tried = zeros(Int, length(CLEARANCES))
