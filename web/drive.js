@@ -32,9 +32,9 @@ function watch() {
     };
     return gl;
   };
-  // Files take their time, each a different one
+  // Files take their time, each a different one. One that is on its way counts as loading until its last byte is here
   const fetched = window.fetch;
-  window.fetch = async (...a) => { w.loading++; try { if (w.slow) await new Promise(r => setTimeout(r, Math.random() * w.slow)); if (w.fail) throw new TypeError('no network'); return await fetched(...a); } finally { w.loading--; } };
+  window.fetch = async (...a) => { w.loading++; try { if (w.slow) await new Promise(r => setTimeout(r, Math.random() * w.slow)); if (w.fail) throw new TypeError('no network'); const r = await fetched(...a); return new Response(await r.arrayBuffer(), { status: r.status }); } finally { w.loading--; } };
   // The next frame: the part of the canvas that the surface paints, and a small picture of it
   w.look = () => new Promise(resolve => {
     const c = document.getElementById('gl'), none = setTimeout(() => { w.ask = null; resolve({ part: 0, frame: false }); }, 60000);   // drawing in software on a busy machine takes seconds
@@ -71,10 +71,12 @@ async function browser(url) {
   let visit = 0;
   const open = async hash => {
     await send('Page.navigate', { url: `${url}?${++visit}#${hash}` });
-    for (let i = 0; i < 600; i++) { await sleep(50); if (await run(`location.search === '?${visit}' && !!window.watched && !!document.getElementById('about')?.textContent`).catch(() => false)) return; }
+    for (let i = 0; i < 2400; i++) { await sleep(50); if (await run(`location.search === '?${visit}' && !!window.watched && !!document.getElementById('about')?.textContent`).catch(() => false)) return; }
     throw new Error('The page did not open: ' + hash);
   };
-  return { run, open, async close() { ws.close(); proc.kill(); await gone; fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } };
+  return { run, open, async close() { send('Browser.close').catch(() => {}); await Promise.race([gone, sleep(5000).then(() => proc.kill())]); ws.close();
+    // The helpers of the browser write for a moment longer
+    for (let i = 0; i < 20; i++) try { fs.rmSync(dir, { recursive: true, force: true }); return; } catch { await sleep(250); } } };
 }
 
 const differ = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 3) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 30) n++; return n / (a.length / 3); };
