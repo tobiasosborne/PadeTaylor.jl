@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Keep the entire process tree on this project's share of the machine: the CPUs
-# in PT_CAP_CPUS and 60 GB of memory, shared by every command run through this
+# in PT_CAP_CPUS and 100 GB of memory, shared by every command run through this
 # script, from any worktree. The share is weather (see AGENTS.md). Another
 # project owns the other CPUs, so the list names them and is not a count.
+# Every call sets the memory limit again, so a worktree with an older copy of
+# this script puts the older limit back: merge `main` when the share changes.
 set -euo pipefail
 
-IFS=, read -ra ranges <<< "${PT_CAP_CPUS:-16-31,48-63}"
+IFS=, read -ra ranges <<< "${PT_CAP_CPUS:-3-31,35-63}"
 cores=()
 for range in "${ranges[@]}"; do
     for ((cpu = ${range%-*}; cpu <= ${range#*-}; cpu++)); do
@@ -18,7 +20,7 @@ if [[ -n ${PT_CAP_CORES:-} ]]; then
 fi
 cpu_list=$(IFS=,; echo "${cores[*]}")
 # Many agents share the slice. Lake starts one compiler per task thread, and each may hold 1 to 3 GB.
-export JULIA_NUM_THREADS=${PT_CAP_THREADS:-6} JULIA_NUM_GC_THREADS=2 OPENBLAS_NUM_THREADS=1 LEAN_NUM_THREADS=6
+export JULIA_NUM_THREADS=${PT_CAP_THREADS:-12} JULIA_NUM_GC_THREADS=2 OPENBLAS_NUM_THREADS=1 LEAN_NUM_THREADS=12
 export PADETAYLOR_WORKLOAD=${PADETAYLOR_WORKLOAD:-0}
 # Julia locks the precompilation of a package per depot, whatever the project, so worktrees that share one
 # compile it one at a time. Each worktree gets a depot of its own in front of the user's.
@@ -42,7 +44,7 @@ if command -v systemd-run >/dev/null && systemctl --user show-environment >/dev/
     exec systemd-run --user --scope --quiet --collect --expand-environment=no --slice=ptquality.slice bash -c '
         set -e
         # Above MemoryHigh the kernel reclaims and slows the slice; at MemoryMax it kills (exit 137).
-        systemctl --user set-property --runtime ptquality.slice MemoryHigh=56G MemoryMax=60G MemorySwapMax=0
+        systemctl --user set-property --runtime ptquality.slice MemoryHigh=92G MemoryMax=100G MemorySwapMax=0
         # systemd accepts the property even where the memory controller is not delegated.
         group=$(cut -d: -f3- /proc/self/cgroup)
         limit=$(cat "/sys/fs/cgroup${group%/*}/memory.max" 2>/dev/null || echo missing)
