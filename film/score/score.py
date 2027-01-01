@@ -150,14 +150,15 @@ for i, key in enumerate(CELL):
          [29,22,25,32,25,19][i], free=True, touch=-13)
 
 # V. Très égal. A pole crosses the frame on each stroke. Keep the
-# right hand and its fingering unchanged. Only the bass climbs D–E–F♯.
+# right hand and its fingering unchanged. Only the bass climbs D–E–F♯,
+# and the last bar swells a little, to give the stair its arrival.
 for bar, bass in enumerate((38,40,42)):
     start = 30+2*bar
     notes.append(Note("piano", start, bass, 1.60, 93+2*bar, -7))
     for i in range(12):
         finger = i%4
         key = (74,69,78,76)[finger]
-        v = (112,94,108,99)[finger]+2*bar
+        v = (112,94,108,99)[finger]+(-5,-2,1+i)[bar]
         notes.append(Note("piano", start+i/6, key, .136, v, -6))
 
 # Violin and cello prepare the same two desks that open out in the

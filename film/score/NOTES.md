@@ -68,7 +68,7 @@ and give back the time before the barline. The flight stays strictly in time.
 | 8–11 | Eight statements in semiquavers over two in quarters. Open fifths and octaves accumulate against a slow descent on the harp. |
 | 12–13 | The red plate climbs in octaves. Three bell strokes rise with it. A low A and the high D ring under the last bell for the still view. |
 | 14–15 | Just the six notes, down an octave and twice as long, without pedal. |
-| 16–18 | D5–A4–F♯5–E5 nine times in even semiquavers. Each of the 36 strokes marks a pole leaving the frame. Only the bass moves, D2–E2–F♯2 on the three barlines. |
+| 16–18 | D5–A4–F♯5–E5 nine times in even semiquavers. Each of the 36 strokes marks a pole leaving the frame. Only the bass moves, D2–E2–F♯2 on the three barlines. The last bar swells by about 1.5 dB into the stair, as a listener who heard it blind against 6c0b4ea asked. |
 | 19–21 | Dotted rhythm against the harp in three. D, F♯, B♭ and D again at the next cut. The bass falls by minor sixths. |
 | 22–23 | A low D and timpani mark the change. Seven lines enter a quaver apart. A quiet bowed D and F♯ support the entries and lead into the strings of the relief. |
 | 24–25 | One, three, nine, 27 and 81 attacks per beat. The last two generations split the nine pulses between hands and harp. |
@@ -123,7 +123,7 @@ cue (s)   attack (s)   error (ms)   section (s)     LUFS
  22.000       22.003           +3    22–24         -11.16
  24.000       24.001           +1    24–26         -10.50
  26.000       26.004           +4    26–30         -38.10
- 30.000       30.001           +1    30–36         -15.29
+ 30.000       30.001           +1    30–36         -15.50
  36.000       36.002           +2    36–42         -16.15
  42.000       42.003           +3    42–46         -14.38
  46.000       46.003           +3    46–50         -15.40
@@ -131,5 +131,5 @@ cue (s)   attack (s)   error (ms)   section (s)     LUFS
  56.000       56.003           +3    56–60         -29.46
  60.000       60.000           +0    loop to 0
 Relief, LUFS per beat -14.5 -14.0 -12.3 -11.7 -11.1 -10.7 -9.5 -9.1 -8.4
-Integrated -14.40 LUFS, true peak -1.24 dBTP, range 11.20 LU
+Integrated -14.42 LUFS, true peak -1.24 dBTP, range 11.20 LU
 ```

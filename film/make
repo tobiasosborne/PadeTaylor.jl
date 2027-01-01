@@ -24,4 +24,4 @@ echo ${ONLY:-26 24 22 20 18 34 36 38 30 32 28 14 16 54 52 50 40 42 44 46 48 10 1
 for s in $(seq 0 2 58); do for i in $(seq 0 59); do printf "file '%s'\nduration 0.0333333333\n" "$PWD/$frames/$(printf %02d "$s")/$(printf %05d "$i").png"; done; done > "$frames/list.txt"
 scripts/cap ffmpeg -v error -y -r 30 -f concat -safe 0 -i "$frames/list.txt" -i film/build/score.wav -map 0:v -map 1:a -r 30 -frames:v 1800 -c:v libx264 -preset slow -crf "$([[ $mode == final ]] && echo 15 || echo 20)" \
     -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a aac -b:a 256k -ar 48000 -t 60 -movflags +faststart "$out"
-ffmpeg -hide_banner -i "$out" 2>&1 | grep -E "Duration|Stream"
+ffmpeg -hide_banner -i "$out" 2>&1 | grep -E "Duration|Stream" || true
