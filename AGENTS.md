@@ -50,7 +50,7 @@ Quota and compute are weather, and so is which model does what. They are
 discussed at the start of a session and updated as it goes. Ask, or look with
 `scripts/quota`, before assuming.
 
-As last discussed, on 2027-01-01 at 08:10, at the end of a night the owner was away:
+As last discussed, on 2027-01-01 at 11:00, with the owner back after a night away:
 
 - **Quota.** The owner's word: at or under pace on every vendor, watched
   closely. `scripts/quota` shows the margin, and a positive margin is room.
@@ -79,16 +79,26 @@ As last discussed, on 2027-01-01 at 08:10, at the end of a night the owner was a
 - **Who does what.** Fable 5.2 owns the project and orchestrates. The goal is
   in `PRD.md`: the Painlevé Project. On `main` since the night: the Airy edge
   with 1000 pole curves (S1), the general solutions of P III, P V and P VI on
-  their Riemann surfaces (L5), the connection maps of all six equations, a
-  theorem checked by Lean's kernel from a certificate that Julia writes (V2),
-  24 named solutions, and the launch design package (`design/package/`) with
-  the README, the web viewer and `docs/padetaylor-architecture.pdf` made from
-  it. One GPT-6.3 Astra (the prover) audits the stated errors with certified
-  charts, after two of them proved too small in the night. One Opus 5.6 (the
-  engine) takes zeros, the Hamiltonians and τ functions as atlases, and
-  Bäcklund transformations as maps on atlases. The design worker is done;
-  its leads 2 and 3 wait on the branch `t3/launch-design-package` for the
-  owner's word. Nothing that landed in the night has been attacked by another
+  their Riemann surfaces (L5), the connection maps of all six equations,
+  zeros, τ functions and Hamiltonians, Bäcklund transformations as `map` on
+  an atlas, 25 named solutions, two theorems checked by Lean's kernel from
+  certificates that Julia writes (V2 from a germ, V4 from the tritronquée's
+  condition at infinity), and the launch design package (`design/package/`)
+  with the README, the web viewer and `docs/padetaylor-architecture.pdf`
+  made from it. Three agents work. One GPT-6.3 Astra (the prover) has the
+  first pole of the tritronquée in Lean, unfinished on its branch, and then
+  the derivation of the P III and P V connection formulae, which are checked
+  numerically and not derived. One Opus 5.6 (the engine) has "a Painlevé
+  transcendent as one would get a Bessel function": a fast first value,
+  reads at any argument out to infinity, and tables generated from atlases
+  (items 3, 4 and 8 of the PRD). One Opus 5.6 builds views of the
+  many-sheeted solutions for the web viewer, at the owner's request, and
+  publishes them; while it runs Claude is above pace, and the engine pauses
+  if the weekly margin falls under 0.5. Waiting for the owner's word: the
+  scope in `PRD.md`, design leads 2 and 3 on the branch
+  `t3/launch-design-package`, a documentation site and registration, and
+  whether a Gemini agent may attack. The connection library is tested by its
+  author alone, and nothing from the night has been attacked by a third
   model family (A2). The test lanes run as systemd user units
   (`pt-lane-julia`, `-lean`, `-examples`) and write to
   `~/.cache/pt-quality/main/results.tsv`; they do not survive a restart of
