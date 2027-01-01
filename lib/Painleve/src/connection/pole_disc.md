@@ -112,3 +112,29 @@ A free derivative p₀≠0 gives leading coefficient 1/p₀² and
 residue −p′/p₀³. The pole list contains midpoint estimates of
 the Laurent data. The certified error on a feature is for
 its location.
+
+## Both residues in one disc
+
+For V and VI with α≠0, `PoleDisc(branch=:pair)` uses the pair
+test in [pole_array.md](pole_array.md). The initial state can be
+any regular germ in the chart. Set q=1/u, v=q′, L=z for V and
+L=z(z−1) for VI, and lift H=(v²−2α/L²)/q. In either equation
+
+    q′=v,   v′=H/2−L′v/L−qB,   H′=−2L′H/L−2vB.
+
+Indeed the derivative of v²−2α/L²−qH is −2L′/L times itself.
+For V the regular B is given in the pair test. For VI, writing
+a=1−q, b=1−zq and D=βz+γ(z−1)/a²+δL/b², the reciprocal equation is
+
+    v′=v²/(2q)−(1/a+z/b)v²/2−(L′/L+q/b)v−abα/(qL²)−qabD/L².
+
+After substituting v²=qH+2α/L² the identity
+(1−ab)/q−1/a−z/b=−q(z+1/a+z²/b) gives
+
+    B=(1/a+z/b)H/2+α(z+1/a+z²/b)/L²+v/b+abD/L².
+
+The lift is analytic at either zero of q. The constraint forces
+v²=2α/L² there. Since this is nonzero both zeros are simple.
+Rouché and the two disjoint contraction discs certify exactly two
+poles and both locations. `examples/connection_pole_pairs.jl`
+recovers each separately with the single-residue lift as well.

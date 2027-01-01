@@ -199,7 +199,9 @@ end
 Validated atlas maker for a neighbourhood of a movable pole. Use
 `Atlas(ODE(e),g;maker=PoleDisc())` or `makechart(PoleDisc(),ODE(e),g)`.
 The initial germ must bound both state errors. Every returned disc
-has a certified pole count (zero or one). Pass a physical read radius
+has a certified pole count (zero or one in a single-pole chart).
+For V and VI with α≠0, branch=:pair requires a pair of distinct
+simple poles in one disc. Pass a physical read radius
 to require that disc. Read `reciprocal_enclosure(chart,z)` even at poles.
 """
 Base.@kwdef struct PoleDisc <: Maker
@@ -230,12 +232,15 @@ function _proved_chart(m,f,c,y,g;tol,germ_tol,sheet)
     throw(PadeTaylor.KernelFailure("Cannot certify pole count at this radius"))
 end
 
+function _pole_inputs(g)
+    errors = g.error isa Number ? (g.error,g.error) :
+        g.error isa AbstractMatrix ? Tuple(sum(abs(_CB(x)) for x in row).hi for row in eachrow(g.error)) : g.error
+    return map((x,r)->PadeTaylor.inflate(_CB(x),r),Tuple(g.state),Tuple(errors))
+end
 function _pole_lift(e,g,σ)
     f = _regular_field(e,σ,g.z)
     m = _multiplicity(f)
-    errors = g.error isa Number ? (g.error,g.error) :
-        g.error isa AbstractMatrix ? Tuple(sum(abs(_CB(x)) for x in row).hi for row in eachrow(g.error)) : g.error
-    u,v = map((x,r)->PadeTaylor.inflate(_CB(x),r),Tuple(g.state),Tuple(errors))
+    u,v = _pole_inputs(g)
     q = m==1 ? inv(u) : σ*_ball_sqrt(inv(u))
     dq = -v*q^(m+1)/m
     F = first(f(_CB(g.z),(q,_CB(0))))
@@ -254,6 +259,14 @@ function _disc_equation(e::Equation{N,Direct}) where N
 end
 function PadeTaylor.makechart(m::PoleDisc,eq::ODE{2},g::Germ;tol=1e-10,germ_tol=tol/100)
     e = _disc_equation(eq.rhs.f)
+    if m.branch===:pair
+        e isa Union{Equation{5},Equation{6}} && !iszero(parameters(e)[1]) ||
+            throw(DomainError(e,"The opposite-residue pair requires V or VI with α≠0"))
+        f = _PairPole(e)
+        u,v = _pole_inputs(g)
+        y = _pair_lift(f,_CB(g.z),u,v)
+        return _proved_chart(m,f,g.z,y,g;tol,germ_tol,sheet=g.sheet)
+    end
     m.branch in (:auto,1,-1) || throw(DomainError(m.branch))
     lifts = [_pole_lift(e,g,σ) for σ in (m.branch===:auto ? (1,-1) : (m.branch,))]
     f,y = argmin(pair->absbound(last(last(pair))),lifts)
@@ -281,4 +294,68 @@ function elliptic_disc(c,g₂,g₃;order=80,radius=nothing)
     f = _FirstPole(0,-_CB(g₂)/2)
     return _proved_chart(PoleDisc(;order,radius),f,c,(0,-_CB(g₃)/8),nothing;
                          tol=1e-10,germ_tol=1e-12,sheet=1)
+end
+
+# A single regular chart for a close pair of opposite PV or PVI residues.
+struct _PairPole{E}
+    e::E
+end
+_multiplicity(::_PairPole) = 1
+function _pair_lift(f::_PairPole,z,u,w)
+    L = f.e isa Equation{5} ? z : z*(z-1)
+    q,v = inv(u),-w/u^2
+    return q,v,(v^2-2parameters(f.e)[1]/L^2)/q
+end
+function (f::_PairPole{<:Equation{6}})(z,(q,v,H))
+    α,β,γ,δ = parameters(f.e)
+    L = z*(z-1)
+    a,b = 1-q,1-z*q
+    D = β*z+γ*(z-1)/a^2+δ*L/b^2
+    B = H*(1/a+z/b)/2+α*(z+1/a+z^2/b)/L^2+v/b+a*b*D/L^2
+    return v, H/2-(2z-1)*v/L-q*B, -2*(2z-1)*H/L-2v*B
+end
+function (f::_PairPole{<:Equation{5}})(z,(q,v,H))
+    α,β,γ,δ = parameters(f.e)
+    B = (H+α*(3-q)/z^2)/(1-q)+β*(1-q)^2/z^2+γ/z+δ*(1+q)/(1-q)
+    return v, H/2-v/z-q*B, -2H/z-2v*B
+end
+
+function _pole_features(::_PairPole,a,r)
+    P = a.series[1]
+    ρ = Ball(r)/Ball(a.radius)
+    B = abs(P[0])+ρ*abs(P[1])+tail_bound(a,ρ.hi)
+    for k in 3:length(P)-1
+        B += abs(P[k])*ρ^k
+    end
+    B.hi < (abs(P[2])*ρ^2).lo || return nothing
+    c = a.centre
+    h,l,m = midpoint(P[0]),midpoint(P[1]),midpoint(P[2])
+    Δ = sqrt(l^2-4m*h)
+    found = PadeTaylor.Feature[]
+    for σ in (-1,1)
+        x = c+a.radius*(-l+σ*Δ)/(2m)
+        for _ in 1:10
+            absbound(_CB(x)-_CB(c))<r || return nothing
+            q,v,_ = enclose_state(a,x)
+            abs(v).lo>0 || return nothing
+            next = midpoint(_CB(x)-q/v)
+            next==x && break
+            x = next
+        end
+        absbound(_CB(x)-_CB(c))<r || return nothing
+        q,v,_ = enclose_state(a,x)
+        d = _CB(midpoint(v))
+        abs(d).lo>0 || return nothing
+        E = 2absbound(q/d)
+        (abs(_CB(x)-_CB(c))+E).hi < r || return nothing
+        K = (abs(v-d)+Ball(E)*a.fieldbounds[2])/abs(d)
+        K.hi<1//2 || return nothing
+        _,p,_ = enclose_state(a,ball(x,E))
+        abs(p).lo>0 || return nothing
+        L = midpoint(inv(p))
+        push!(found,PadeTaylor.Feature(x,1,L,L,E,false,false,false,false,true))
+    end
+    p,q = found
+    (Ball(p.error)+q.error).hi < abs(_CB(p.location)-_CB(q.location)).lo || return nothing
+    return found
 end

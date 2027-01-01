@@ -94,6 +94,7 @@ makes them harder.
 | K16 | An unbounded chart for unequal complex waves, including a growing harmonic | `examples/connection_complex_rays.jl`, 256 bits | PI and PII at −256 and −10⁶, Im b=0.2. At −10⁶ the state agrees across orders to 4.71e-66. At −256 independent transverse continuation agrees to 2.94e-73. |
 | K17 | Direct spectral charts for the first complex PII pole strings | `examples/connection_pole_array.jl`, two entrance paths per pole | Both signs and a rotated ray. Cells 1000, 1001 and 10000 of a complex PII(1/7) germ, largest combined radius 2.27e-46. `examples/connection_wave_chart.jl` glues the unbounded WaveTail to finite charts for I through V and reads at 10⁶ within 8.08e-55. |
 | K18 | Critical charts on spirals with Re σ = 0 and 1 | `examples/connection_oblique.jl`, Picard ℘ | VI traces ±3, 32 and 48 turns. At 1e-72 and 1e-96 the interval comparison gives relative difference ≤5.97e-74. |
+| K19 | First complex pole strings for I through V and paired pole discs for V and VI | `examples/connection_strings.jl`, `examples/connection_pole_pairs.jl` | Cell 1000, I double and III, IV simple within 7.72e-50. Both split V poles in a single disc within 7.43e-44 each. The same maker from regular V and VI germs near z=2 encloses four locations within 6.82e-77 each, checked with separate residue charts. |
 
 ## S: the science the package is for
 
