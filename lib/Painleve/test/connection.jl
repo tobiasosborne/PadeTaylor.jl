@@ -34,7 +34,12 @@ end
         @test contains_zero(f.scaled_derivative-2a*(1+a)/(1-a)^3)
     end
     @test_throws DomainError critical_state(c,1)
-    @test_throws DomainError CriticalChart(PIII(1,2,3,4),0,1)
+    @test_throws DomainError CriticalChart(PIII(1,2,3,4),-1,1)
+    for ρ in (0,-1//3)
+        f = critical_state(CriticalChart(PIII(1,0,0,0),ρ,1),t)
+        x = exp(K(ρ)*log(K(t)))
+        @test contains_zero(f.value-x/(1-K(t)*x/(2*(1+ρ)^2))^2)
+    end
     p = ablowitz_segur(3//4)
     a = pii_oscillatory(-48,p.d,p.phase;order=24)
     b = pii_oscillatory(-48,p.d,p.phase;order=32)
