@@ -112,3 +112,43 @@ The computation divides determinants and does not assume this identity.
   Consecutive products are unchanged. The product of four shears times
   exp(−2πimσ) has trace 2cos(2πθ), since it represents a negative
   loop about zero in the initial basis.
+
+## Two irregular ends (PIII, γδ ≠ 0)
+
+Write $A=pzσ+R/λ+zT/λ²$, $B=pλσ+Q/z-T/λ$, R=mσ+Q,
+Q off-diagonal (U,V), T=[a,b;d,−a]. Coefficient comparison gives
+
+    R′ = 2p z [σ,T] + [Q,R]/z,     zT′ = [R+Q,T].
+
+Thus m, c²=a²+bd and 2cn=tr(RT) are constant. Put u=zb/U. Then
+
+    u′=(1+4m)u/z − 4p u² − 4a,
+    a′=4(c²−a²)/u + 4(ma−cn)/z.
+
+Elimination gives α=−8p(2m+1), β=16cn, γ=16p², δ=−16c².
+Set U=1, solve successively for a,b,d,V. At infinity the phase is
+pzλ+m log λ. At zero set μ=1/λ, diagonalize T by the columns
+(b,±c−a), and use phase −czμ−n log μ. Comparing bases at λ=μ=1
+gives the connection matrix. Separate diagonal changes at the two ends
+leave the products of opposite Stokes multipliers and the product of
+the two diagonal entries divided by the determinant invariant.
+
+## Two regular poles (PV, δ ≠ 0)
+
+Take $A=kzσ/2+R_0/λ+R_1/(λ−1)$, $B=kλσ/2+Q/z$,
+$R_0+R_1=mσ+Q$. Then $R_j′=[jkσ/2+Q/z,R_j]$. Write
+$R_j=[a_j,-w_j(a_j+h_j); (a_j-h_j)/w_j,-a_j]$ with
+$(h_0,h_1)=(A_0,A_1)$ constant. Set a=a₀, u=w₁/w₀.
+The diagonal gauge w₀=1 at the evaluation point gives
+
+    U=−(a+A₀)−u(m−a+A₁),    V=a−A₀+(m−a−A₁)/u,
+    za′=U(a−A₀)+V(a+A₀),
+    z(u′−ku)=(1−u)[(1−u)(m−2a)−(1+u)(A₀+A₁)].
+
+Differentiating the last equation and eliminating a gives PV with
+α=(m−A₀+A₁)²/2, β=−(m+A₀−A₁)²/2, γ=k(1−2A₀−2A₁),
+δ=−k²/2. The phase at infinity is kzλ/2+m log λ. Compare both
+regular meridians in the same recessive basis. A change of diagonal
+gauge leaves their diagonal entries and the product of the two shears
+unchanged. For both PIII and PV ray labels use the principal argument
+of the leading coefficient, so they are local in the deformation plane.
