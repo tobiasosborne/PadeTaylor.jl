@@ -4,6 +4,7 @@
 #     web/publish            # then, once: Settings → Pages → Deploy from a branch → gh-pages, / (root)
 #
 # The data is not on main: make it first with web/export.jl, one run for each case, and check it with web/check.js.
+# The documentation under docs/ of the branch is kept: docs/publish puts it there.
 set -euo pipefail
 cd "$(dirname "$0")"
 node check.js
@@ -17,6 +18,18 @@ cp data/*.json data/*.bin "$site/data"
 touch "$site/.nojekyll"
 origin=$(git remote get-url origin)
 from=$(git rev-parse --short HEAD)
+# The branch is replaced whole. What this checkout does not have would vanish from the live page, so a data file
+# that is there and not here stops the publish (DROP=1 lets it go), and the documentation (docs/publish) is carried over.
+top=$(git rev-parse --show-toplevel)
+if git -C "$top" fetch -q "$origin" gh-pages 2>/dev/null; then
+    missing=$(LC_ALL=C comm -23 <(git -C "$top" ls-tree --name-only FETCH_HEAD data/ | LC_ALL=C sort) <(cd "$site" && ls -d data/* | LC_ALL=C sort))
+    if [[ -n $missing && -z ${DROP:-} ]]; then
+        printf 'The live page has data that is not in web/data:\n%s\n' "$missing" >&2
+        echo "Make it with web/export.jl or web/export_surface.jl, or fetch it: git archive FETCH_HEAD data | tar -x -C web (from the top). DROP=1 removes it from the page." >&2
+        exit 1
+    fi
+    ! git -C "$top" cat-file -e FETCH_HEAD:docs 2>/dev/null || git -C "$top" archive FETCH_HEAD docs | tar -x -C "$site"
+fi
 git -C "$site" init -q -b gh-pages
 git -C "$site" add -A
 git -C "$site" -c user.name="$(git config user.name)" -c user.email="$(git config user.email)" commit -q -m "The atlas viewer and its data, from $from"

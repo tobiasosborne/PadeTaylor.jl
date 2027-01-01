@@ -75,3 +75,6 @@ The tables of the real line are kept in the first Julia depot, so that the next 
 ```@docs
 Painleve.store
 ```
+
+The source is [on GitHub](https://github.com/tobiasosborne/PadeTaylor.jl). Eleven solutions can be turned and zoomed in the
+[atlas viewer](https://tobiasosborne.github.io/PadeTaylor.jl/), which reads the charts in the browser.

@@ -3,7 +3,7 @@
 #     julia --project=docs -e 'using Pkg; Pkg.instantiate()'
 #     julia --project=docs docs/make.jl
 #
-# It is not published anywhere.
+# docs/publish puts it on the gh-pages branch, beside the viewer: https://tobiasosborne.github.io/PadeTaylor.jl/docs/
 
 using Documenter, PadeTaylor, Painleve
 

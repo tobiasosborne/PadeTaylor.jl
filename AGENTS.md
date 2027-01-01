@@ -89,8 +89,9 @@ As last discussed, on 2027-01-01 at 14:00, when the owner wound the session up:
   with the first pole of the tritronquée to 30 places, V7 its whole sector
   without poles); eleven solutions in the web viewer, five of them
   many-sheeted; a launch film of one minute in `film/`, which the owner
-  posts himself, with the credit that `film/score/NOTES.md` names; a
-  documentation site that `docs/make.jl` builds and nobody has published.
+  posts himself, with the credit that `film/score/NOTES.md` names; the
+  documentation as a site beside the viewer (`docs/make.jl`, then
+  `docs/publish`), published on the owner's word on 1 January.
   Where the next session starts. The engine, which an Opus 5.6 had: growth
   should say at once when the inherited error is used up, or take finer
   germs by itself; then the three hard P VI surfaces (Padé 12, germs of
@@ -100,8 +101,8 @@ As last discussed, on 2027-01-01 at 14:00, when the owner wound the session up:
   The proofs, which a GPT-6.3 Astra at extra high had: that the tritronquée
   exists (V3), which every theorem about it assumes. Waiting for the owner's
   word: the scope in `PRD.md`, design leads 2 and 3 on the branch
-  `t3/launch-design-package`, publishing the documentation site and
-  registration, and whether a Gemini agent may attack. The Astra attacked
+  `t3/launch-design-package`, registration, and whether a Gemini agent may
+  attack. The Astra attacked
   the engine's functions and tables; the connection library is tested by its
   author alone, and nothing has been attacked by a third model family (A2).
   The test lanes run as systemd user units (`pt-lane-julia`, `-lean`,

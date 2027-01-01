@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Publish the documentation as docs/ of the gh-pages branch, beside the viewer: one commit that replaces the last one.
+#
+#     julia --project=docs docs/make.jl && docs/publish
+#
+# Everything else on the branch is the viewer and its data (web/publish), and is kept as it is.
+# The site is then at https://tobiasosborne.github.io/PadeTaylor.jl/docs/.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[[ -f docs/build/index.html ]] || { echo "Make the site first: julia --project=docs docs/make.jl" >&2; exit 1; }
+site=$(mktemp -d)
+trap 'rm -rf "$site"' EXIT
+origin=$(git remote get-url origin)
+from=$(git rev-parse --short HEAD)
+git fetch -q "$origin" gh-pages
+git archive FETCH_HEAD | tar -x -C "$site"
+rm -rf "$site/docs"
+cp -r docs/build "$site/docs"
+touch "$site/.nojekyll"
+git -C "$site" init -q -b gh-pages
+git -C "$site" add -A
+git -C "$site" -c user.name="$(git config user.name)" -c user.email="$(git config user.email)" commit -q -m "The atlas viewer and its data, and the documentation from $from"
+# In one piece: a push over HTTPS that is sent in chunks comes back as 401
+git -C "$site" -c http.postBuffer=100000000 push -q --force "$origin" gh-pages
+du -sh "$site" | cut -f1
+echo "pushed gh-pages with the documentation from $from"

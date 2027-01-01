@@ -13,6 +13,7 @@ error, and can be evaluated at any `z`. Solving is growing an atlas until it cov
 chart a point sits deepest inside. Trust comes from charts agreeing where they overlap.
 
 **[Turn and zoom eleven solutions in the atlas viewer.](https://tobiasosborne.github.io/PadeTaylor.jl/)** It reads the charts in your browser.
+**[Read the documentation.](https://tobiasosborne.github.io/PadeTaylor.jl/docs/)** Its examples ran when it was made.
 
 ## From an equation and one condition
 
@@ -193,12 +194,13 @@ time and 20 s after that.
 **Not in a clone**, because they are made from it: the viewer's data (`web/export.jl` and `web/export_surface.jl` write
 `web/data/`; the published copy is the `gh-pages` branch), the film ([film/README.md](film/README.md); it needs Node, Chrome,
 `ffmpeg` and a renderer of frames that lives outside the repository, which `RENDER` names), and the documentation site
-(`docs/make.jl` writes `docs/build/`; it is not published).
+(`docs/make.jl` writes `docs/build/`, and `docs/publish` puts it beside the viewer).
 
 ## Read
 
 | | For |
 |---|---|
+| [The documentation](https://tobiasosborne.github.io/PadeTaylor.jl/docs/) | how to use it: solutions by name, poles and zeros, any equation, the tables, and every exported name |
 | [PRD.md](PRD.md) | what it is for: the Painlevé transcendents as available as the Bessel functions |
 | [DESIGN.md](DESIGN.md) | the concepts, the calculus of charts, the error model |
 | [The architecture, in nine pages](docs/padetaylor-architecture.pdf) | how an atlas grows, reads and checks itself, with figures (PDF, 7 MB) |
