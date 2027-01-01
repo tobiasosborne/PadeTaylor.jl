@@ -82,6 +82,7 @@ makes them harder.
 | K5 | Fourier sums of conformal blocks at zero for III′₁, V, VI | Ashkin–Teller theta series, refinement | `examples/connection_blocks.jl`, Picard VI normalized τ within 2.9e-75 at 1e-18 and 1e-19 (largest radius 3.6e-49). Absolute tails in both partition size and Fourier index. Conservative domain very close to zero |
 | K6 | McCoy–Tang and Its–Kapaev connection formulae | independent real-axis transport | `examples/connection_mccoy_tang.jl`, PV Bose gas (ξ=1.5, 2, 3) from the cubic coefficient at zero to σ and both derivatives at 80 within 8.0e-42 (radius 6.0e-41). `examples/connection_its_kapaev.jl`, PIV for a = 0, 1/4, −1/8 recovers κ to 6.2e-76 (radius ≤ 5.7e-70), leading oscillation within 0.015 at −24. |
 | K7 | From the fixed singularities into the sheets of L5 | spectral rereads and seam circles | `examples/connection_surface.jl`, 256 bits. PIII and V over two turns, PVI both finite cusps and both banks at infinity on two sheets. 320 comparisons, max chordal distance 1.22e-40, max defect/stated 0.451. Independent direct maps at the two ends agree to 2.84e-49 (combined radius ≤ 1.70e-39). |
+| K8 | The two complex PII waves from three directions | recover both initial values | `examples/connection_waves.jl`, 256 bits. Three parameters α (zero, real and complex), each on the three rays. State radii below 6e-52 at distance 48, return to zero within 1.4e-55. |
 
 ## S: the science the package is for
 
