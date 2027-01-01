@@ -77,5 +77,13 @@ function printnegative(io,rows,U,W)
       fun _ H => (Negative.arc RealRow.origin arc_check arc_start H).1
     #check negative
     #print axioms negative
-    end PadeTaylor.Validated.Tritronquee""")
+    """)
+    for (;n,sign,u,w) in barriers(arc)
+        b = sign > 0 ? "upper" : "lower"
+        println(io,"""
+        def $b : Laurent := ⟨$n,$(list(u)),$(list(w))⟩
+        theorem $(b)_check : $b.check = true := by decide +kernel
+        theorem $(b)_good : $b.good arc ($sign) := by decide +kernel""")
+    end
+    println(io,"end PadeTaylor.Validated.Tritronquee")
 end

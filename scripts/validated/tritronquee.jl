@@ -22,7 +22,7 @@ function tail(io,n=40)
     Y,V = round.(BigInt,(y,v).*big(10)^54)
     println(io,"""
     import PadeTaylor.Validated.TritronqueeDisc
-    import PadeTaylor.Validated.TritronqueeNegative
+    import PadeTaylor.Validated.TritronqueeBracket
     namespace PadeTaylor.Validated.Tritronquee
     set_option maxRecDepth 8000
     set_option maxHeartbeats 0
