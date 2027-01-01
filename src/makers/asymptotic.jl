@@ -593,3 +593,42 @@ function Atlas(m::Asymptotic; T::Type=Float64, tol=1e-10, scale=1, kernel=PadeKe
     cover!(A, Segment(z₀, Complex{T}(at(min(1, near / 2)))); maker, maxcharts=1000)
     return glue!(A, _infinity_chart(m, T, t * T(scale), s, abs(at(near))))
 end
+
+export Outwards
+"""
+    Outwards(r₀, α, β)
+
+The points `|z| ≥ r₀` with `α ≤ arg z ≤ β`, out to infinity, as a target of [`cover!`](@ref). The charts at infinity of the atlas hold all but a bounded part of it, and growth covers
+the rest with discs. Where they begin to hold it is found on a grid of directions.
+"""
+struct Outwards
+    r::Float64
+    α::Float64
+    β::Float64
+    function Outwards(r, α, β)
+        0 < r < Inf || throw(InvalidDomain("The sector begins at a positive radius, got $r."))
+        0 < β - α < 2π || throw(InvalidDomain("A sector needs α < β < α + 2π, got α = $α, β = $β."))
+        return new(r, α, β)
+    end
+end
+Base.in(z::Number, d::Outwards) = abs(z) >= d.r && mod(Float64(angle(z)) - d.α, 2π) <= d.β - d.α
+# The radius from which on the charts at infinity hold the sector
+function _far_radius(A::Atlas, d::Outwards)
+    far = [c.domain for c in A if c.domain isa SeriesRegion]
+    isempty(far) && throw(ArgumentError("The atlas has no chart at infinity, so it covers bounded regions only."))
+    holds(r, θ) = all(j -> any(e -> r * 4.0^j * cis(θ) in e, far), 0:20)
+    return maximum(range(d.α, d.β; length = 65)) do θ
+        r = d.r
+        while !holds(r, θ)
+            r *= 1.1
+            r < 1e8 || throw(ArgumentError("No chart at infinity holds the direction arg z = $(round(θ; digits = 3))."))
+        end
+        r
+    end
+end
+function cover!(A::Atlas, d::Outwards; kwargs...)
+    R = _far_radius(A, d)
+    R > d.r || return GrowthReport(true, 0, 0, :covered)
+    T = typeof(A.tol)
+    return cover!(A, sector(zero(Complex{T}), T(d.r), T(1.1R), T(d.α), T(d.β)); kwargs...)
+end

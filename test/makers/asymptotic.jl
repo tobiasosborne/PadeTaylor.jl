@@ -31,6 +31,22 @@ include(joinpath(@__DIR__, "../../examples/oracles/tritronquee.jl"))
         end
         @test length(ratios) > 50 && maximum(ratios) < 1
     end
+    @testset "A sector out to infinity" begin
+        A = Atlas(m; tol = 1e-12)
+        d = Outwards(3, -2.2, 2.2)
+        @test iscovered(cover!(A, d)) && cover!(A, d).added == 0
+        @test 1e9cis(2.1) in d && !(1e9cis(2.3) in d) && !(2.0 + 0im in d)
+        zs = [3 * 10.0^k * cis(θ) for k in 0:0.25:12 for θ in range(-2.2, 2.2; length = 41)]
+        @test all(z -> z in A, zs)
+        for z in filter(z -> abs(z) > 1000, zs)
+            s = TritronqueeOracle.asymptotic(Rational{BigInt}(real(z)) + im * Rational{BigInt}(imag(z)), 4)
+            @test abs(A(z) - s.value) <= error_at(A, z) < 1e-11 * abs(A(z))
+        end
+        # The poles begin at arg z = 4π/5, and no chart at infinity reaches past it.
+        @test_throws ArgumentError cover!(A, Outwards(3, 2, 3.5))
+        @test_throws PadeTaylor.InvalidDomain Outwards(0, -1, 1)
+        @test_throws PadeTaylor.InvalidDomain Outwards(1, 1, 1)
+    end
     @testset "The tritronquée with no values given" begin
         A = Atlas(m; tol = 1e-12)
         box = Box(-12, 12, -12, 12)
