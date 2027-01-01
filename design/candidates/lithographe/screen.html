@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PadeTaylor.jl</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+* { box-sizing: border-box; margin: 0 }
+body { background: var(--ground); color: var(--ink); font: 18px/25px var(--font-text); --m: 40px }
+header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; padding: 24px var(--m) 20px; font: 300 21px/1 var(--font-display); letter-spacing: .09em }
+header > :last-child { text-align: right }
+h1 { font: 100 60px/1 var(--font-display); letter-spacing: .1em }
+#block { position: relative; margin: 0 var(--m); height: 652px; touch-action: none; cursor: crosshair; outline-offset: 4px }
+#block > canvas, #block > svg { position: absolute; inset: 0; width: 100%; height: 100% }
+#notch { position: absolute; right: 0; top: 0; width: 372px; background: var(--ground); padding: 0 0 16px 24px; cursor: auto }
+#notch p + p { text-indent: 1.3em }
+.q { position: absolute; font-size: 18px; line-height: 18px; width: var(--m); text-align: center; margin-top: -9px; pointer-events: none }
+sup { font-size: .7em; line-height: 0 }
+#say { margin: 14px var(--m) 12px; display: grid; grid-template-columns: 1fr auto 1fr; column-gap: 24px; min-height: 25px; font-variant-numeric: tabular-nums }
+#say > :last-child { text-align: right }
+#bar { margin: 0 var(--m); display: block; width: calc(100% - 2 * var(--m)); height: 22px }
+#names { margin: 7px var(--m) 32px; display: grid; grid-template-columns: repeat(5, 1fr); font-size: 15px; line-height: 19px }
+#names span { padding-right: 14px }
+circle { fill: none; stroke: var(--ink); stroke-width: 1.2 } circle.o { stroke-width: 3.2 }
+@media (max-width: 1000px) {
+  body { --m: 20px; font-size: 17px; line-height: 24px }
+  header { grid-template-columns: 1fr 1fr; row-gap: 14px; padding-top: 18px; font-size: 15px } h1 { grid-column: 1 / 3; grid-row: 1; font-size: 41px }
+  #block { height: 440px } #notch { position: static; width: auto; margin: 14px var(--m) 0; padding: 0 }
+  #say { grid-template-columns: 1fr; row-gap: 2px } #say > * { text-align: left !important }
+  #names { grid-template-columns: 1fr; row-gap: 3px; margin-bottom: 24px }
+}
+</style>
+<body>
+<header><span>PadeTaylor.jl</span><h1>Painlevé I</h1><span>Tritronquée</span></header>
+<div id="block" tabindex="0" role="application" aria-label="The tritronquée solution in the complex plane. Arrow keys move the cross."><canvas></canvas><svg aria-hidden="true"></svg></div>
+<div id="say" aria-live="polite"><span></span><span></span><span></span></div>
+<canvas id="bar"></canvas>
+<div id="names"><span>1. Yellow: arg u within 90° of 300°</span><span>2. Rose: arg u within 90° of 60°</span><span>3. Blue: arg u within 90° of 180°</span><span>4. Gold: where one chart hands over to the next</span><span>5. Dark: |u| = 1, 2, 4, 8, 16, solid above 32. A pole</span></div>
+<div id="notch"><p>The tritronquée solution of Painlevé I, from the equation and one condition. A solution is an atlas of charts. Evaluating is reading the chart a point sits deepest inside. Trust comes from charts agreeing where they overlap.</p><p>Move the cross. It cuts the sheet into proofs of one, two, three and all five stones.</p></div>
+<script src="/web/atlas.js"></script><script src="stones.js"></script>
+<script>
+const $ = s => document.querySelector(s), block = $('#block'), cv = $('#block canvas'), svg = $('#block svg'), { yellow: Y, red: R, blue: B, key: K, gold: G } = STONE;
+// quarters in the order lower left, lower right, upper right, upper left
+const PROOF = [Y, Y | R, Y | R | B, ALL | G], LABEL = ['1', '2', '3', '5'];
+let D, f, sheet, unit, x0, y1, W, H, q, z = [-4.9, -.72], wide;
+const tags = LABEL.map(t => { const e = document.createElement('div'); e.className = 'q'; e.textContent = t; block.append(e); return e; });
+function size() {
+  wide = innerWidth > 1000; (wide ? block : document.body).append($('#notch')); if (!wide) $('#say').before($('#notch')), $('#say').after($('#bar'), $('#names'));
+  W = block.clientWidth; H = block.clientHeight; q = Math.max(2, Math.min(3, devicePixelRatio || 1));
+  unit = wide ? W / 30 : 32; x0 = wide ? -21 : -10.6; y1 = H / 2 / unit;
+  f = read(D.atlas, { x0, x1: x0 + W / unit, y1 }, Math.round(W * q), Math.round(H * q)); sheet = stones(f, { px: q, grain: .5, atlas: D.atlas, data: D, cells: .8 });
+  const b = $('#bar'); bar(b, Math.round(b.clientWidth * q), Math.round(b.clientHeight * q), ['yellow', 'red', 'blue', 'gold', 'key']);
+  cut4();
+}
+const num = (x, n = 2) => (x < 0 ? '−' : '') + Math.abs(x).toFixed(n), cplx = (a, b, n) => num(a, n) + (b < 0 ? '\u00a0−\u00a0' : '\u00a0+\u00a0') + Math.abs(b).toFixed(n) + 'i';
+const ten = e => { if (!(e > 0)) return '0'; const k = Math.floor(Math.log10(e)); return `${(e / 10 ** k).toFixed(1)}\u00a0×\u00a010<sup>−${-k}</sup>`; };
+function cut4() {
+  const w = f.w, h = f.h, X = (z[0] - x0) * unit, yy = (y1 - z[1]) * unit, g = 9 * q, cx = X * q, cy = yy * q, t = PROOF.map(m => lookup(m)), bare = lookup(255)[STONE.bare];
+  cv.width = w; cv.height = h; const c = cv.getContext('2d'), im = c.createImageData(w, h), p = new Uint32Array(im.data.buffer);
+  for (let j = 0, i = 0; j < h; j++) { const up = j < cy, gy = Math.abs(j - cy) < g; for (let l = 0; l < w; l++, i++) p[i] = gy || Math.abs(l - cx) < g ? bare : t[up ? (l < cx ? 3 : 2) : (l < cx ? 0 : 1)][sheet[i]]; }
+  c.putImageData(im, 0, 0);
+  // the charts that hold the point, and how well they agree there
+  const a = D.atlas, own = a.owner(z[0], z[1]), u = new Float64Array(4), v = new Float64Array(4); let n = 0, worst = 0, s = '';
+  a.pair(own, z[0], z[1], u);
+  for (let k = 0; k < a.count; k++) if (Math.hypot(a.cx[k] - z[0], a.cy[k] - z[1]) < a.radius[k]) { n++; if (k !== own) { a.pair(k, z[0], z[1], v); worst = Math.max(worst, chordal(u, v, 1)); }
+    s += `<circle class="${k === own ? 'o' : ''}" cx="${((a.cx[k] - x0) * unit).toFixed(1)}" cy="${((y1 - a.cy[k]) * unit).toFixed(1)}" r="${(a.radius[k] * unit).toFixed(1)}"/>`; }
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = s + `<path d="M${X - 13} ${yy}h26M${X} ${yy - 13}v26" stroke="var(--ink)" stroke-width="1.4"/>`;
+  const d2 = u[2] * u[2] + u[3] * u[3], [l, m, r] = $('#say').children;
+  l.textContent = `z = ${cplx(...z, 2)}, u = ${cplx((u[0] * u[2] + u[1] * u[3]) / d2, (u[1] * u[2] - u[0] * u[3]) / d2, 4)}`;
+  m.textContent = `Read from chart ${own + 1} of ${a.count}`;
+  r.innerHTML = n > 1 ? `${n} charts hold this point and agree to ${ten(worst)}` : 'One chart holds this point';
+  // the count of stones stands in the margin, beside its quarter
+  tags.forEach((e, i) => { const right = i === 1 || i === 2, up = i > 1, top = right && up && wide ? $('#notch').offsetHeight : 0; e.style.cssText = `${right ? 'left:100%' : 'right:100%'};top:${up ? (top + yy) / 2 : (yy + H) / 2}px`; });
+}
+const move = (x, y) => { z = [Math.min(x0 + W / unit - .6, Math.max(x0 + .6, x)), Math.min(y1 - .5, Math.max(-y1 + .5, y))]; cut4(); };
+let held = false, next = 0; const go = e => { const r = block.getBoundingClientRect(), a = x0 + (e.clientX - r.left) / unit, b = y1 - (e.clientY - r.top) / unit; cancelAnimationFrame(next); next = requestAnimationFrame(() => move(a, b)); };
+block.addEventListener('pointerdown', e => { if (e.target.closest('#notch')) return; held = true; block.setPointerCapture(e.pointerId); go(e); });
+block.addEventListener('pointermove', e => held && go(e)); block.addEventListener('pointerup', () => held = false); block.addEventListener('pointercancel', () => held = false);
+document.addEventListener('keydown', e => { const k = { ArrowLeft: [-.25, 0], ArrowRight: [.25, 0], ArrowUp: [0, .25], ArrowDown: [0, -.25] }[e.key]; if (k && (document.activeElement === block || document.activeElement === document.body)) { e.preventDefault(); move(z[0] + k[0], z[1] + k[1]); } });
+let wait; addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(size, 150); });
+window.designReady = loadData().then(async d => { D = d; await document.fonts.ready; size(); });
+</script>
+</body></html>

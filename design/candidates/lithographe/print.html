@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>PadeTaylor.jl: the tritronquée solution of Painlevé I</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+@page { size: 297mm 420mm; margin: 0 }
+* { box-sizing: border-box; margin: 0 }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact }
+body { width: 297mm; height: 420mm; position: relative; overflow: hidden; background: var(--ground); color: var(--ink); font: 9.6pt/12.6pt var(--font-text) }
+canvas, .n, .abs { position: absolute }
+header, .credit { position: absolute; left: 20.5mm; width: 256mm; display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline }
+header > :last-child, .credit > :last-child { text-align: right }
+header { top: 9.5mm; font: 300 12.5pt/1 var(--font-display); letter-spacing: .09em }
+h1 { font: 100 33pt/1 var(--font-display); letter-spacing: .1em }
+.credit { top: 343.6mm; font-size: 8.6pt; line-height: 1.2 }
+.credit b { font-weight: 400; font-size: 11.5pt; line-height: 1 }
+.n { font-size: 6.6pt; line-height: 3mm; height: 3mm; width: 12mm; text-align: center; margin-left: -6mm }
+.x { position: absolute; width: 3.6mm; height: 3.6mm; margin: -1.8mm; background: linear-gradient(var(--ink), var(--ink)) center/100% .18mm no-repeat, linear-gradient(var(--ink), var(--ink)) center/.18mm 100% no-repeat }
+.at { position: absolute; font-size: 6.6pt; line-height: 1; white-space: nowrap }
+.bar { position: absolute; left: 20.5mm; top: 351mm; width: 256mm; height: 17mm }
+.bar span { position: absolute; top: 6.4mm; font-size: 8pt; line-height: 9.6pt }
+.text { position: absolute; left: 20.5mm; top: 372mm; width: 256mm; display: grid; grid-template-columns: 1fr 1fr 1.16fr 1.16fr; column-gap: 6mm }
+.text p + p { text-indent: 1.2em }
+sup { font-size: .7em; line-height: 0 }
+.text .cap { font-size: 7.7pt; line-height: 9.7pt }
+</style>
+<body>
+<header><span>PadeTaylor.jl</span><h1>Painlevé I</h1><span>Tritronquée</span></header>
+<div class="credit"><span>Read from 2234 charts, 10 of them from the series</span><b><i>u</i>″ = 6<i>u</i>² − <i>z</i></b><span>One unit of z is 8.43 mm (1–12)</span></div>
+<div class="bar" id="bar"><canvas style="left:0;top:0;width:256mm;height:5.2mm"></canvas></div>
+<div class="text">
+<div><p>The tritronquée solution of Painlevé&nbsp;I, from the equation and one condition, u ~ −√(z/6). A solution is an atlas of charts. A chart is one local approximant that owns its centre, its scale and its error, and can be evaluated at any point.</p></div>
+<div><p>Solving is growing an atlas until it covers what was asked. Evaluating is reading the chart a point sits deepest inside. Trust comes from charts agreeing where they overlap: 37,822 overlaps, none above its stated error.</p></div>
+<div class="cap"><p>1–12 are one sheet, the box [−21, 9] × [−15, 15], cut, and the left strip slid out by one gutter. All 124 of 124 poles are on it. In |arg z| &lt; 4π/5 there are none far out; the first is at z = −2.38416876956882. Each is a double pole, so the inks go round it twice. 160,000 reads lie within 2.73 × 10<sup>−14</sup> of an independent reference.</p></div>
+<div class="cap"><p><i>1, 7, 11</i> All stones. <i>2</i> Gold and dark: where each chart is read. <i>3</i> Dark alone. <i>4, 5, 8, 9, 10</i> One ink of the phase. <i>6, 12, 14</i> The charts as discs, in the order they were grown. <i>13</i> The key: u itself, |u| = 1 to 32, arg u from the right. <i>14</i> The first pole, close. <i>15</i> Stated error and <i>16</i> true error: bare at 10<sup>−16</sup>, full at 10<sup>−13</sup>.</p><p>Checks: steps of 7.5° in arg u, and as much in log |u|. Paper: u near 0.</p></div>
+</div>
+<script src="/web/atlas.js"></script><script src="stones.js"></script>
+<script>
+const mm = 96 / 25.4, q = 4, X0 = 20.5, Y0 = 25, GAP = 3.07, U = (256 - GAP) / 30, { yellow: Y, red: R, blue: B, key: K, gold: G, shade: S, error: E } = STONE;
+const put = (x, y, w, h) => { const c = document.createElement('canvas'); c.style.cssText = `left:${x}mm;top:${y}mm;width:${w}mm;height:${h}mm`; document.body.append(c); return c; };
+const el = (cls, x, y, t = '', css = '') => { const e = document.createElement('div'); e.className = cls; e.style.cssText = `left:${x}mm;top:${y}mm;${css}`; e.textContent = t; document.body.append(e); };
+// [number, x0, y0, x1, y1 in units of z from the upper left corner of the box, stones, ground, wire]
+const PIECES = [
+  [1, 5.08, 5.76, 22.5, 24.24, ALL | G], [2, 0, 0, 5.08, 11.64, K | G, '--stone-gold', '--paper'], [3, 0, 12, 5.08, 18.04, K], [4, 0, 18.4, 5.08, 30, B | K],
+  [5, 5.08, 0, 15.3, 5.4, Y | K], [6, 15.66, 0, 25.54, 5.4, ALL | G | S], [7, 25.9, 0, 30, 12, ALL | G],
+  [8, 22.86, 5.76, 25.54, 15.4, B | K], [9, 22.86, 15.76, 25.54, 24.24, R | K], [10, 5.08, 24.6, 14.1, 30, R | K],
+  [11, 14.46, 24.6, 25.54, 30, ALL | G], [12, 25.9, 12.36, 30, 30, ALL | G | S]];
+window.designReady = (async () => {
+  const d = await loadData(), W = Math.round(30 * U * mm * q), u = W / 30, o = { px: q, grain: .5, atlas: d.atlas, data: d };
+  const f = read(d.atlas, { x0: -21, x1: 9, y1: 15 }, W, W), sheet = stones(f, { ...o, cells: .55 });
+  for (const [n, a, b, c, e, mask, ground, wire] of PIECES) {
+    const x = Math.round(a * u), y = Math.round(b * u), w = Math.round(c * u) - x, h = Math.round(e * u) - y;
+    const t = mask & S ? stones(cutField(f, x, y, w, h), { ...o, plates: d.atlas.count }) : cut(f, sheet, x, y, w, h);
+    const sx = X0 + (a < 5 ? 0 : GAP);   // the left strip is slid out by one gutter, so the cut hides no pole
+    paint(put(sx + a * U, Y0 + b * U, (c - a) * U, (e - b) * U), t, w, h, mask, ground && css(ground), wire && css(wire));
+    el('n', sx + (a + c) / 2 * U, Y0 + e * U, n);
+  }
+  // the lower row: the key, the first pole, the two errors
+  const y = 281, h = 57, hp = Math.round(h * mm * q);
+  paint(put(X0, y, h, h), stones(wheel(hp), o), hp, hp, ALL);
+  const w2 = 256 - 3 * h - 9, wp = Math.round(w2 * mm * q), z = 2.5 / wp, close = read(d.atlas, { x0: -2.384 - 1.25, x1: -2.384 + 1.25, y1: z * hp / 2 }, wp, hp);
+  paint(put(X0 + h + 3, y, w2, h), stones(close, { ...o, plates: d.atlas.count }), wp, hp, ALL | G | S);
+  const box = read(d.atlas, { x0: -21, x1: 9, y1: 15 }, hp, hp);
+  [true, 'true'].forEach((e, i) => paint(put(X0 + 2 * h + w2 - h + 6 + i * (h + 3), y, h, h), stones(box, { ...o, grain: .7, error: e }), hp, hp, E, css('--stone-yellow')));
+  [[h / 2, 13], [h + 3 + w2 / 2, 14], [h * 1.5 + 6 + w2, 15], [h * 2.5 + 9 + w2, 16]].forEach(([x, n]) => el('n', X0 + x, y + h, n));
+  // register crosses on the axes of z, and the names of the directions on the key
+  el('x', X0 + GAP + 21 * U, Y0 - 3.4); el('x', X0 - 6, Y0 + 15 * U); el('x', X0 + 256 + 6, Y0 + 15 * U);
+  el('at', X0 - 7.3, Y0 + 15 * U - 3, 'Im z = 0', 'transform-origin:0 0;transform:rotate(-90deg)'); el('at', X0 + GAP + 21 * U + 3, Y0 - 4.4, 'Re z = 0');
+  // the bar of inks, each running over the next
+  const N = [['yellow', 'Yellow: arg u within 90° of 300°'], ['red', 'Rose: arg u within 90° of 60°'], ['blue', 'Blue: arg u within 90° of 180°'], ['gold', 'Gold: the line where one chart hands over to the next'], ['key', 'Dark: |u| = 1, 2, 4, 8, 16, and solid above 32: a pole']];
+  bar(document.querySelector('.bar canvas'), Math.round(256 * mm * q), Math.round(5.2 * mm * q), N.map(x => x[0]));
+  N.forEach(([, t], i) => { const b = document.createElement('span'); b.style.cssText = `left:${i * 51.2}mm;width:47mm`; b.textContent = t; document.querySelector('.bar').append(b); });
+  await document.fonts.ready;
+})();
+</script>
+</body></html>

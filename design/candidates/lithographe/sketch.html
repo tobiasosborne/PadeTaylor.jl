@@ -1,0 +1,14 @@
+<!doctype html><link rel=stylesheet href=tokens.css><style>body{margin:0;background:var(--ground);width:700px;height:1000px;position:relative;color:var(--ink)}canvas{position:absolute}h1{position:absolute;margin:0;font:100 34px Fourche;letter-spacing:.12em}p{position:absolute;font:11px/15px "Old Standard TT";margin:0;width:190px}</style><body>
+<script src=/web/atlas.js></script><script src=stones.js></script><script>
+const S=location.search.slice(1)||'a';const put=(x,y,w,h)=>{const c=document.createElement('canvas');document.body.append(c);c.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;return c};
+const txt=(x,y)=>{for(let i=0;i<2;i++){const p=document.createElement('p');p.style.cssText=`left:${x+i*205}px;top:${y}px`;p.textContent='A solution is an atlas of charts. A chart is one local approximant that owns its centre, its scale and its error, and can be evaluated at any point. Solving is growing an atlas until it covers what was asked. Evaluating is reading the chart a point sits deepest inside. Trust comes from charts agreeing where they overlap.';document.body.append(p)}};
+const head=(x,y,t)=>{const h=document.createElement('h1');h.textContent=t;h.style.left=x+'px';h.style.top=y+'px';document.body.append(h)};
+window.designReady=(async()=>{const d=await loadData(),q=2,Y=1,R=2,B=4,K=8,G=16,SH=32,E=64;
+const full=W=>{const f=read(d.atlas,{x0:-21,x1:9,y1:15},W*q,W*q);return[f,stones(f,{px:q,grain:.5,atlas:d.atlas,data:d,cells:.5,error:true})]};
+if(S=='a'){const W=620,[f,s]=full(W),u=W*q/30,ox=40,oy=100;
+ const P=[[4.9,6.1,20.4,22.4,ALL],[0,0,4.6,15.8,ALL|G|SH,1],[0,16.1,4.6,30,Y|K],[4.9,0,13.6,5.8,R|K],[13.9,0,24.2,5.8,ALL|G],[24.5,0,30,12.5,K|E,0,'--stone-yellow'],[20.7,6.1,24.2,18,B|K],[24.5,12.8,30,22.4,ALL|G|SH,1],[20.7,18.3,24.2,22.4,R|Y|K],[4.9,22.7,11,30,B|K],[11.3,22.7,21.5,30,ALL|G],[21.8,22.7,30,30,R|B|K]];
+ for(const [a,b,c,e,m,pl,g] of P){const x=Math.round(a*u),y=Math.round(b*u),w=Math.round(c*u)-x,h=Math.round(e*u)-y;let t=cut(f,s,x,y,w,h);if(pl)t=stones(cutField(f,x,y,w,h),{px:q,grain:.5,atlas:d.atlas,plates:3000});paint(put(ox+x/q,oy+y/q,w/q,h/q),t,w,h,m,g&&css(g))}
+ head(40,45,'PAINLEVÉ I');const w=wheel(360);paint(put(40,760,180,180),stones(w,{px:2,grain:.5}),360,360,ALL);txt(250,765)}
+if(S=='b'){const [f,s]=full(700);paint(put(0,0,700,700),s,1400,1400,ALL|G);head(40,730,'PAINLEVÉ I');const w=wheel(300);paint(put(510,640,300,300),stones(w,{px:2}),300,300,ALL);txt(40,790)}
+if(S=='c'){const [f,s]=full(500);paint(put(175,60,500,500),s,1000,1000,ALL|G);const f2=full(125);[Y,R,B,K,G,E].forEach((m,i)=>paint(put(30+(i%3)*12,60+i*135,125,125),f2[1],250,250,m));head(175,590,'PAINLEVÉ I');txt(175,660)}
+})()</script>

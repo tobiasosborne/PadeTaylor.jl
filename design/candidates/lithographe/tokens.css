@@ -1,0 +1,17 @@
+/* Inks are given as they look when solid on the bare paper; overprints are computed from them in stones.js. */
+@font-face { font-family: "Fourche"; font-weight: 100; src: url(fonts/fourche-100.woff2) format("woff2"); }
+@font-face { font-family: "Fourche"; font-weight: 300; src: url(fonts/fourche-300.woff2) format("woff2"); }
+@font-face { font-family: "Fourche"; font-weight: 400; src: url(fonts/fourche-400.woff2) format("woff2"); }
+@font-face { font-family: "Old Standard TT"; font-style: normal; src: url(fonts/old-standard-Regular.woff2) format("woff2"); }
+@font-face { font-family: "Old Standard TT"; font-style: italic; src: url(fonts/old-standard-Italic.woff2) format("woff2"); }
+:root {
+  --ground: #a6c6bf;                                          /* R1 */
+  --ink: #2c1420;                                             /* R6 */
+  --paper: #f7eeda;                                           /* R1 */
+  --stone-yellow: #e6b73e;                                    /* R3 */
+  --stone-red: #dc5a63;                                       /* R3 */
+  --stone-blue: #5b9dc6;                                      /* R3 */
+  --stone-gold: #a37c36;                                      /* R7 */
+  --font-display: "Fourche", serif;                           /* R9 */
+  --font-text: "Old Standard TT", "Times New Roman", serif;   /* R10 */
+}

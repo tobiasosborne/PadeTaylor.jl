@@ -1,0 +1,453 @@
+{
+ "lead": "lithographe",
+ "items": [
+  {
+   "id": "lithographe-01",
+   "title": "L'Ornement polychrome, XVIIIe siecle, silks",
+   "creator": "Lith. Painleve; Racinet; Firmin-Didot; imp. Lemercier",
+   "year": "1869-1873, copy of 1885",
+   "page": "https://archive.org/details/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n271",
+   "image": "https://archive.org/download/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n271_w1800.jpg",
+   "rights": "Public domain; scan Cite de l'architecture et du patrimoine",
+   "sha256": "fd3cd502dc256bcf470d8056339456fd16c78ad1102de077d0baadad7886cd37",
+   "size": [
+    3219,
+    4664
+   ],
+   "file": "lithographe-01.jpg",
+   "seen": "12 swatches, no two of a row the same size, gutters about 1 % of the sheet width; panels are not quite square, tops lean. No ground colour is shared: mauve, grey, mustard, pink, blue stripe, two greens. The pink ground is no ink of its own: one red stone sprayed as grain on paper. Title and credits in pale blue, an ink of the plate. Numbers 1-12 sit in the gutters in no reading order. Bottom right green runs into grey and blue along the panel by grain, not by line"
+  },
+  {
+   "id": "lithographe-02",
+   "title": "L'Ornement polychrome, Moyen Age, stuffs",
+   "creator": "Lith. Painleve; Racinet; Firmin-Didot; imp. Lemercier",
+   "year": "1869-1873, copy of 1885",
+   "page": "https://archive.org/details/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n170",
+   "image": "https://archive.org/download/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n170_w1800.jpg",
+   "rights": "Public domain; scan Cite de l'architecture et du patrimoine",
+   "sha256": "eca3fc121a3b0a1b44b996a287860d276c32cabd0399ac06d6ca99a721e77f07",
+   "size": [
+    3226,
+    4670
+   ],
+   "file": "lithographe-02.jpg",
+   "seen": "22 swatches from about six inks: dull gold, crimson, blue, petrol, black, green, yellow. The gold stone lies on nearly every panel, as figure on some (13) and as ground on others (1, 21): figure and ground swap with the same two inks. Patterns are cut by the panel edge anywhere, words too (AME VO, SENIEV). Gold slips past the black panel edge at left by about 1/3 of the gutter. Title: hairline capitals with forked ends, cap height about 1/60 of the plate; swatch numbers smaller still. Windmill vignette where a plate number would be"
+  },
+  {
+   "id": "lithographe-03",
+   "title": "L'Ornement polychrome, Renaissance",
+   "creator": "Lith. Painleve; Racinet; Firmin-Didot; imp. Lemercier",
+   "year": "1869-1873, copy of 1885",
+   "page": "https://archive.org/details/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n182",
+   "image": "https://archive.org/download/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n182_w1800.jpg",
+   "rights": "Public domain; scan Cite de l'architecture et du patrimoine",
+   "sha256": "2cfbdc52c9d37aef7a0846b8b28a882260b35ab950d6e5ab9bece225897622a5",
+   "size": [
+    3216,
+    4651
+   ],
+   "file": "lithographe-03.jpg",
+   "seen": "Two tall framed panels carry figures, the middle column is cut into nine small pieces, one T-shaped so that two others fit under its arms. One flat turquoise ground is the largest calm area. Modelling by grain in one brown over flat tints. Credit 'Lithog. par Painleve' printed so faint it breaks"
+  },
+  {
+   "id": "lithographe-04",
+   "title": "L'Ornement polychrome, Japonais, enamels",
+   "creator": "Lith. Painleve; Racinet; Firmin-Didot; imp. Lemercier",
+   "year": "1869-1873, copy of 1885",
+   "page": "https://archive.org/details/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n94",
+   "image": "https://archive.org/download/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n94_w1800.jpg",
+   "rights": "Public domain; scan Cite de l'architecture et du patrimoine",
+   "sha256": "16727195b5c0aa23535603c7574de70d8ffd46a109a29fff90684a4cc660806e",
+   "size": [
+    3041,
+    4574
+   ],
+   "file": "lithographe-04.jpg",
+   "seen": "Signed Lith. par Painleve. One field, no panels: patches of pattern lie on two grounds, bottle green above and olive below. At right a patch of overlapping discs in close packing, each blue-rimmed, each filled with one flat ink, with a differently inked core: seven inks, no order. Every cell is held by a fine dark or gold contour. Three large rosettes are cut by the frame. Moth vignette"
+  },
+  {
+   "id": "lithographe-05",
+   "title": "L'Art arabe, Etudes de feuilles et de fleurons peints sur faience",
+   "creator": "Lith. Painleve; Prisse d'Avennes; Morel; imp. Hangard-Mauge",
+   "year": "1877",
+   "page": "https://www.oldbookillustrations.com/illustrations/leaves-fleurons/",
+   "image": "https://www.oldbookillustrations.com/site/assets/high-res/1877/leaves-fleurons-1600.jpg",
+   "rights": "Public domain; cleaned scan",
+   "sha256": "62a811d5d888fbc11d1a5adf4db79a6d2343bba3389679094827fec0d925a411",
+   "size": [
+    1124,
+    1600
+   ],
+   "file": "lithographe-05.jpg",
+   "seen": "Five inks and a black key on white: green, two blues, turquoise, brick red. Key line swells from hair to about 1 % of the width and carries all the drawing; colours are flat, with a slight wash grain. Dots and short strokes of the dark blue on light blue give the middle tone. Red is under a tenth of the area. Under the frame: draughtsman left, author centre, printer right; then title in spaced capitals, then scale in brackets: GRANDEUR D'EXECUTION. The scan is cleaned, white is not the paper"
+  },
+  {
+   "id": "lithographe-06",
+   "title": "L'Ornement polychrome, Moyen Age, black ground",
+   "creator": "Lith. Dufour et Lebreton; Racinet; Firmin-Didot; imp. Lemercier",
+   "year": "1869-1873, copy of 1885",
+   "page": "https://archive.org/details/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n162",
+   "image": "https://archive.org/download/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n162_w1800.jpg",
+   "rights": "Public domain; scan Cite de l'architecture et du patrimoine",
+   "sha256": "71c813cd6f036a11b0551a1c7d146e9b09cbe1d0b72f05fb892c3214c988a922",
+   "size": [
+    3229,
+    4645
+   ],
+   "file": "lithographe-06.jpg",
+   "seen": "The black is the ground: an ink frame about 1.5 % wide joins some 35 panels into one block, so no paper shows inside. Vermilion and slate blue carry it, with mustard, turquoise, olive, pink and paper as small pieces. Arcs and L shapes are fitted between rectangles. Reserved paper line runs beside the black line. Near symmetric, but the left and right panels hold different patterns"
+  },
+  {
+   "id": "lithographe-07",
+   "title": "L'Ornement polychrome, XVIe et XVIIe siecle",
+   "creator": "Lith. Dufour et F. Durin; Racinet; Firmin-Didot; imp. Lemercier",
+   "year": "1869-1873, copy of 1885",
+   "page": "https://archive.org/details/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n226",
+   "image": "https://archive.org/download/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n226_w1800.jpg",
+   "rights": "Public domain; scan Cite de l'architecture et du patrimoine",
+   "sha256": "b9315321021d0c5efa883fcf6def4057ba0abb40de9aecdf6a794fb3eacb8b94",
+   "size": [
+    3206,
+    4656
+   ],
+   "file": "lithographe-07.jpg",
+   "seen": "Only four panels; one takes three quarters. Burgundy damask is two close tones of one red, no outline, all over; metal gold and silver-grey lie on top with black grain shading. The ornament is cut by the left edge at its axis: half is shown because half is enough. Burnt orange bands. Burgundy against orange, no blue"
+  },
+  {
+   "id": "lithographe-08",
+   "title": "L'Ornement polychrome, XVIe siecle, cartouches",
+   "creator": "Lith. Pralon; Racinet; Firmin-Didot; imp. Lemercier",
+   "year": "1869-1873, copy of 1885",
+   "page": "https://archive.org/details/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n222",
+   "image": "https://archive.org/download/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n222_w1800.jpg",
+   "rights": "Public domain; scan Cite de l'architecture et du patrimoine",
+   "sha256": "4b83b9ddff0298bf5a0d55b212fe757376882a7fd1ea26b0da063932eb949df5",
+   "size": [
+    3227,
+    4661
+   ],
+   "file": "lithographe-08.jpg",
+   "seen": "Thirteen rows of strips in brick bond, 35 or so pieces, gutter of bare paper about 0.7 % of the width. Empty flat tablets of blue, brown, gold, green, black and mauve sit in the middle of the frames: the calm in the plate. Repeated frames are cut off after a third once the pattern is known"
+  },
+  {
+   "id": "lithographe-09",
+   "title": "L'Ornement polychrome, Assyrien",
+   "creator": "Lith. Dufour et Lebreton; Racinet; Firmin-Didot; imp. Lemercier",
+   "year": "1869-1873, copy of 1885",
+   "page": "https://archive.org/details/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n75",
+   "image": "https://archive.org/download/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n75_w1800.jpg",
+   "rights": "Public domain; scan Cite de l'architecture et du patrimoine",
+   "sha256": "3c4619df9f25bb9c0964253ffadda8afee973590f189e945cb7f2e889186a064",
+   "size": [
+    3149,
+    4571
+   ],
+   "file": "lithographe-09.jpg",
+   "seen": "Dull gold is the ground between panels, not paper. Bull's-eyes: black core, paper ring, coloured ring on green, blue and yellow. Every flat is closed by a dark contour. Concentric octagon in red, paper, green, black. Terrestrial globe vignette"
+  },
+  {
+   "id": "lithographe-10",
+   "title": "L'Ornement polychrome, Chinois-Japonais",
+   "creator": "Lith. Jetot; Racinet; Firmin-Didot; imp. not read",
+   "year": "1869-1873, copy of 1885",
+   "page": "https://archive.org/details/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n100",
+   "image": "https://archive.org/download/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n100_w1800.jpg",
+   "rights": "Public domain; scan Cite de l'architecture et du patrimoine",
+   "sha256": "7191d009dd8cad65650ce094f94f2a291254f61d60d7221ed6d38eee94c9f42d",
+   "size": [
+    3175,
+    4598
+   ],
+   "file": "lithographe-10.jpg",
+   "seen": "Panels touch, with a paper line of 0.4 % between. Black, vermilion, yellow, blue, green, each large and flat; the ground of a panel is itself patterned in a second tone of its ink (red on red, blue on blue). Discs of equal size stand on patterned grounds and are cut at the edges. Jetot signs; the ear vignette"
+  },
+  {
+   "id": "lithographe-11",
+   "title": "L'Ornement polychrome, Moyen Age, pavements",
+   "creator": "Lith. Daumont; Racinet; Firmin-Didot; imp. Lemercier",
+   "year": "1869-1873, copy of 1885",
+   "page": "https://archive.org/details/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n145",
+   "image": "https://archive.org/download/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n145_w1800.jpg",
+   "rights": "Public domain; scan Cite de l'architecture et du patrimoine",
+   "sha256": "51f1ccc1bef339d369909ec8d03e4ddb72878e68d19b21c9e094b4ed60354fb6",
+   "size": [
+    3235,
+    4632
+   ],
+   "file": "lithographe-11.jpg",
+   "seen": "Dark plate: brown-black, rust, olive, with turquoise in about 2 % of the area, only in small cut pieces. All straight line. Dark green is the ground between panels. Corners are shown instead of whole floors"
+  },
+  {
+   "id": "lithographe-12",
+   "title": "L'Ornement polychrome, Mauresque",
+   "creator": "Lith. F. Durin; Racinet; Firmin-Didot; imp. Lemercier",
+   "year": "1869-1873, copy of 1885",
+   "page": "https://archive.org/details/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n131",
+   "image": "https://archive.org/download/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n131_w1800.jpg",
+   "rights": "Public domain; scan Cite de l'architecture et du patrimoine",
+   "sha256": "bff3ff05955569e16985af8c1104b40f9220644f0d64ea660ddfa7a351b1f1a5",
+   "size": [
+    3214,
+    4637
+   ],
+   "file": "lithographe-12.jpg",
+   "seen": "Gold covers perhaps half the ink. Red and blue lie only in the depths behind it. Relief is given by one dark and one paper edge on each gold band, never by a gradient. Title nearly invisible"
+  },
+  {
+   "id": "lithographe-13",
+   "title": "L'Ornement polychrome, Moyen Age, foliage",
+   "creator": "Lith. F. Durin; Racinet; Firmin-Didot; imp. Lemercier",
+   "year": "1869-1873, copy of 1885",
+   "page": "https://archive.org/details/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n176",
+   "image": "https://archive.org/download/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n176_w1800.jpg",
+   "rights": "Public domain; scan Cite de l'architecture et du patrimoine",
+   "sha256": "36c607b7d0d35aa4ba447c927e85b1752d4d5388f5d3e3ca1c33cee35c0850b3",
+   "size": [
+    3234,
+    4659
+   ],
+   "file": "lithographe-13.jpg",
+   "seen": "Olive and brown flats with tall narrow panels; shadows are a dark ink set off to one side below the drawing. Small flowers in blue, pink and paper are the only light things. Numbers in the gutters, 3 4 5 6 beside, 1 2 below"
+  },
+  {
+   "id": "lithographe-14",
+   "title": "L'Ornement polychrome, XVIIIe siecle, plates",
+   "creator": "Lith. Launay; Racinet; Firmin-Didot; imp. Lemercier",
+   "year": "1869-1873, copy of 1885",
+   "page": "https://archive.org/details/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n278",
+   "image": "https://archive.org/download/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n278_w1800.jpg",
+   "rights": "Public domain; scan Cite de l'architecture et du patrimoine",
+   "sha256": "c69cd04fad54f9114a17a48270a7ed83af03dfdb97b9df7effc356549eedfbd4",
+   "size": [
+    3227,
+    4672
+   ],
+   "file": "lithographe-14.jpg",
+   "seen": "Plates overlap like scales: each circle hides part of the next, and the hidden edge gets a shadow of stipple that fades in the depth of a rim. Rim carries the pattern, the well stays bare paper. No circle on the sides is whole. Rectangular strips are laid over the foot. The gold ring is on every rim"
+  },
+  {
+   "id": "lithographe-15",
+   "title": "L'Ornement polychrome, Arabe",
+   "creator": "Lith. Bauer; Racinet; Firmin-Didot; imp. Testu et Massin",
+   "year": "1869-1873, copy of 1885",
+   "page": "https://archive.org/details/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n123",
+   "image": "https://archive.org/download/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n123_w1800.jpg",
+   "rights": "Public domain; scan Cite de l'architecture et du patrimoine",
+   "sha256": "61de72cc8a0d6bcb086359758c6d574ea3de319e08d082b560b450b355386c30",
+   "size": [
+    3181,
+    4597
+   ],
+   "file": "lithographe-15.jpg",
+   "seen": "One plate nearly filled by one swatch, with three strips below. Two inks by eye, black-brown and gold, plus a red-brown. Gold bands go over and under each other; everything between them is filled with small dots and points, so there is no plain area. Right edge ragged where stones disagree"
+  },
+  {
+   "id": "lithographe-16",
+   "title": "L'Ornement polychrome, Renaissance",
+   "creator": "Lith. G. Sanier; Racinet; Firmin-Didot; imp. Lemercier",
+   "year": "1869-1873, copy of 1885",
+   "page": "https://archive.org/details/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n211",
+   "image": "https://archive.org/download/frapn02-l-ornement-polychrome-cent-planches-en-couleurs-1885/page/n211_w1800.jpg",
+   "rights": "Public domain; scan Cite de l'architecture et du patrimoine",
+   "sha256": "de65fcbece057e3ef6d3eed1ce0e0e843bf9fecc82106959bd2a982145f22b1a",
+   "size": [
+    1602,
+    2336
+   ],
+   "file": "lithographe-16.jpg",
+   "seen": "24 pieces, only two grounds: cobalt and vermilion in alternation, with dull gold on both. Narrow upright strips, 1 to 7 in proportion. Blue ground stippled with paper dots in one strip. Numbers beside each strip, out of order"
+  },
+  {
+   "id": "lithographe-17",
+   "title": "SUPPORT Colour separation proof book, vase, 20286",
+   "creator": "L. Prang and Co.",
+   "year": "about 1890",
+   "page": "https://si-siris.blogspot.com/2013/09/printmaking-101-lithography.html",
+   "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhiw3u8DQGRQRwv6h1lQTY-RvlQL7AHZfbSe0jrG_MSf3b0DKM4BuKDVrAPz8hkzfZahru4yBx09Er2v-yweNG4Ee-Wlt2JSWJ-HMreTrqnzMQyRM3ZHFkGNEnoaeG2l8Wr-LIU0mz_j5g/s1600/AAA_pranloui_20286.jpg",
+   "rights": "Archives of American Art, Smithsonian",
+   "sha256": "9ddadcc5a1b0064efd91feac4a8b83693b8b34bddc07759c951c505d2109917b",
+   "size": [
+    700,
+    468
+   ],
+   "file": "lithographe-17.jpg",
+   "seen": "Left leaf: one stone alone, pink, on empty paper. Right leaf: buff and pink together. One swatch at the foot left, two at the right: the key to the print is the ink itself. Handwritten ink name in pencil below"
+  },
+  {
+   "id": "lithographe-18",
+   "title": "SUPPORT Colour separation proof book, vase, 20288",
+   "creator": "L. Prang and Co.",
+   "year": "about 1890",
+   "page": "https://si-siris.blogspot.com/2013/09/printmaking-101-lithography.html",
+   "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgXjDSabQ7hyL99GWWIj_rpuijSSzlcqCX9IpO_-klaRnG0lxhcserGNYJKfVshKwutXqM3k7VhfiE-H_oYBGj3l-JYpxLT1vu4-B5RwABHwVSK9IsCfBUgnzuU3iu6-y2bJVUS7uNV8LY/s1600/AAA_pranloui_20288.jpg",
+   "rights": "Archives of American Art, Smithsonian",
+   "sha256": "b61e09987b0478566755fa7cdd3616037ead84284b1081aa1d2609736b976e15",
+   "size": [
+    700,
+    468
+   ],
+   "file": "lithographe-18.jpg",
+   "seen": "Green stone alone at left shows half a vase, meaningless by itself; at right the sum with five swatches. Register crosses above and below at the axis"
+  },
+  {
+   "id": "lithographe-19",
+   "title": "SUPPORT Colour separation proof book, vase, 20290",
+   "creator": "L. Prang and Co.",
+   "year": "about 1890",
+   "page": "https://si-siris.blogspot.com/2013/09/printmaking-101-lithography.html",
+   "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiO8Qe3M11Ipj8fOyq5YiAGdpw00Wx2SFUwaHzP4PJP20JnZgi-nmXcD7vEi7bwIUE9YA7cPKfGUDwT6fa7qBjHFgLSfbmm7Os3yk1cLShjQ1bRKhSovEFPQv_Gc-N7BA5eZ7YDO3rpIcE/s1600/AAA_pranloui_20290.jpg",
+   "rights": "Archives of American Art, Smithsonian",
+   "sha256": "7ffc3a93aaadd8c437aee999bdb4fed256412880dc8098fddadf11109323c5e3",
+   "size": [
+    700,
+    465
+   ],
+   "file": "lithographe-19.jpg",
+   "seen": "Grey stone alone gives shadow and ground, and is the first that shows the room. A pencil ring and X marks what must be corrected. Swatch row counts up at right, with a gap before the newest"
+  },
+  {
+   "id": "lithographe-20",
+   "title": "SUPPORT Colour separation proof book, vase, 20302",
+   "creator": "L. Prang and Co.",
+   "year": "about 1890",
+   "page": "https://si-siris.blogspot.com/2013/09/printmaking-101-lithography.html",
+   "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjYZU6_3O2MtgJbnUpSFIl1ikHeCrbo-DrJRECRYWGcI8woyF1mle8bka7_MYcjeBG3YZfcnRm5MCEEdC4kp-IB2FH31yVxKZYig8iOkJ_SDm4RMAxakikfVONy1rWhHHANMbslqM6SwNw/s1600/AAA_pranloui_20302.jpg",
+   "rights": "Archives of American Art, Smithsonian",
+   "sha256": "623fd39242160e1127c0abc2e3866888963dd6348e40211a2e6eb2dbf0c7db35",
+   "size": [
+    700,
+    460
+   ],
+   "file": "lithographe-20.jpg",
+   "seen": "Finished print: some sixteen swatches in one touching row along the foot, 1/40 of the leaf high, in order of printing, pale first, dark last. The proof furniture stays outside the frame"
+  },
+  {
+   "id": "lithographe-21",
+   "title": "SUPPORT Le fasi della fabbricazione d'un cromo Liebig, 1",
+   "creator": "Liebig company card, printer unknown",
+   "year": "about 1905, date not given on the page",
+   "page": "https://blogs.bodleian.ox.ac.uk/jjcoll/2020/05/21/the-magic-of-chromolithography/",
+   "image": "http://blogs.bodleian.ox.ac.uk/jjcoll/wp-content/uploads/sites/176/2020/05/Liebig-chromo-1.jpg",
+   "rights": "Bodleian Library, John Johnson Collection; reference only",
+   "sha256": "eb20ff01a4ef3cd8f2f66a08d5151a427efa57d3e655d6e187b619e47949fa0e",
+   "size": [
+    1452,
+    1038
+   ],
+   "file": "lithographe-21.jpg",
+   "seen": "'In 2 colori ed oro': a portrait in only flesh and yellow, unreadable eyes, beside a scene in all inks. The swatches overlap at a slant so that each pair shows its mixture in a triangle"
+  },
+  {
+   "id": "lithographe-22",
+   "title": "SUPPORT Le fasi della fabbricazione d'un cromo Liebig, 2",
+   "creator": "Liebig company card, printer unknown",
+   "year": "about 1905, date not given on the page",
+   "page": "https://blogs.bodleian.ox.ac.uk/jjcoll/2020/05/21/the-magic-of-chromolithography/",
+   "image": "http://blogs.bodleian.ox.ac.uk/jjcoll/wp-content/uploads/sites/176/2020/05/Liebig-chromo-2.jpg",
+   "rights": "Bodleian Library, John Johnson Collection; reference only",
+   "sha256": "78c87d936323ea07b94fe7577aec0cb416a50d4a849e4a763f16b30af0859bb7",
+   "size": [
+    1454,
+    1038
+   ],
+   "file": "lithographe-22.jpg",
+   "seen": "'In 4 colori': the blue stone gives the face its shadow, and yellow over blue makes green where no green was printed. Swatches: three in a row, the fourth starts the next row"
+  },
+  {
+   "id": "lithographe-23",
+   "title": "SUPPORT Le fasi della fabbricazione d'un cromo Liebig, 4",
+   "creator": "Liebig company card, printer unknown",
+   "year": "about 1905, date not given on the page",
+   "page": "https://blogs.bodleian.ox.ac.uk/jjcoll/2020/05/21/the-magic-of-chromolithography/",
+   "image": "http://blogs.bodleian.ox.ac.uk/jjcoll/wp-content/uploads/sites/176/2020/05/Liebig-chromo-4.jpg",
+   "rights": "Bodleian Library, John Johnson Collection; reference only",
+   "sha256": "886a553da14313612a91eda9d7c169da04239c269b09ad805811a621c762f1b7",
+   "size": [
+    1616,
+    1220
+   ],
+   "file": "lithographe-23.jpg",
+   "seen": "'In 8 colori': two rows of four. Violet, green and brown in the background come from overprint only. The overlap triangles say so: blue on red gives violet"
+  },
+  {
+   "id": "lithographe-24",
+   "title": "SUPPORT Le fasi della fabbricazione d'un cromo Liebig, 6",
+   "creator": "Liebig company card, printer unknown",
+   "year": "about 1905, date not given on the page",
+   "page": "https://blogs.bodleian.ox.ac.uk/jjcoll/2020/05/21/the-magic-of-chromolithography/",
+   "image": "http://blogs.bodleian.ox.ac.uk/jjcoll/wp-content/uploads/sites/176/2020/05/Liebig-chromo-6.jpg",
+   "rights": "Bodleian Library, John Johnson Collection; reference only",
+   "sha256": "a9ee8c27c16b75fa088206e85791404a3e6f5e40883bd967a3f7eecdf78fac40",
+   "size": [
+    1460,
+    1042
+   ],
+   "file": "lithographe-24.jpg",
+   "seen": "'In 12 colori': three rows of four, 1/16 of the card high, dark inks last. The triangles are the only thing that explains how the tones arise. Same portrait, now closed"
+  },
+  {
+   "id": "lithographe-25",
+   "title": "SUPPORT St Albans by Motor Bus, progressive proof: stones1+2",
+   "creator": "E. McKnight Kauffer",
+   "year": "1920",
+   "page": "https://collections.vam.ac.uk/item/O821438/",
+   "image": "https://framemark.vam.ac.uk/collections/2010EB6186/full/!1600,1600/0/default.jpg",
+   "rights": "V and A; reference only",
+   "sha256": "0b74d2d273101ec6219c057cc302524ad35a089b79ec0db89e6f844ba85fcf15",
+   "size": [
+    1151,
+    1600
+   ],
+   "file": "lithographe-25.jpg",
+   "seen": "Stones 1 and 2: vermilion roof edge and ochre road float on bare paper; the title is printed from the ochre stone, so it is there before the picture can be read"
+  },
+  {
+   "id": "lithographe-26",
+   "title": "SUPPORT St Albans by Motor Bus, progressive proof: three stones",
+   "creator": "E. McKnight Kauffer",
+   "year": "1920",
+   "page": "https://collections.vam.ac.uk/item/O821436/",
+   "image": "https://framemark.vam.ac.uk/collections/2010EB6188/full/!1600,1600/0/default.jpg",
+   "rights": "V and A; reference only",
+   "sha256": "1ebb2a3cd1155dfe7a31a81948a8f625b1d5b40789bdfc3d65e5defb57158ac8",
+   "size": [
+    1167,
+    1600
+   ],
+   "file": "lithographe-26.jpg",
+   "seen": "Stone 3, a leaf green, added. Colours meet or leave gaps kept for the dark stone. Still no contour. Small corner mark for register at left"
+  },
+  {
+   "id": "lithographe-27",
+   "title": "SUPPORT St Albans by Motor Bus, progressive proof: key stone alone",
+   "creator": "E. McKnight Kauffer",
+   "year": "1920",
+   "page": "https://collections.vam.ac.uk/item/O821435/",
+   "image": "https://framemark.vam.ac.uk/collections/2010EB6189/full/!1600,1600/0/default.jpg",
+   "rights": "V and A; reference only",
+   "sha256": "44b06fb888186d8a6a7ea4b4b18f8d645be8da33d2859fc39cb15b05fc91537d",
+   "size": [
+    1180,
+    1600
+   ],
+   "file": "lithographe-27.jpg",
+   "seen": "The dark stone alone, aubergine and not black, already holds the whole picture and about 40 % of the area. Its whites are kept places for other inks. Frame line drawn by the same hand, wavering"
+  },
+  {
+   "id": "lithographe-28",
+   "title": "SUPPORT St Albans by Motor Bus, progressive proof: all six",
+   "creator": "E. McKnight Kauffer",
+   "year": "1920",
+   "page": "https://collections.vam.ac.uk/item/O821430/",
+   "image": "https://framemark.vam.ac.uk/collections/2010EB6194/full/!1600,1600/0/default.jpg",
+   "rights": "V and A; reference only",
+   "sha256": "6a0d4b217821fbf663e2900488b44315018d99a91581d8002818c485bce681c2",
+   "size": [
+    1153,
+    1600
+   ],
+   "file": "lithographe-28.jpg",
+   "seen": "Six inks. The black stone comes last and prints only a few small places. Dark = 2 inks: a large warm one and a small true black"
+  }
+ ]
+}
