@@ -1,0 +1,12 @@
+start 5.582080496405189
+to -240 covered charts 1267 rejected 918 61.7 s; min radius 0.017 at -239.93 inherited 8.6e-41
+to -245 covered charts 47 rejected 37 3.1 s; min radius 0.101 at -244.86 inherited 9.0e-41
+to -250 covered charts 45 rejected 37 2.6 s; min radius 0.090 at -249.73 inherited 1.6e-41
+to -255 covered charts 49 rejected 42 2.7 s; min radius 0.081 at -254.85 inherited 1.6e-41
+to -260 covered charts 53 rejected 49 3.3 s; min radius 0.103 at -259.89 inherited 1.1e-40
+to -265 covered charts 52 rejected 50 3.0 s; min radius 0.091 at -264.78 inherited 1.8e-41
+to -270 covered charts 52 rejected 52 3.0 s; min radius 0.106 at -269.83 inherited 4.4e-41
+to -275 covered charts 52 rejected 49 3.4 s; min radius 0.060 at -274.89 inherited 4.7e-41
+to -280 covered charts 51 rejected 60 3.1 s; min radius 0.244 at -279.82 inherited 2.3e-41
+
+[641378] signal 15: Terminated

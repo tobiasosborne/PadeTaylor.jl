@@ -1,0 +1,16 @@
+
+Tritronquée on 48 × 48, BigFloat, Padé [32/32], tol 1e-34, germ tol 1e-71, 32 threads
+  136 terms of the series in 2.7 s; the first germ at z = 37.7, and 10 charts from there to the origin in 0.6 s
+  covered with 4601 charts in 119.1 s: 4587 by continuation, 14 from the series; 31 were built and not used
+  173 poles in the box, found in 3.2 s; stated error of a position at most 1.6e-38
+  1438 reads on |z| < 7.9 against the reference: at most 1.1e-43 apart on the sphere, true/stated at most 0.49
+  pole at -2.384169+0.000000i: 6.7e-50 from the reference (stated 1.8e-49), 6.7e-50 from the published value
+  pole at -4.071056+1.335551i: 1.8e-48 from the reference (stated 4.9e-48), 1.7e-21 from the published value
+  pole at -4.071056-1.335551i: 1.3e-48 from the reference (stated 3.2e-48), 1.7e-21 from the published value
+  pole at -5.573565+2.489163i: 3.3e-51 from the reference (stated 7.4e-51), 4.7e-12 from the published value
+  pole at -5.573565-2.489163i: 2.5e-50 from the reference (stated 8.2e-50), 4.7e-12 from the published value
+  pole at -5.664603+0.000000i: 2.5e-50 from the reference (stated 7.0e-50), 2.4e-10 from the published value
+  68 reads in the pole-free sector out to |z| = 3e+07 against proved bounds: at most 2.2e-52, true/stated at most 0.07
+  119560 overlaps: largest defect 4.6e-35, defect/stated at most 0.49, 0 above 1
+  86 overlaps of a series chart with a continued one: largest defect 2.7e-35, defect/stated at most 0.47, 0 above 1
+  the series meets the tolerance from |Im t| = 76.3, and the centres of continued charts reach 69.8
