@@ -5,6 +5,7 @@
 # Cases:
 #   piii_turns, pv_turns   general solutions of Painlevé III and V in log z, over three turns about 0
 #   pvi_disc               the general solution of Painlevé VI for (0, 0, 0, 1/2), in τ with z = λ(τ): one atlas for each sheet
+#   pvi_sheets             the same on 177 sheets, for the film
 #   pvi_octahedral, pvi_klein   algebraic solutions of Painlevé VI: one atlas for each branch, in τ as well
 #
 # The charts are those of export.jl, in Float32 (the algebraic solutions, which are small, in Float64): eight numbers and the coefficients of P and Q. Two more numbers follow
@@ -17,7 +18,7 @@ using PadeTaylor: homogeneous, chordal_error_at, chordal, Model
 const surface_case = Symbol(ARGS[1])
 const surface_out = length(ARGS) > 1 ? ARGS[2] : joinpath(@__DIR__, "data")
 empty!(ARGS)
-const surface_examples = Dict(:piii_turns => "piii_pv_surface.jl", :pv_turns => "piii_pv_surface.jl", :pvi_disc => "pvi_surface.jl",
+const surface_examples = Dict(:piii_turns => "piii_pv_surface.jl", :pv_turns => "piii_pv_surface.jl", :pvi_disc => "pvi_surface.jl", :pvi_sheets => "pvi_surface.jl",
     :pvi_octahedral => "pvi_named.jl", :pvi_klein => "pvi_named.jl")
 include(joinpath(@__DIR__, "..", "examples", surface_examples[surface_case]))
 
@@ -132,14 +133,14 @@ function check_sheet(W, p, w, height)
     end
     return (; d, h, n, pe, missed, exact=length(exact), found)
 end
-function surface_disc(case; a=big"0.37" + big"0.21" * im, b=big"0.23" - big"0.34" * im, ε=0.3, height=5)
+function surface_disc(case; a=big"0.37" + big"0.21" * im, b=big"0.23" - big"0.34" * im, ε=0.3, height=5, words=disc_sheets(ε))
     setprecision(BigFloat, 256) do
         p = Picard(a, b)
         z = big"0.4" + big"0.3" * im
         u, v = PicardOracle.state(p, locate(M, z))
         S = nothing
         for how in ladder
-            S = try pvi_surface(PVI(0, 0, 0, 1 // 2), z, (u, v / speed_at(M, locate(M, z))); words=disc_sheets(ε), height, how...) catch e; e isa InterruptException && rethrow(); nothing end
+            S = try pvi_surface(PVI(0, 0, 0, 1 // 2), z, (u, v / speed_at(M, locate(M, z))); words, height, how...) catch e; e isa InterruptException && rethrow(); nothing end
             isnothing(S) || (println("degree ", how.kernel.m); break)
         end
         isnothing(S) && error("No setting covers all sheets.")
@@ -196,8 +197,12 @@ function surface_stack(case, name, title)
         (; branches=length(Ws), poles=length(found), read_err=d, ratio=h, reads=length(zs) * length(Ws)))
 end
 
+# 177 sheets, those of examples/pvi_surface.jl 4 5: words of at most 4 loops, and 5 turns either way about 0, 1 and ∞
+film_sheets() = unique(w -> w.letters, [Painleve._words(4); [SheetWord(repeat(l, n)) for l in ([1], [-1], [2], [-2], [1, 2], [-2, -1]) for n in 1:5]])
+
 surface_case === :piii_turns && surface_strip(surface_case, 3, 2.5, 3)
 surface_case === :pv_turns && surface_strip(surface_case, 5, 3.0, 3)
 surface_case === :pvi_disc && surface_disc(surface_case)
+surface_case === :pvi_sheets && surface_disc(surface_case; words=film_sheets(), height=3) # for film/, not for a web page
 surface_case === :pvi_octahedral && surface_stack(surface_case, :octahedral, "Painlevé VI, (α, β, γ, δ) = (1/72, −1/72, 1/8, 11/72): the octahedral solution, all branches")
 surface_case === :pvi_klein && surface_stack(surface_case, :klein, "Painlevé VI, (α, β, γ, δ) = (9/98, −2/49, 2/49, 45/98): Klein’s solution, all branches")
