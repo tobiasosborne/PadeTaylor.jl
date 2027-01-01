@@ -39,7 +39,8 @@ Indeed writing a dot for differentiation in p gives
     (2P−p Ṗ)/5 = −P/5−C/2.
 
 These polynomial identities prove both claims on differentiating
-once. They are also useful for transporting the periods.
+once. Lean checks the identities for both equations in
+`PadeTaylor.Painleve.Boutroux`. They are also useful for transporting the periods.
 
 ## Transport of the marked lattice
 
@@ -197,3 +198,32 @@ far out, first round the requested physical point to the working
 coordinate type, then evaluate its inverse time map in ball
 arithmetic. Rounding the physical centre *after* reading in time
 would lose the data needed to propagate the germ.
+
+## Certified atlases in local units
+
+At a distant pole the physical derivative can be many orders
+larger than the value. One lattice cell can be tiny relative
+to the centre. Use an affine coordinate d fixed at the initial
+time t, with ω the rotation of the chosen solution.
+
+* For PI let X=(5t/4)^(1/5), z=ω(λ X⁴+d/X),
+  y=X² U(d)/ω². Then U″=6U²+λ+4d/(5t).
+* For homogeneous PII let X=(3t/2)^(1/3), z=ω(λ X²+d/X),
+  y=X U(d)/ω. Then U″=2U³+(λ+2d/(3t))U.
+
+In both cases U(0),U′(0) are exactly the scaled state of the
+elliptic chart. These equations retain the dependence on d
+even when the linear coefficient is very small. The certified
+maker receives the two state balls and the two coefficient balls.
+It uses their midpoints only in the candidate jet. For PI the
+pole system of pole_disc.md already takes an affine forcing term.
+For PII the inverse variable q satisfies
+q″=2(q′²−1)/q−(ad+b)q. Substitution of
+
+    q′=σ+q²(B+q(C+qp)),   B=σ(ad+b)/2,   C=a/2
+
+gives exactly the same regular p equation as in pole_disc.md.
+Thus propagation in these units inherits the proof in
+[certified.md](certified.md). When comparing a pole to a lattice
+prediction, convert its whole position ball to the local coordinate
+using the enclosed origin and step.

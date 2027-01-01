@@ -231,7 +231,7 @@ function PadeTaylor.makechart(m::CertifiedContinuation,eq::ODE{2},g::Germ;tol=1e
     absbound(_CB(g.z)-_CB(z))==0 || throw(ArgumentError("Use an exactly representable germ centre"))
     u,v = _pole_inputs(g)
     e = _continuation_equation(eq)
-    if abs(u).lo>1 && (isnothing(e) || e isa Union{Equation{1},Equation{2}} || abs(u).lo>4)
+    if abs(u).lo>1 && (isnothing(e) || e isa Union{Equation{1},Equation{2},_AffineSector} || abs(u).lo>4)
         if isnothing(e)
             lifts = map((1,-1)) do σ
                 f = _FirstPole(-1,0)

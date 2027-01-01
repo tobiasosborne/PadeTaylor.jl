@@ -69,5 +69,6 @@ include("connection/angular.jl")
 include("connection/elliptic.jl")
 include("connection/boutroux.jl")
 include("connection/pii_elliptic.jl")
+include("connection/elliptic_atlas.jl")
 
 end
