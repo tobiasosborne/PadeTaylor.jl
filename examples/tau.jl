@@ -135,8 +135,8 @@ end
 hamiltonian_at(F, t) = (c = F[owner(F, t)]; (p, d) = Painleve._tau_pair(c.approximant, (t - center(c)) / c.domain.radius); d / p / c.domain.radius)
 
 function matrix()
-    F₂ = tracy_widom(2; region=Box(-10.0, 8.0, -3.0, 3.0))
-    F₁ = tracy_widom(1; region=Box(-10.0, 8.0, -0.5, 0.5))
+    F₂ = atlas(tracy_widom(2; region=Box(-10.0, 8.0, -3.0, 3.0)))
+    F₁ = atlas(tracy_widom(1; region=Box(-10.0, 8.0, -0.5, 0.5)))
     ok = true
     points = [-3.0 + 0im, -1.0 + 0im, 0.5 + 0im, -2.0 + 1.5im, -4.0 + 2im, 1.0 - 2.5im]
     d = [(w = airy_fredholm(big(x); n=80).F2; Float64(abs(F₂(x) - w))) for x in points]

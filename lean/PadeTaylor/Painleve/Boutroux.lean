@@ -98,4 +98,61 @@ theorem legendre (A p : K) :
   dsimp only
   refine ⟨?_,?_,?_,?_⟩ <;> ring
 
+/-- Complete III on the zero section. In the spectral coordinate
+t = 1/λ this is the characteristic correction in the
+scalar reduction, with ν = θ₀+1 and μ = θ∞−1. -/
+theorem third_scalar (i x C t m n : K) (hi : i^2 = -1) :
+    let a := i*x*(1-t^2)/2 + m*t
+    let da := i*x*t^3 - m*t^2
+    let V := x^2*(C/4-1/2)-m^2
+    a^2 + t*(V*t-i*x*(n-m)*t^2) + da + t*a - t^2/4 =
+      -x^2/4*(1-C*t^2+t^4) + i*x/2*((1-2*n)*t^3-(-2*m-1)*t) - t^2/4 := by
+  dsimp only
+  linear_combination x^2*(1-t^2)^2/4 * hi
+
+/-- K = D + 8h′ + 4q − 4/X expressed after multiplying by q²/X.
+Here r is 1/x, H is q_X, the hypothesis is T² = I/4 with the lower
+entry eliminated via tr(RT) = n. -/
+theorem third_energy (q r m n a W A : K)
+    (det : a^2 + q*r*(n-2*m*a) - q^2*W = 1/4) :
+    let H := ((1+4*m)*q*r - 2*q^2 - 4*a)/8
+    let D := (q^2+1)^2/4 - A*q^2 - 4*H^2 -
+      ((8*m+4)*q^3+8*n*q)*r/8
+    q^2*(1/2-A-a-W-m^2*r^2) = D + H*q*r + q^3*r/2 - q^2*r^2/16 := by
+  dsimp only
+  linear_combination det
+
+omit [CharZero K] in
+/-- At the two simple turns with positive outgoing phases the shears
+have opposite signs. The off-diagonal product survives the diagonal
+normalization. A reverse turn exchanges the two basis labels. -/
+theorem third_airy (i e d : K) (hi : i^2 = -1) (he : e*d = 1) :
+    let a := e
+    let b := i*e
+    let c := -i*e
+    let f := d + (-i)*i*e
+    a*f-b*c = 1 ∧ b*c = e^2 ∧ a*f = 1+e^2 := by
+  dsimp only
+  refine ⟨?_,?_,?_⟩
+  · linear_combination he
+  · linear_combination -e^2*hi
+  · linear_combination he - e^2*hi
+
+omit [CharZero K] in
+/-- PV on y = −1, with limiting slope −u. The numerator of the
+leading spectral matrix in ζ = 2ξ−1 has diagonal h and opposite
+off-diagonals b, −b. At the two simple turns the actual ratios
+are +1 and −1, which cannot be inferred from their squares. -/
+theorem fifth_section (u z : K) (h0 : u ≠ 0) (h1 : u ≠ 1) :
+    let h (z : K) := u-z^2
+    let b (z : K) := (u-1)*z
+    h z ^ 2 - b z ^ 2 = (1-z^2)*(u^2-z^2) ∧
+      b (-u) / h (-u) = 1 ∧ b u / h u = -1 := by
+  dsimp only
+  have hn : u-u^2 ≠ 0 := by
+    rw [show u-u^2 = u*(1-u) by ring]
+    exact mul_ne_zero h0 (sub_ne_zero.mpr (Ne.symm h1))
+  rw [neg_sq,div_eq_iff hn,div_eq_iff hn]
+  exact ⟨by ring,by ring,by ring⟩
+
 end PadeTaylor.Painleve.Boutroux

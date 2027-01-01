@@ -11,9 +11,14 @@ function _workload()
     end
     for make in (hastings_mcleod, pi_tritronquee)
         u = use(make())
-        u(10.0), u(1e3)
+        u(-10.0), u(10.0), u(1e3)
         _SHIPPED[u.key] = _pack(u.line, u.ends)
         _SHIPPED_ATLASES[_atlas_key(u)] = _written(atlas(u))
+    end
+    _SHIPPED[_TW_KEY] = last(last(_tracy_widom_data()[1]))
+    for β in (1, 2, 4)
+        F = tracy_widom(β)
+        F(-2.0), F'(-2.0), ccdf(F, 1.0), logcdf(F, -20.0), quantile(F, 0.5), mean(F)
     end
     u = use(hastings_mcleod())
     cover!(u, Box(-4.0, 1.0, -4.0, 4.0))
@@ -28,5 +33,6 @@ function _workload()
     return
 end
 if get(ENV, "PADETAYLOR_WORKLOAD", "1") != "0" && ccall(:jl_generating_output, Cint, ()) != 0
-    withenv(_workload, "PAINLEVE_STORE" => "off")
+    # The macro also keeps the methods of PadeTaylor that are reached by dynamic dispatch.
+    @compile_workload withenv(_workload, "PAINLEVE_STORE" => "off")
 end

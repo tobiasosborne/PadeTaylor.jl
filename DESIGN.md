@@ -557,8 +557,26 @@ the ray when the weighted harmonics are small enough. There is also
 through the real poles of P II(0). For [P IV](lib/Painleve/src/connection/piv_waves.md)
 a polynomial pair gives the two waves around −2z/3. In each case a
 [local inverse in the wave amplitudes](lib/Painleve/src/connection/wave_read.md)
-is available at a distant germ. These charts still leave the general
-elliptic sectors open.
+is available at a distant germ. The fast path used by `Transcendent`
+sets `ESTIMATED` locally. Its last-row estimate and numerical Newton
+iteration do not give the Volterra and inverse inclusion guarantees.
+
+**Elliptic interiors.** For generic data in the open sectors of
+[P I](lib/Painleve/src/connection/boutroux.md),
+[P II](lib/Painleve/src/connection/pii_elliptic.md),
+[P IV](lib/Painleve/src/connection/piv_elliptic.md) and
+[complete P III and P V](lib/Painleve/src/connection/legendre.md)
+the actions determine the modulus. The two spectral constants mark
+a point of the period lattice and the regular part of the first
+energy correction there. For P III and P V the
+[section calculation](lib/Painleve/src/connection/legendre_matching.md)
+identifies both by solving the linear problem at a special value of
+the dependent variable. The time of crossing is an unknown.
+The finite-distance bound uses a bounded primitive of the phase
+equation and a first-exit test, separately from the identification at
+infinity. Its domain excludes small discs about specified poles and
+turning points. A failed bound or degenerate spectral coordinate
+requires another chart.
 
 **At a finite cusp.** `monodromy_chart(e,data)` computes the two
 critical powers by [matching at zero](lib/Painleve/src/connection/matching.md)

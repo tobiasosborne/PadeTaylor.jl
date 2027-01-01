@@ -25,6 +25,12 @@ function check(φ,e,z,v)
         B = Painleve._pv_beta(L,s,n,m)
         println("t = ",j,"   Δp = ",ComplexF64(Painleve._ordinary(q-p)),
             "  ΔD = ",ComplexF64(Painleve._ordinary(D-B)))
+        if j == 200
+            literal = Painleve._legendre_point(L,s-L.a-L.b,n)[1]
+            println("Theorem 2.1 with the two extra πi terms, |Δp| = ",
+                    Float64(abs(q-literal),RoundUp))
+            @assert abs(q-literal)>1 && abs(q-p)<1//100
+        end
         @assert j*abs(q-p)<4 && j*abs(D-B)<6
         flush(stdout)
     end

@@ -309,5 +309,35 @@ end
         @test all(contains_zero,legendre_coordinates(L).-L.coordinates)
         @test contains_zero(real(L.λ*L.Ea)) && contains_zero(real(L.λ*L.Eb))
         @test 0.21184<real(L.A)<0.21185
+        if !third
+            # One positive half-turn carries the left meridian to the
+            # right one. Use the actual loops to check the shear power.
+            K = AcbField(256)
+            S = (K(1),K(0),data.infinity[1],K(1))
+            M,N = map(t->Painleve._conjugate(S,t),data.loops)
+            rotated = Painleve._conjugate(Painleve._inv2(N),M)
+            P,h = pv_boutroux(e,data,-1//2;ray=1).coordinates
+            @test contains_zero(P-N[3]*rotated[2]) && contains_zero(h-N[1])
+            P,h = pv_boutroux(e,data,-1//2;ray=-1).coordinates
+            rotated = Painleve._conjugate(M,N)
+            @test contains_zero(P-rotated[3]*M[2]) && contains_zero(h-rotated[1])
+        end
+    end
+end
+
+@testset "Matching on the zero section of complete PIII" begin
+    # The upper and lower graphs use opposite triangular factors.
+    # This compares direct spectral data to the scalar periods. The
+    # leading off-diagonal product differs by 1 from the diagonal one.
+    K = AcbField(256)
+    e = PIII(1//2,-1//3,4,-4)
+    for φ in (1//2,-1//2)
+        L = Painleve._legendre_lattice(φ,256)
+        X = 32L.λ
+        D = K(1//4,-1//8)
+        d = Painleve._third_zero(X/8,2-4L.A-4D/X,K(1//12),K(9//8);bits=256)
+        T = piii_boutroux(e,d,φ)
+        P,g = T.coordinates./legendre_coordinates(T;shift=X,offset=D)
+        @test abs(P-1)<1//200 && abs(g-1)<1//25
     end
 end

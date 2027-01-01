@@ -61,8 +61,9 @@ The local pole charts in Julia now cover all six equations (V1).
 The second starts at infinity (V4). Lean's kernel checks that every real meromorphic solution of
 `u″ = 6u² − z` with the tritronquée's behaviour along the positive ray has no pole on `[0, ∞)` or
 in the closed disc `|z| ≤ 1/4`, and that `u(0)` and `u′(0)` are the known values to 50 decimal
-places (`scripts/validated/prove-tritronquee`). Its first pole to 30 places is stated in Lean and
-not yet proved; that such a solution exists is the classical theorem of V3, not yet in Lean.
+places. Its [first real pole](scripts/validated/tritronquee.md) lies within 10⁻³⁰ of
+−2.384168769568816639299145852449, with regularity on the entire real ray to its right.
+Run `scripts/validated/prove-tritronquee`. Existence of the solution (V3) remains outside Lean.
 
 ### 2. The inversion: from singularities to the law
 

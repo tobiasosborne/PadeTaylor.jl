@@ -513,12 +513,16 @@ function Base.map(Φ::Backlund, u::Transcendent{T}; kwargs...) where {T}
     tail(side) = function (::Type{T}) where {T}
         u.coordinate isa Direct && isreal(u) || return nothing
         t = _tails(u)[side < 0 ? 1 : 2]
-        t isa Union{AlgebraicTail, LawTail} || return nothing
+        t isa NoTail && return nothing
         x = _inner(t, side)
         return side < 0 ? LawTail{T}(T(-Inf), x, states) : LawTail{T}(x, T(Inf), states)
     end
+    # Where u has states with relative errors, its image is better read through them as well.
+    better() = [(a, b, states, Tuple{BigFloat, Int}[]) for (a, b, _, poles) in _better(u) if isempty(poles)]
     real_image = isreal(u) && all(isreal, parameters(Equation(Φ.target)))
-    return Transcendent{T}(() -> map(Φ, atlas(u); kwargs...), "map($Φ, $u)"; ends = Ends(; left = tail(-1), right = tail(1)), coordinate = u.coordinate, isreal = real_image, at)
+    v = Transcendent{T}(() -> map(Φ, atlas(u); kwargs...), "map($Φ, $u)"; ends = Ends(; left = tail(-1), right = tail(1), better = isnothing(u.ends.better) ? nothing : better), coordinate = u.coordinate, isreal = real_image, at)
+    haskey(u.memo, :moved) || isempty(kwargs) && (v.memo[:source] = (Φ, u))
+    return v
 end
 # The Padé charts of A that contain w, the one in which it lies deepest first
 function _nearest_sources(A, w, sheet)

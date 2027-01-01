@@ -112,73 +112,11 @@ Indeed dQ/dX=f(1+η′)+(∂Q/∂D) k′. Require the displayed bounds
 strictly below 1 and 0.04 respectively. This closes the exit
 test, and |D−B(X−shift)|≤|k|+sup|C| |η|.
 
-## The spectral phase is still an open step
+## Spectral marking
 
-The two numerical identifications below are **conjectural**.
-`legendre_coordinates` inverts exactly these formulas. Their
-agreement with continuation is evidence for a choice of marking.
-The finite error above applies to a solution specified by the
-two limits, independently of this identification. It does not
-certify a read from monodromy alone.
-
-### V
-
-In the gauge of irregular.jl take θ₀=2u, θ₁=2v, θ∞=−2m=θ,
-where u,v,m are the three returned exponents. The paper's
-canonical sector in (2.1) uses the upper pair of columns.
-Conjugate both loops by the lower shear with entry infinity[1]
-to obtain M,N. Check (NM)₁₁=exp(−πiθ).
-Write P=M₂₁ N₁₂ and h=M₁₁ for φ<0 or exp(−πiθ)/N₁₁ for φ>0.
-The numerical prescription is
-
-    l=log P+πiθ,    x₀=−(b l+a log h)/(πi)−aθ/2,
-    shift=x₀+b,    offset=(−8l−2E_a shift+8πi)/a.
-
-The offset follows by evaluating the primitive at s=−b where
-p=0, Z(−b)=πi/a and the logarithmic derivative of the even
-theta function in §2.2 vanishes. Compared to literal substitution
-in Theorem 2.1 and the definition of β₀ there, these formulas
-replace P,h by −P,−h. This shifts x₀ by a+b modulo 2a,2b.
-For PV(1/8,−1/8,1/3,−1/2), y(1)=−1, y′(1)=1/8, φ=0.5,
-the absolute discrepancy in p at t=200 is about 1.63 with the
-literal substitution and 0.00876 with the indicated shift. The
-discrepancy is in the leading wave. One must still justify the
-two signs, including the path choices in the WKB periods.
-
-### III
-
-Use [Shimomura, §2 and Proposition 7.1](https://arxiv.org/abs/2211.00886)
-with dependent variable 1/q, θ₀=−β/4, θ∞=1+α/4. The elliptic
-modulus in that paper is 2−4A. Indeed the substitution
-z=i(λ−1/λ)/2 maps the spectral quartic to the Legendre curve
-and transforms its action differential into 2/i times the
-Legendre differential. The marked periods in that coordinate
-are a₃=i(σa/2−b), b₃=ia/2, and J₃=2i(σE_a−2E_b) for the
-first action, where σ is the sign of φ. One can identify the
-cycles near A=0 by the finite period iπ and the logarithmic
-period 2 log 4−log A+σiπ, then continue. In terms of the
-shift Δ=8x₀ one has q=−(X−Δ)/4 to first order at the limiting
-zero. Expansion of (4.2) gives −exp(iφ) Bφ=D+8h′+4q+O(1/X).
-The last two terms cancel the pole of D at Δ with zero regular
-part, giving the offset formula below from Proposition 7.1.
-
-Use L,U for lower and upper shears, J for column interchange,
-T for the inverse of `connection`, s,t for `infinity`, `zero`.
-The two frames to test are G=J L(−t₁) T L(s₁),
-H=J T L(s₁) U(s₂). The data combinations used numerically are
-
-    P=G₁₂G₂₁/det G,
-    g=−exp(−πiθ₀) G₁₁H₂₂/(G₂₁H₁₂)   for φ>0,
-    g=−exp(−πiθ₀) G₁₂H₂₁/(G₂₂H₁₁)   for φ<0.
-
-Then
-
-    Δ=−4i((a₃ log P+b₃ log g)/(2πi)−a₃(θ₀−θ∞+2)/4−b₃/2),
-    offset=2(4πi−4 log g−i ΔJ₃/4)/(i a₃).
-
-This choice came from inverting the measured phase and energy
-along ordinary atlases. It differs from inserting G,H as the
-paper's connection matrices. In particular P uses the other
-diagonal product after a column interchange. The spectral
-identification needs proof before using either of the III and V
-maps as an unconditional enclosure from a germ.
+The [section calculation](legendre_matching.md) gives both
+constants, including their logarithm lifts, directly from the
+monodromy coordinates. `legendre_coordinates` inverts the matching.
+Use finite nonzero coordinates P,g for complete III and P,h for V,
+on the stated positive lift. No rate from the spectral asymptotic
+analysis enters the finite-distance bound.

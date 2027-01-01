@@ -55,8 +55,9 @@ end
 _value(t::Tail, x) = _state(t, x)[1]
 function _errors(t::AlgebraicTail{T}, x) where {T}
     u, v = _state(t, x)
-    # An error that decays like a power or an exponential has a derivative that is larger by no more than |x|^(1/2) or |x|.
-    return t.error * abs(u), t.error * (abs(v) + abs(u) * max(one(T), abs(x)))
+    # The error is one of rounding, and one that decays like a power or an exponential, which is at most as large where the tail begins.
+    r = T(t.from) / max(abs(x), T(t.from))
+    return t.error * abs(u), t.error * (abs(v) + abs(u) * max(one(T), abs(t.from)) * r^20)
 end
 
 """
@@ -269,6 +270,7 @@ function _fit(states, a::T, b::T, poles, rel = false, last = false) where {T}
         e, s = max(e, Float64(δu) * Float64(D)^2), max(s, Float64(δv) * abs(Float64(D))^3)
     end
     all(isfinite ∘ Float64, values) || return nothing
+    isfinite(e) && isfinite(s) || error("A state near $c has no error bound.")
     f = [sum(k -> W(_FIT[j, k]) * values[k], 1:PIECE_NODES) for j in 1:PIECE_NODES]
     size = Float64(maximum(abs, values))
     rest = sum(j -> Float64(abs(f[j])), (PIECE_DEGREE + 2):PIECE_NODES)

@@ -26,7 +26,7 @@ end
 _file(key) = (s = store(); isnothing(s) ? nothing : joinpath(s, string(hash(key); base = 16, pad = 16)))
 
 _pack!(out, ::NoTail) = push!(out, 0)
-_pack!(out, ::LawTail) = push!(out, 1)
+_pack!(out, t::LawTail) = append!(out, (1, t.lo, t.hi, t.limit))
 _pack!(out, t::AlgebraicTail) = append!(out, (2, t.from, t.side, t.root, t.lead, t.step, t.error, length(t.c)), t.c)
 _pack!(out, t::AiryTail) = append!(out, (3, t.from, t.k, t.error, length(t.a)), t.a, t.b)
 const _PIECE_SIZE = sizeof(Piece{Float64}) ÷ 8
@@ -44,7 +44,12 @@ function _unpack(d::Vector{Float64}, u)
     function tail(e)
         kind = next()
         kind == 0 && return NoTail{Float64}()
-        kind == 1 && return e isa Tail ? e : e(Float64)
+        if kind == 1
+            lo, hi, limit = many(3)
+            e isa Tail && return e
+            law = _once(() -> e(Float64).states) # made when it is asked for
+            return LawTail{Float64}(lo, hi, x -> law()(x), limit)
+        end
         if kind == 2
             from, side, root, lead, step, error, m = many(7)
             return AlgebraicTail{Float64}(from, side, root, lead, step, many(Int(m)), error)
@@ -61,8 +66,8 @@ end
 # The first table of a solution: from the package, from the disk, or made now
 function _stored_line(make, u::Transcendent{T}) where {T}
     (T === Float64 && !isempty(u.key)) || return make()
-    d = get(_SHIPPED, u.key, nothing)
-    isnothing(d) && (d = _load(u.key))
+    d = _load(u.key) # first, since it may have grown
+    isnothing(d) && (d = get(_SHIPPED, u.key, nothing))
     isnothing(d) || return _unpack(d, u)
     l = make()
     isempty(l) || _save(u.key, _pack(l, u.ends))
@@ -78,11 +83,25 @@ _store_line(u::Transcendent{Float64}) = (isempty(u.key) || (_save(u.key, _pack(u
 const _SHIPPED_ATLASES = Dict{String, Vector{UInt8}}()
 _atlas_key(u::Transcendent{T}) where {T} = string("atlas|", T, "|", u.key)
 _built(key) = string(key, "|", Base.module_build_id(@__MODULE__))
+# Serialization writes a pointer as null without a word, and the polynomials of Nemo hold some. This one refuses.
+mutable struct StrictSerializer{I <: IO} <: Serialization.AbstractSerializer
+    io::I
+    counter::Int
+    table::IdDict{Any, Any}
+    pending_refs::Vector{Int}
+    known_object_data::Dict{UInt64, Any}
+    version::Int
+end
+StrictSerializer(io) = StrictSerializer(io, 0, IdDict{Any, Any}(), Int[], Dict{UInt64, Any}(), Int(Serialization.ser_version))
+Serialization.serialize(::StrictSerializer, ::Ptr) = throw(ArgumentError("A pointer cannot be kept."))
 function _written(A::Atlas)
     io = IOBuffer()
+    s = StrictSerializer(io)
     try
-        serialize(io, A)
-    catch
+        Serialization.writeheader(s)
+        Serialization.serialize(s, A)
+    catch e
+        e isa Union{ArgumentError, ErrorException} || rethrow()
         return UInt8[]
     end
     return take!(io)
@@ -90,8 +109,8 @@ end
 function _stored_atlas(make, u::Transcendent)
     isempty(u.key) && return make()::Atlas
     key = _atlas_key(u)
-    d = get(_SHIPPED_ATLASES, key, nothing)
-    isnothing(d) && (d = _load(_built(key), UInt8))
+    d = _load(_built(key), UInt8)
+    isnothing(d) && (d = get(_SHIPPED_ATLASES, key, nothing))
     if !isnothing(d)
         try
             return deserialize(IOBuffer(d))::Atlas

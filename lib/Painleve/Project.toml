@@ -5,23 +5,29 @@ version = "0.1.0"
 [deps]
 Nemo = "2edaba10-b0f1-5616-af89-8c11ac63239a"
 PadeTaylor = "d2ce6000-36c1-4e71-a72f-f9f54751384f"
+PrecompileTools = "aea7be01-6a6a-4083-8856-8a6e6704d82a"
 Serialization = "9e88b42a-f829-5b0c-bbe9-9e923198166b"
+Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
 
 [sources]
 PadeTaylor = {path = "../.."}
 
 [compat]
+LinearAlgebra = "1"
 Nemo = "0.58"
+PrecompileTools = "1"
 Printf = "1"
 Serialization = "1"
 SpecialFunctions = "2"
+Statistics = "1"
 Test = "1.10"
 julia = "1.11"
 
 [extras]
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
 SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["Test", "Printf", "SpecialFunctions"]
+test = ["LinearAlgebra", "Test", "Printf", "SpecialFunctions"]

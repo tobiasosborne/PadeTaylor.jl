@@ -3,12 +3,15 @@
 
 The list of the solutions that the library hands out by name, each with its equation and the condition that defines it. All are called in the same way: the
 parameters of the solution, and then as keywords the number type `T` (`Float64` or `BigFloat`), the tolerance `tol` of reads on the sphere, and the
-`kernel`. Each returns an atlas that [`cover!`](@ref) extends, except the
-last four: those of P VI come covered, with an atlas for every sheet. `?name` in the REPL says more.
+`kernel`. Each returns a function of a real or complex argument, a [`Transcendent`](@ref), except those of P VI by Picard, by Hitchin and the algebraic ones, which
+come with an atlas for every sheet. `?name` in the REPL says more.
 
-    A = hastings_mcleod()
-    cover!(A, Box(-10.0, 10.0, -10.0, 10.0))
-    A(1.0 + 2im), poles(A)
+    u = hastings_mcleod()
+    u(-3.2), u'(-3.2), u(1.0 + 2im)
+    cover!(u, Box(-10.0, 10.0, -10.0, 10.0))
+    poles(u)
+
+[`painleve`](@ref) gives the solution with any initial data.
 """
 named_solutions() = NamedSolutions([
     ("pi_tritronquee()", "u″ = 6u² - z", "u ~ -√(z/6) in the sector |arg z| < 4π/5"),
@@ -35,7 +38,7 @@ named_solutions() = NamedSolutions([
     ("pvi_hitchin(a, b)", "P VI(1/8, -1/8, 1/8, 3/8)", "by ℘, ℘′ and ζ at a + bτ, z = λ(τ), with its sheets"),
     ("pvi_algebraic(name)", "P VI", "algebraic, by name, with all its branches: :root, :tetrahedral, :octahedral, :dubrovin_mazzocco, :klein"),
     ("pvi_algebraic(group, n)", "P VI", "algebraic, with the monodromy group :tetrahedral (n ≤ 4), :octahedral (11) or :icosahedral (42): pvi_finite(group)"),
-    ("tracy_widom(β)", "(log F₂)′ = q′² - xq² - q⁴", "F → 1 as x → +∞: the distribution function of the largest eigenvalue, β = 1 or 2, a τ function of hastings_mcleod()")])
+    ("tracy_widom(β)", "(log F₂)′ = q′² - xq² - q⁴", "F → 1 as x → +∞: the distribution function of the largest eigenvalue, β = 1, 2 or 4, with its density F', ccdf, quantile, mean, var")])
 
 struct NamedSolutions <: AbstractVector{NTuple{3, String}}
     rows::Vector{NTuple{3, String}}

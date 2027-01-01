@@ -456,8 +456,10 @@ germ_at(eq, c::SeriesChart, z; sheet=c.sheet) = _series_germ(c.approximant, z, s
 function _series_germ(a::AsymptoticSum{T,W}, z, sheet=1) where {T,W}
     m, x = a.maker, Complex{T}(z)
     b = _boutroux(m, x)
-    n = _truncation(m, b.r)
-    e = T(_unit(m, x) * (_omitted(m, n, b.r, _exponential(m, x)) + SERIES_ROUNDINGS * Float64(eps(W))))
+    n, δ = _truncation(m, b.r), _exponential(m, x)
+    # Far out a few terms are enough, and the coefficients of the last ones are too large for W.
+    n = something(findfirst(k -> isfinite(m.powers[k + 1]) && _omitted(m, k, b.r) <= Float64(eps(W)) / 4, 0:n), n + 1) - 1
+    e = T(_unit(m, x) * (_omitted(m, n, b.r, δ) + SERIES_ROUNDINGS * Float64(eps(W))))
     # The error is about exp(±it)/t^p.
     return Germ(x, _sum(m, a.wide, n, Complex{W}(x), Val(2)), (e, e * T(abs(b.dt) * (1 + m.powers[n + 1] / b.r))), sheet)
 end

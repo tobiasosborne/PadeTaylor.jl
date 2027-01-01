@@ -20,7 +20,8 @@ function same_poles(B, C, box)
 end
 samples(b, n = 200) = [complex(b.x0 + (b.x1 - b.x0) * mod(k * 0.7548776662466927, 1), b.y0 + (b.y1 - b.y0) * mod(k * 0.5698402909980532, 1)) for k in 1:n]
 
-function rational(name, A, C, exact, box)
+function rational(name, a, c, exact, box)
+    A, C = atlas(a), atlas(c) # in the coordinates that open the fixed singularities
     cover!(A, box)
     cover!(C, box)
     e = equation_of(C)
