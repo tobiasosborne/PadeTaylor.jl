@@ -51,9 +51,9 @@ function start(w, box)
 end
 
 # The neighbours of these solutions leave them like exp(10|Δζ|) in places, which multiplies the terms
-# that a chart omits. So a germ is passed on only where those are below 1e-23, ten orders
+# that a chart omits. So a germ is passed on only where those are below 1e-24, eleven orders
 # below the read tolerance. It has 32 digits.
-function verify(name, equation, solution, box, c=Direct(); tol=1e-13, germ_tol=1e-23, kernel=PadeKernel(20, 20))
+function verify(name, equation, solution, box, c=Direct(); tol=1e-13, germ_tol=1e-24, kernel=PadeKernel(22, 22))
     w = RationalOracle(solution, c)
     exact = poles_in(solution, c, box)
     z₀ = start(w, box)

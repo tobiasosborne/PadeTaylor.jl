@@ -95,6 +95,7 @@ _germ_disc(g) = nothing
 _germ_disc(g::Disc) = g
 _germ_disc(g::GermDomain) = g.disc
 const GERM_GRID = [(f, cispi(k * s / 16)) for f in (1.0, 0.92, 0.84, 0.76, 0.68, 0.6, 0.5, 0.4) for k in 0:8 for s in (k == 0 ? (1,) : (1, -1))]
+const AXIS_GRID = [(f, 1.0 + 0.0im) for f in 1.0:-0.02:0.1] # for germs on the real axis
 const CLEARANCES = (0.45, 0.3, 0.15, 0.05)
 # Which clearance a distance meets, one more than their number if none.
 function _clearance_level(δ, R)
@@ -104,16 +105,16 @@ function _clearance_level(δ, R)
     return length(CLEARANCES) + 1
 end
 # The first place for each clearance, in units of R, that no larger clearance already gave, or all of them.
-_germs_towards!(out, A, i, w, step, divisors, R, all_places=false) =
-    _germs_of_chart!(out, A[i], A.problem, i, w, step, divisors, R, all_places)
-function _germs_of_chart!(out, c, eq, i, w, step, divisors, R, all_places)
+_germs_towards!(out, A, i, w, step, divisors, R, all_places=false, grid=GERM_GRID) =
+    _germs_of_chart!(out, A[i], A.problem, i, w, step, divisors, R, all_places, grid)
+function _germs_of_chart!(out, c, eq, i, w, step, divisors, R, all_places, grid)
     g = germ_domain(c)
     d = _germ_disc(g)
     isnothing(d) && return
     x = w - d.center
     iszero(x) && return
     h = min(step * float(d.radius) / abs(x), oftype(step, 1))
-    places = [d.center + oftype(h, f) * h * oftype(x, v) * x for (f, v) in GERM_GRID]
+    places = [d.center + oftype(h, f) * h * oftype(x, v) * x for (f, v) in grid]
     sort!(places; by=z -> abs(z - w))
     level = length(CLEARANCES) + 1
     for z in places
@@ -262,8 +263,17 @@ end
 _growth_workspace(m, A, T) = nothing
 function _growth_workspace(m::Continuation, A, T)
     g = first(A).germ
-    return g isa Germ ? GermWorkspace(A.problem, g, Complex{T}, _jet_order(m)) : JetWorkspace(A.problem, Complex{T}, _jet_order(m))
+    return g isa Germ ? GermWorkspace(A.problem, g, T, _jet_order(m)) : JetWorkspace(A.problem, T, _jet_order(m))
 end
+
+# From a real seed to a target on the real axis, all germs are real and so is the arithmetic.
+_on_axis(d::Point) = iszero(imag(d.z))
+_on_axis(d::Segment) = iszero(imag(d.a)) && iszero(imag(d.b))
+_on_axis(d::Polyline) = all(z -> iszero(imag(z)), d.vertices)
+_on_axis(d::UnionDomain) = all(_on_axis, d.parts)
+_on_axis(d::Domain) = false
+_real_seed(A) = (g = first(A).germ; g isa Germ && g.z isa Real && _plain_state(g) isa Tuple{Vararg{Real}})
+_real_germ(g::Germ) = Germ(real(g.z), map(real, g.state), map(real, g.error), g.sheet)
 
 # What to try at a germ, in this order. Next to a single pole, or where the solution is almost
 # rational, the last orders of a jet hold nothing but rounding, and a smaller pair has
@@ -295,16 +305,16 @@ _exhausted(A, c) = !(chordal_error_at(c, center(c)) <= A.tol * A.scale / 4)
 # the one nearest to w. This only reads the atlas, so that several tasks can do it at once.
 const ATTEMPTS = 4 # for each clearance, times the effort
 const SEPARATION = 1 / 20
-function _chart_towards(A, maker, makers, w, step, divisors, effort=1)
+function _chart_towards(A, maker, makers, w, step, divisors, effort, axis)
     a = _series_chart(maker, A, w, HANDOVER)
     isnothing(a) || return a, Tuple{typeof(A.tol),Chart}[], 1
-    a, others, built = _continued_towards(A, makers, w, step, divisors, effort)
+    a, others, built = _continued_towards(A, makers, w, step, divisors, effort, axis)
     # Series discs shrink to nothing at the edge of their region, so wait until no germ helps.
     isnothing(a) && effort > 1 || return a, others, built
     a = _series_chart(maker, A, w, HANDOVER / 8)
     return a, others, built + !isnothing(a)
 end
-function _continued_towards(A, makers, w, step, divisors, effort)
+function _continued_towards(A, makers, w, step, divisors, effort, axis)
     T = numbertype_of(eltype(A.index.discs))
     first_gap, first_radius = _nearest_disc(A.index, w)
     within(ρ) = filter!(k -> _from_germ(A[A.ids[k]]), touching(A.index, Disc(w, ρ)))
@@ -320,7 +330,7 @@ function _continued_towards(A, makers, w, step, divisors, effort)
     R = maximum(k -> T(A.index.discs[k].radius), ids)
     places = Tuple{Int,T,Complex{T},Int}[]
     for k in ids
-        _germs_towards!(places, A, A.ids[k], w, step, divisors, R, effort > 1)
+        _germs_towards!(places, A, A.ids[k], w, step, divisors, R, effort > 1 || axis, axis ? AXIS_GRID : GERM_GRID)
     end
     sort!(places; by=x -> (x[1], x[2]))
     # A germ next to an old one gives the same chart again.
@@ -331,7 +341,8 @@ function _continued_towards(A, makers, w, step, divisors, effort)
         tried[level] < ATTEMPTS * effort && all(x -> effort * abs(x - z) > R * SEPARATION, used) || continue
         tried[level] += 1
         push!(used, z)
-        j, g = _parent(A, i, z)
+        j, h = _parent(A, i, z)
+        g = axis ? _real_germ(h) : h
         for (m, ws) in makers
             built += 1
             a = try
@@ -377,7 +388,8 @@ function cover!(A::Atlas, target; maxcharts::Integer=10000, step=0.95, maker=A.m
     isnothing(maker) && throw(ArgumentError("Supply a maker to extend this atlas."))
     connected = _connect(A, region)
     cover = connected === region ? target_cover : _disc_cover(A, connected)
-    workspaces = [[(m, _growth_workspace(m, A, T)) for m in _degrees(_continuation(maker))] for _ in 1:min(tasks, round)]
+    axis = _real_seed(A) && _on_axis(connected)
+    workspaces = [[(m, _growth_workspace(m, A, axis ? T : Complex{T})) for m in _degrees(_continuation(maker))] for _ in 1:min(tasks, round)]
     divisors = _divisors(A.problem)
     blocked = Set{Vertex}()
     frontier = Frontier()
@@ -410,7 +422,7 @@ function cover!(A::Atlas, target; maxcharts::Integer=10000, step=0.95, maker=A.m
         old = length(cover.heads)
         results = _in_tasks(vs, workspaces) do v, makers
             w = _location(cover, v)
-            w, _chart_towards(A, maker, makers, w, T(step), divisors, effort)...
+            w, _chart_towards(A, maker, makers, w, T(step), divisors, effort, axis)...
         end
         for (v, (w, a, others, n)) in zip(vs, results)
             built += n

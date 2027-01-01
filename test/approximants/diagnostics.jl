@@ -87,3 +87,13 @@ end
     close = functionzeros(build(TaylorKernel(), [1 + 2.0^-18, -2 - 2.0^-18, 1.0]))
     @test length(close) == 2 && all(p -> p.multiplicity == 1, close)
 end
+
+@testset "A tolerance equal to the estimate at the centre leaves no disc" begin
+    # Up to rounding, the search for the radius starts below its answer. It used to divide the least float for ever.
+    for T in (Float64, BigFloat)
+        eq = ODE((x, q, p) -> x * q + 2q^3; order = 2)
+        A = Atlas(eq, Germ(T(0), (T(1), T(1))); kernel = PadeKernel(20, 20), tol = T(1.0e-12))
+        p = PadeTaylor._unscaled(A[1].profile)
+        @test iszero(PadeTaylor._level_radius(p, p(zero(T)) * (1 - T(1.0e-6)), T(Inf)))
+    end
+end

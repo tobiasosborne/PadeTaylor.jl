@@ -429,7 +429,7 @@ end
 # p divided by the deflated denominator.
 function _laurent(p, q, z, l)
     for _ in 1:l
-        t = similar(q, length(q) - 1)
+        t = similar(q, promote_type(eltype(q), typeof(z)), length(q) - 1)
         t[end] = q[end]
         for j in (length(t) - 1):-1:1
             t[j] = q[j + 1] + z * t[j + 1]

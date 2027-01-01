@@ -1,6 +1,6 @@
 using LinearAlgebra: Tridiagonal, ldiv!, lu!
 
-export ChebyshevSpine, SpineSolution, SpineFailure, Spine, spine, Robin
+export ChebyshevSpine, chebyshev_nodes, SpineSolution, SpineFailure, Spine, spine, Robin
 include("chebyshev.jl")
 include("spine.jl")
 include("spinecharts.jl")

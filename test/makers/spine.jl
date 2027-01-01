@@ -63,3 +63,21 @@ using Test, PadeTaylor
         @test abs(s(big"0.125") - exp(big"0.125")) < big"1e-43"
     end
 end
+
+@testset "Curves through values at Chebyshev nodes" begin
+    # Singular at ±iπ, like the pole curves of the Airy edge
+    f(x) = log(1 + exp(x))
+    for T in (Float64, BigFloat), n in (24, 60, 100)
+        a, b = T(-4), T(5)
+        s = ChebyshevSpine(f.(chebyshev_nodes(a, b, n)), a, b; error=8eps(T))
+        c = makechart(s; tol=1000error_at(makechart(s; tol=T(1)), (a + b) / 2))
+        @test all(x -> abs(c(x) - f(x)) <= error_at(c, x), range(a, b; length=101))
+        ρ = c.domain.ρ
+        @test all(1:60) do k
+            w = 0.99ρ * cispi(T(2k) / 60)
+            z = (a + b) / 2 + (b - a) / 4 * (w + inv(w))
+            z in c && abs(c(z) - f(z)) <= error_at(c, z)
+        end
+        T === BigFloat && @test error_at(c, a) < T(10)^(-n / 4)
+    end
+end

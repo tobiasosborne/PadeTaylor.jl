@@ -40,3 +40,15 @@ using PadeTaylor: PadeKernel
     end
 end
 end
+
+@testset "A real solution along the real axis stays real" begin
+    # 1/sin(z), through its poles
+    eq = ODE((z, u, p) -> 2u^3 - u; order = 2)
+    s, c = sincos(big(1.0))
+    A = Atlas(eq, Germ(big(1.0), (1 / s, -c / s^2)); kernel = PadeKernel(48, 48), tol = big(1e-30), germ_tol = big(1e-40))
+    @test iscovered(cover!(A, Segment(big(1.0) + 0im, big(20.0) + 0im)))
+    @test all(a -> a.germ.z isa BigFloat && eltype(a.approximant.p) == BigFloat, A)
+    ps = sort([p for p in poles(A) if 0 < real(p.location) < 20]; by = p -> real(p.location))
+    @test length(ps) == 6
+    @test all(((k, p),) -> abs(p.location - k * big(π)) <= p.error < 1e-30 && abs(p.residue - (-1)^k) < 1e-30, enumerate(ps))
+end

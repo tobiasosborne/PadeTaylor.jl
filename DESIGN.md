@@ -199,7 +199,11 @@ chart can report (`pole_radius`). At the rim of a read disc the absolute error i
 three parts are read from it.
 
 - *Truncation.* The jet is taken eight orders beyond `m + n`, and the omitted terms are measured from
-  those. Extrapolating the last orders of the pair understated them by up to 10.
+  those. Extrapolating the last orders of the pair understated them by up to 10. What they give is the
+  majorant of a geometric tail, and where truncation is the larger part it is sharp: true over stated was the
+  same at every depth, and reached 0.99 on the tritronquée in 256 bits. In Float64 the allowance for
+  rounding had hidden that. So it is counted twice (`TRUNCATION`), for 1 % of the radius. In 256 bits true over
+  stated is now at most 0.49 on the tritronquée and 0.27 on ℘.
 - *Inherited.* A germ carries a factor of a covariance, whose columns are independent errors of the
   state. Each column is sent through the pair by a difference of jets, and the columns
   add in the mean square. Norm bounds `‖Φ‖ δ` multiply along a lineage and grew
@@ -227,8 +231,16 @@ regular there. A child's inherited error is
 
 The germ tolerance has to allow for what follows it. Neighbours of the rational solutions of
 P III leave them like `exp(10 |Δζ|)`, so omitted terms of `1e-16` spend a read tolerance of
-`1e-13` within a few charts. `1e-23` covers the boxes with about as many charts, as the
-germ discs of a [20/20] pair shrink only by `(1e-7)^(1/41) = 0.67`.
+`1e-13` within a few charts. `1e-24` covers the boxes with about as many charts, as the
+germ discs of a [22/22] pair shrink only by `(1e-8)^(1/45) = 0.66`. `1e-23` with [20/20] was at the edge: it
+stalled when the estimate of what is omitted was doubled.
+
+Germ tolerances are absolute, so they have to follow the size of the solution. At the first germ of
+`q ~ k Ai(x)` in the tail, at `x = 20`, `q` is `1e-27`, and a tolerance of `1e-45` would leave 18 digits. So the way from
+there to where `q` has its natural size is an atlas of its own, with a germ tolerance relative to the first `q` and
+more bits. The same holds where a solution passes close to an unstable one: for `k² = 1 + e^E` with `E` very
+negative, `q` follows Hastings–McLeod until its first pole and loses a factor `e^|E|`, which the first atlas has
+to have in hand. With that, `E = -100` is as accurate as `E = 1`.
 
 A problem may supply phase-space coordinates that are regular at a pole. For
 the Painlevé equations these are Okamoto's; `u = 1/q²` in Lean's
@@ -259,6 +271,12 @@ beyond the Stokes lines `|arg t| = π/2`. On the tritronquée of P I the true er
 region where the series meets a tolerance has the form `|Im t| > r` there, with `r = log(1/tol)` and
 a little more. It leaves out a strip about each ray `arg t = ±π`, which for a large disc is
 narrow: a disc must be kept off these rays, and not only be tested at points of its rim.
+
+**Curves of poles.** The poles `x_j(E)` of a family of solutions are analytic in the parameter `E` as long as the
+solution exists, since the zeros of `τ` are simple and never meet. So a pole curve is a chart in `E`: a Chebyshev
+interpolant through the poles of one atlas per node, with the error of its tail, which is singular only where the family is
+(`1 + e^E = 1` or `0` for the Airy edge). Its read domain is an ellipse, so it can be read at complex `E`. The atlases are
+independent. In BigFloat they should run in processes: 32 threads spent half of their time on each other's garbage.
 
 **Where two makers meet.** Continuation from a germ of error `ε` near the origin is good to `tol` up to `|Im t| = log(tol/ε)`.
 The series is good from `log(1/tol)` on. They overlap if `ε < tol²`, up to a constant. With 32-digit
@@ -299,6 +317,11 @@ the circle of each disc.
   10 matters: without it the rational solutions of P IV stalled, since a round then crosses the
   sectors that Dijkstra's order leaves to the end. It also limits the use of the cores: in 256 bits the
   inherited errors span 36 decades and most rounds hold a few points.
+- **Along the real axis.** A real germ with a target on the real axis grows in real arithmetic, about three times
+  cheaper than complex, and its poles come out real. There is no way around a pole then, so a germ has to lie
+  between two poles and its disc has to reach past the next one. That needs degree and digits: [48/48] with 320 bits passes a
+  thousand poles of P II with 1.7 charts for each, and 32 digits do not pass the second. In Float64 the
+  same growth goes through the complex plane.
 - **When a point is blocked.** It is tried again after other charts have entered. If a round adds nothing, more
   germs and closer ones are tried, before growth reports that it has stalled.
 

@@ -327,7 +327,7 @@ function _germ_domain(eq, b, k, s, z, R, r, read_tol, tol)
     zs = Complex{S}[]
     for q in ps
         q.model.n == 0 && continue
-        append!(zs, (z + R * x for x in _simple_roots(q.model.q, q.model.n) if abs(x) * R < 2r))
+        append!(zs, (z + R * Complex{S}(x) for x in _simple_roots(_rough_vector(q.model.q), q.model.n) if abs(x) * R < 2r))
     end
     v = _state_length(eq)
     centre = maximum(p -> _weighted(state_errors(p, zero(S), v)[2], S(R)), ps)
