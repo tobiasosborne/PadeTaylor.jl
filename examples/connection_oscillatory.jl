@@ -20,3 +20,18 @@ function compare_ray(k,x)
 end
 compare_ray(3//4,-48)
 compare_ray(-1//2,-44)
+
+# No Airy condition. Neither coordinate of the germ is constrained.
+function check_real_germ()
+    e = PII(0)
+    state = (big"0.1",big"0.08")
+    p = pii_left(stokes(e,0,state))
+    a = pii_oscillatory(-48,p.d,p.phase)
+    b = liftpath(ODE(e),BigFloat[-48,0],(BigFloat(a.value),BigFloat(a.derivative));
+        punctures=(im,),order=112,tol=big"1e-64")
+    δ = maximum(abs,b.state .- state)
+    println("Unrestricted real germ    d = ",Float64(p.d),"   phase = ",Float64(p.phase),
+        "   |Δg(0)| = ",Float64(δ))
+    @assert δ < 1e-34
+end
+check_real_germ()

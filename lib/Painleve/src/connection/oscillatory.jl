@@ -84,3 +84,28 @@ function pii_oscillatory(z,d,phase;order=48,bits=256)
     root = sqrt(sqrt(x))
     return (;value=real(W)/root,derivative=real(W)/(4x*root)-root*real(V))
 end
+
+export pii_left
+
+"""
+    pii_left(s)
+
+Amplitude and cosine phase of a real PII(0) solution at negative
+infinity from the three Arb multipliers `s=stokes(PII(0),...)`.
+Requires the oscillatory regime 0 < |s[1]| < 1 and real initial data.
+Use with `pii_oscillatory`. The phase is defined modulo 2π.
+See https://arxiv.org/abs/1502.03402 (1.18).
+"""
+function pii_left(s)
+    a = s[1]
+    K = parent(a)
+    p = _pi(a)
+    0 < abs(a) < 1 || throw(DomainError(a,"Need the oscillatory regime"))
+    Nemo.contains_zero(a+conj(s[2])) && Nemo.contains_zero(real(s[3])) ||
+        throw(DomainError(s,"Expected real PII(0) data"))
+    d2 = -log1p(-abs(a)^2)/p
+    # In the conventional alternating shear gauge s₁ = −i s[2].
+    w = -K(im)*s[2]
+    phase = -3d2*log(parent(p)(2))/2 + imag(Nemo.lgamma(K(im)*d2/2)) - p/4 - angle(w)
+    return (; d=sqrt(d2), phase)
+end
