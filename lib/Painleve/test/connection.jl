@@ -205,3 +205,13 @@ end
     @test B[owner(B,0)].approximant isa Painleve._PoleModel
     @test 0 in reciprocal_enclosure(B[owner(B,0)],0)
 end
+
+@testset "PI elliptic interior" begin
+    L = pi_elliptic_parameters((im,im,0,0,im))
+    @test 0.49818 < L.A < 0.49819
+    @test contains_zero(L.shift+parent(L.τ)(im)*L.H/2)
+    p = pi_elliptic_pole(L,big(10)^36;row=1)
+    @test p.multiplicity==2 && contains_zero(imag(p.position))
+    @test radius(real(p.position))+radius(imag(p.position)) < 1//big(10)^38
+    @test_throws DomainError pi_elliptic_parameters((im,0,0,im,im))
+end
