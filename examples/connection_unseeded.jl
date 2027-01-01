@@ -1,6 +1,7 @@
 # scripts/cap julia --project=lib/Painleve examples/connection_unseeded.jl
 using Painleve, PadeTaylor
 include("oracles/airy_fredholm.jl")
+include("oracles/tritronquee.jl")
 
 function check(e,t,data,reference;kwargs...)
     g = inverse_monodromy(e,t,data;kwargs...)
@@ -20,3 +21,5 @@ for (e,t,state) in ((PII(1//12),0,(0.125+0.03125im,0.0625+0.015625im)),
                     (PVI(1//8,-1//8,1//8,3//8),0.5,(0.75+0.125im,0.25-0.125im)))
     check(e,t,monodromy_data(e,t,state),state)
 end
+u,v = TritronqueeOracle.origin(300)
+check(PI(),0,(im,im,0,0,im),(u,-v))

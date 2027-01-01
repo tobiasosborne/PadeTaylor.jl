@@ -92,3 +92,16 @@ function pi_wave_state(x,waves;order=48,bits=256)
     y = W/sqrt(w)
     return (;z=-ω*X,value=(-a+y)/ω^2,derivative=(a/(2X)+y/(8X)-sqrt(w)*V)/ω^3)
 end
+
+function inverse_monodromy(e::Equation{1},z,data::NTuple{5,Any};
+        ray=0,radius=48,order=48,bits=256,indices=_indices(e),kwargs...)
+    K = Nemo.AcbField(bits)
+    s = K.(data)
+    for j in 1:5
+        Nemo.contains_zero(1+s[j]*s[mod1(j+1,5)]+K(im)*s[mod1(j+3,5)]) ||
+            throw(ArgumentError("Stokes data violate the PI five-column relation"))
+    end
+    A = pi_wave_atlas(s,z;ray,radius,order,bits)
+    seed = germ_at(A,Complex{BigFloat}(z)).state
+    return inverse_monodromy(e,z,monodromy_coordinates(e,s;indices);seed,bits,indices,kwargs...)
+end
