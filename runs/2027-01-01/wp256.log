@@ -1,0 +1,10 @@
+
+℘ on 60 × 60, BigFloat, Padé [56/56], tol 1e-61
+  covered with 2733 charts in 63.8 s, poles in 1.3 s
+  42 charts were built and not used; 32 threads
+  poles in the box: 563 of 563, 4.9 charts per pole
+  pole position: largest error 5.1e-63, median 3.5e-64; true/stated at most 0.27
+  reads on the sphere: largest error 2.5e-63, median 3.0e-64
+  true/stated error: largest 0.27, median 0.13, 1% quantile 0.008
+  absolute reads outside the pole discs (radius 0.02 to 0.36, 98% of the reads): largest error 1.2e-61
+  17248 overlaps: largest defect 3.4e-62, largest defect/stated 0.41, 0 above 1

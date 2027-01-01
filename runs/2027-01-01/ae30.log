@@ -1,0 +1,84 @@
+One atlas, E = 1: from the tail at x = 19.9 to x = -30.1, covered with 42 charts in 19.8 s on one core, poles in 1.9 s
+  35 poles, where (2/3π)|x|^(3/2) = 35.0. Largest |Im x| 2e-192, largest | |residue| - 1 | 7e-77, stated errors at most 4e-45
+
+30 curves x_j(E) on -8 ≤ E ≤ 8 from 194 atlases in 75 s on 32 processes: 5820 poles
+  stated error of a read at real E at most 2.5e-34, reads to 1e-10 go out to |Im E| = 2.22 at E = 0 (singular at iπ)
+       E            x_1           x_2          x_10          x_15          x_30
+      -8    -5.23315422   -6.76621004  -14.94871988  -18.88293350  -28.72721883
+      -4    -3.79360063   -5.43557032  -13.89167410  -17.89610524  -27.85762292
+       0    -1.82234310   -3.69727025  -12.60915558  -16.71441411  -26.83571756
+       4     0.23427502   -1.88393999  -11.30464828  -15.51749047  -25.80590670
+       8     1.66709055   -0.47605697  -10.20569631  -14.50011713  -24.91943050
+
+Against the zeros of the Fredholm determinant, at energies that are not nodes
+  E =      1, every pole: 30 poles from x = -1.25 to -26.56, largest distance 7.1e-36 (relative 5.3e-36), true/stated at most 0.06, in 2 s
+      the determinant's zeros move by at most 2e-38 with a tenth more points (30 of them tried)
+  E =  -7.93, a sample: 30 poles from x = -5.21 to -28.71, largest distance 2.1e-35 (relative 1.2e-36), true/stated at most 0.23, in 0 s
+      the determinant's zeros move by at most 2e-35 with a tenth more points (30 of them tried)
+  E =   7.93, a sample: 30 poles from x = 1.65 to -24.93, largest distance 1.9e-35 (relative 3.6e-35), true/stated at most 0.09, in 0 s
+      the determinant's zeros move by at most 4e-37 with a tenth more points (30 of them tried)
+  E = 1 + i, poles 1, 3, 10 and 30, off the real axis: largest distance 5.0e-25, true/stated at most 0.05
+  E = 1, proofs in ball arithmetic: for 30 of poles 1 to 30, exactly one level passes within the stated error of the read, and it is level j; 3 s
+  the same for the poles of the atlas at E = 1 itself, whose stated errors are at most 4e-45: 30 of 30
+ERROR: LoadError: On worker 2:
+The atlas of E = -64 stopped before x = -11.2431346656076360801534974598325788974761962890625: stalled.
+Stacktrace:
+  [1] error
+    @ ./error.jl:44
+  [2] #airy_edge_poles#24
+    @ ~/.t3/worktrees/PadeTaylor.jl/t3-fa1c35a5-996946333cec1a16/lib/Painleve/src/airy_edge.jl:25
+  [3] airy_edge_poles
+    @ ~/.t3/worktrees/PadeTaylor.jl/t3-fa1c35a5-996946333cec1a16/lib/Painleve/src/airy_edge.jl:17 [inlined]
+  [4] #main##22
+    @ ./none:-1 [inlined]
+  [5] #main##22
+    @ ~/.t3/worktrees/PadeTaylor.jl/t3-fa1c35a5-996946333cec1a16/examples/airy_edge.jl:0
+  [6] #exec_from_cache#152
+    @ ~/.julia/juliaup/julia-1.13.3+0.x64.linux.gnu/share/julia/stdlib/v1.13/Distributed/src/workerpool.jl:390
+  [7] exec_from_cache
+    @ ~/.julia/juliaup/julia-1.13.3+0.x64.linux.gnu/share/julia/stdlib/v1.13/Distributed/src/workerpool.jl:388
+  [8] #handle_msg##4
+    @ ~/.julia/juliaup/julia-1.13.3+0.x64.linux.gnu/share/julia/stdlib/v1.13/Distributed/src/process_messages.jl:287
+  [9] run_work_thunk
+    @ ~/.julia/juliaup/julia-1.13.3+0.x64.linux.gnu/share/julia/stdlib/v1.13/Distributed/src/process_messages.jl:70
+ [10] #handle_msg##2
+    @ ~/.julia/juliaup/julia-1.13.3+0.x64.linux.gnu/share/julia/stdlib/v1.13/Distributed/src/process_messages.jl:287
+Stacktrace:
+  [1] #wait_done##0
+    @ ./asyncmap.jl:261 [inlined]
+  [2] foreach
+    @ ./abstractarray.jl:3212 [inlined]
+  [3] wait_done(itr::Base.AsyncCollector, state::Base.AsyncCollectorState)
+    @ Base ./asyncmap.jl:261
+  [4] iterate(itr::Base.AsyncCollector, state::Base.AsyncCollectorState)
+    @ Base ./asyncmap.jl:275
+  [5] foreach
+    @ ./abstractarray.jl:3212 [inlined]
+  [6] asyncmap(f::Function, c::Vector{Int64}; ntasks::Function, batch_size::Nothing)
+    @ Base ./asyncmap.jl:85
+  [7] asyncmap
+    @ ./asyncmap.jl:76 [inlined]
+  [8] pmap(f::Function, p::CachingPool, c::Vector{Int64}; distributed::Bool, batch_size::Int64, on_error::Nothing, retry_delays::Vector{Any}, retry_check::Nothing)
+    @ Distributed ~/.julia/juliaup/julia-1.13.3+0.x64.linux.gnu/share/julia/stdlib/v1.13/Distributed/src/pmap.jl:126
+  [9] pmap
+    @ ~/.julia/juliaup/julia-1.13.3+0.x64.linux.gnu/share/julia/stdlib/v1.13/Distributed/src/pmap.jl:99 [inlined]
+ [10] pmap
+    @ ~/.julia/juliaup/julia-1.13.3+0.x64.linux.gnu/share/julia/stdlib/v1.13/Distributed/src/pmap.jl:156 [inlined]
+ [11] main(N::Int64, a::Float64, b::Float64, proofs::Int64)
+    @ Main ~/.t3/worktrees/PadeTaylor.jl/t3-fa1c35a5-996946333cec1a16/examples/airy_edge.jl:114
+ [12] top-level scope
+    @ ~/.t3/worktrees/PadeTaylor.jl/t3-fa1c35a5-996946333cec1a16/examples/airy_edge.jl:120
+ [13] include(mod::Module, _path::String)
+    @ Base ./Base.jl:309
+ [14] exec_options(opts::Base.JLOptions)
+    @ Base ./client.jl:344
+ [15] _start()
+    @ Base ./client.jl:577
+in expression starting at /home/tobias/.t3/worktrees/PadeTaylor.jl/t3-fa1c35a5-996946333cec1a16/examples/airy_edge.jl:120
+
+The law of the far poles, (2/3)|x|^(3/2) + (3E/4π) log|x| + (3E/2π) log 2 - arg Γ(1/2 + iE/2π) + π/2 = jπ
+  E =   -8, distance from the curve:  x_10 2e-02  x_30 4e-03
+  E =    1, distance from the curve:  x_10 9e-04  x_30 2e-04
+  E =    8, distance from the curve:  x_10 3e-02  x_30 5e-03
+
+Towards the ends, x_1 against (3E/4)^(2/3) for E → ∞ and -(3|E|/2√2)^(2/3) for E → -∞
