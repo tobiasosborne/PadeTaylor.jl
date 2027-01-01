@@ -133,3 +133,24 @@ function ablowitz_segur(k; bits=256)
     phase = -3d2*log(R(2))/2 + imag(Nemo.lgamma(K(0)+K(im)*d2/2)) + shift
     return (; d=sqrt(d2), phase)
 end
+
+export clarkson_mcleod
+
+"""
+    clarkson_mcleod(data)
+
+Recover the two Gaussian amplitudes of the reducible Clarkson–McLeod
+family of PIV(1,0) from `stokes` in the gauge used here. The data must
+be known to be on the Riccati locus. An unresolved critical denominator
+returns `nothing` for the left amplitude. At the exact critical value
+κ=1/√π the left leading term is −2z.
+"""
+function clarkson_mcleod(data)
+    a,b,c,d = data.multipliers
+    Nemo.contains_zero(b) && Nemo.contains_zero(d) ||
+        throw(DomainError(data,"Off the reducible PIV(1,0) locus"))
+    r = a/c
+    κ = (1+r)/sqrt(_pi(a))
+    isfinite(κ) || throw(DomainError(data,"Unresolved spectral ratio"))
+    return (;right=κ,left=Nemo.contains_zero(r) ? nothing : -κ/r)
+end

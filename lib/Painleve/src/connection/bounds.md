@@ -192,3 +192,28 @@ existence and uniqueness in c+B(r), for every target in the input
 boxes. It says nothing about other branches or additional redundant
 data. The returned radius is absolute in both u and v. Grow the atlas
 from this germ with the ordinary inherited error of DESIGN §3.
+
+## A reducible fibre matters (Clarkson–McLeod at PIV(1,0))
+
+Here the quotient by diagonal gauge needs care. All four neighbouring
+products vanish on the Riccati family u′=−2zu−u². They cannot distinguish
+solutions. In the notation of [Xia, Xu and Zhao](https://arxiv.org/abs/2301.05807)
+this is the parabolic cylinder of index zero. With
+$J(z)=∫_z^∞ e^{-x²}dx$ the solution is
+$u=κe^{-z²}/(1-κJ(z))$. At negative infinity the coefficient of exp(−z²)
+is κ/(1−√πκ) unless √πκ=1. At that value u ∼ −2z. Between the two
+ends a real pole occurs exactly for √πκ>1.
+
+Read κ by a ratio of two *non-adjacent* multipliers. With U=1 a global
+second column is exp(−λ²/2−zλ)(−1/2,λ+z+u/2). Substitute a=−u(z+u/2)
+in the PIV frame to check. The ratio of the first entries of the
+first and second columns has derivative
+
+    −4 (1−u/(2λ)) exp(λ²+2zλ)
+
+by the unit Wronskian. Its recessive normalization at ±i∞ is zero.
+Thus s₀ integrates this derivative from i∞ to −i∞ to the right of zero,
+s₂ from −i∞ to i∞ to the left. At z=0 the Gaussian integral and the
+two clockwise semicircles give s₀=4i√π−2πiu, s₂=−4i√π−2πiu.
+The ratio survives diagonal gauge, so $1+s_0/s_2=√πκ$ everywhere
+by continuation (including the case of a pole at zero by a limit).
