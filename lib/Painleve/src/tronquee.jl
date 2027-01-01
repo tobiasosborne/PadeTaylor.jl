@@ -201,7 +201,8 @@ function piv_tronquee(α::Number, β::Number, h::Number; c::Number = -2, power::
     if power == 1 && iszero(h) && iszero(α)
         a = c == -2 ? -2//1 : -2//3
         if β == -a^2/2
-            s = RationalPainleve(:PIV, map(_exact_parameter, (0, -a^2/2)), a * _rational_x())
+            x = _rational_x()
+            s = _rational_solution(:PIV, (0, -a^2/2), a*x, one(x))
             return _closed(name, s; kwargs...)
         end
     end
