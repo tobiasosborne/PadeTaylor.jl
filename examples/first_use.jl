@@ -35,10 +35,10 @@ function first_use()
     load = "t0 = time_ns(); using Painleve; t1 = time_ns();"
     run_one("$load print((t1 - t0) / 1e9)")
     println("Seconds in a fresh process, `using Painleve` and then the first value\n")
-    get(ENV, "PADETAYLOR_WORKLOAD", "1") == "0" && println("PADETAYLOR_WORKLOAD=0: the packages are compiled without their workloads. These are not the times of a user, who waits for a fraction of this.\n")
+    get(ENV, "PADETAYLOR_WORKLOAD", "1") == "0" && println("PADETAYLOR_WORKLOAD=0: the packages are compiled without their workloads. These are not the times of a user, who waits for a fraction of this, and so here are only two solutions.\n")
     println("                                 first session      later session")
     println("solution             using     real    complex    real    complex   value")
-    for (name, f, x) in SOLUTIONS
+    for (name, f, x) in (get(ENV, "PADETAYLOR_WORKLOAD", "1") == "0" ? SOLUTIONS[[1, 9]] : SOLUTIONS)
         code = "$load u = $f; a = u($x); t2 = time_ns(); u($x + 0.5im); t3 = time_ns(); print((t1 - t0) / 1e9, ' ', (t2 - t1) / 1e9, ' ', (t3 - t2) / 1e9, ' ', a)"
         a, b = run_one(code), run_one(code)
         a[4] === b[4] || error("$f: $(a[4]) and then $(b[4])")
