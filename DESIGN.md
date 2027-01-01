@@ -300,7 +300,8 @@ the circle of each disc.
   chart next to a zero admits a smaller one still closer. Germs within 0.7 radii of the
   exposed point are tried first and the clearer ones farther off after them, since a chart is about as
   large as its neighbours and a far one does not reach the point. On a sheet of P VI, where poles and zeros of
-  the divisors are dense, that left 22 charts built and not used, instead of 1214. On the real axis
+  the divisors are dense, that left 22 charts built and not used, instead of 1214. It costs something where poles are
+  few: the tritronquée on 200 × 200 now has 48,389 charts and 6,495 built and not used. On the real axis
   the order is by clearance alone: there the next germ may have to lie beyond a pole.
 - **With which degree.** The full one, and lower ones where that does not cover the point. Next to a
   single pole the last orders of a jet hold only rounding: 0.45 from a pole of P VI, [12/12] has

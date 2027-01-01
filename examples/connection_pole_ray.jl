@@ -11,7 +11,7 @@ function compare_poles()
     p = pii_pole_parameters(s)
     r = pii_pole_ray(z,p.b,p.phase;bits=320)
     g = germ_at(A.problem,A[owner(A,z)],z)
-    q,v = g.state
+    q,v = real.(g.state) # real on the axis; the error covers the imaginary part
     err = maximum(abs,g.error)
     R = Nemo.ArbField(320)
     y = Nemo.ball(R(q),R(err))
