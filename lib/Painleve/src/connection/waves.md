@@ -224,3 +224,11 @@ translation. Equivalently compare at higher common order sufficiently
 far out, which gives contraction uniformly throughout a compact set
 of translations. This proves equality by uniqueness on the common
 end and ordinary analytic continuation back to either starting point.
+
+The implementation of the translated estimate is shared by
+I through V. For III and V the input t is the scaled complex
+coordinate $ωz$. For IV it is $z^2/\sqrt3$ near the negative ray.
+For all five equations the independently supplied contact point
+can be off the central ray. The condition $\Re t>0$ specifies
+the local root, with the additional residual and normal form
+tests still required.

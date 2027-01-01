@@ -91,20 +91,16 @@ end
 
 function _irregular_wave_sum(P,b,g,d,k,T;centered=false,third=false)
     i,N = parent(b)(im),length(P)-1
-    τ = T-abs(b)
-    λ = (N-1)//2
-    τ>0 && λ>abs(imag(b)) || throw(DomainError(T))
+    τ,κ,H = _wave_contour(T,b,(N-1)//2)
     φ = centered ? zero(b) : T-b*log(T)
-    κ = abs(b)*log(T/τ)
-    H = (T+abs(b))/(τ*(λ-abs(imag(b))))
     E = [exp(i*j*φ) for j in -N-1:N+1]
     F = [abs(E[j+N+2])*exp(abs(j)*κ) for j in -N-1:N+1]
-    R,Z = Nemo.polynomial_ring(parent(T),"Z";cached=false)
+    R,Z = Nemo.polynomial_ring(parent(τ),"Z";cached=false)
     A,C,L = zero(R),zero(R),zero(R)
     W,V = zero(b),zero(b)
     for n in 0:N
         r,rmin = sqrt(T)^n,sqrt(τ)^n
-        a = zero(T)
+        a = zero(τ)
         for j in -n-1:2:n+1
             p = Nemo.coeff(P[n+1],n+1+j)
             a += abs(p)*F[j+N+2]/rmin
@@ -143,7 +139,7 @@ end
 
 function _irregular_state(w,T)
     (;P,b,g,d,k,third,c,ω) = w
-    T>0 || throw(DomainError(T))
+    real(T)>0 || throw(DomainError(T))
     W,V = _irregular_wave_sum(P,b,g,d,k,T;third)
     y = W/sqrt(T)
     dy = ω*(V-W/(2T))/sqrt(T)
@@ -154,14 +150,14 @@ end
 """
     pv_wave_state(e, t, plus, minus; order=36, bits=256)
 
-At z=t/ω, ω=√(−δ/2), t>0, enclose q and dq/dz on the oscillatory
+At z=t/ω, ω=√(−δ/2), Re(t)>0, enclose q and dq/dz on the oscillatory
 PV end around −1. The two coefficients multiply exp(±iφ) in
 √t (q+1)/(q−1), with φ=t−plus·minus log t.
 """
 function pv_wave_state(e::Equation{5},t,plus,minus;order=36,bits=256)
-    K,R = Nemo.AcbField(bits),Nemo.ArbField(bits)
+    K = Nemo.AcbField(bits)
     w = _prepare_irregular(e,K(plus),K(minus),order)
-    return _irregular_state(w,R(t))
+    return _irregular_state(w,K(t))
 end
 
 export pv_waves
@@ -171,16 +167,15 @@ pv_wave_state(e::Equation{5},t,w;kwargs...) = pv_wave_state(e,t,w.plus,w.minus;k
 """
     pv_waves(e, germ; order=32, bits=256, tol=1e-30)
 
-Read both waves around q=−1 from a positive real PV germ with δ<0.
+Read both waves around q=−1 from a PV germ near the positive t ray.
 The local inclusion uses the inherited germ error. See wave_read.md.
 """
 function pv_waves(e::Equation{5},germ::Germ;order=32,bits=256,tol=big"1e-30")
-    K,R = Nemo.AcbField(bits),Nemo.ArbField(bits)
+    K = Nemo.AcbField(bits)
     α,β,γ,δ = K.(parameters(e))
     ω = sqrt(-δ/2)
-    iszero(imag(ω)) && real(ω)>0 && isreal(germ.z) && real(germ.z)>0 ||
-        throw(DomainError(germ.z,"Use a positive real germ and δ<0"))
-    T = real(ω)*R(real(germ.z))
+    T = ω*K(germ.z)
+    real(T)>0 || throw(DomainError(T,"Use a germ near the positive t ray"))
     g,d,k = γ/(2ω),2*(α+β),4*(α-β)-K(1//4)
     q,v = _germ_boxes(K,germ)
     W = sqrt(T)*(q+1)/(q-1)

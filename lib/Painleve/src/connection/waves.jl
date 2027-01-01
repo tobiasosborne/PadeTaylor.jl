@@ -67,15 +67,24 @@ function _wave_rows(u,v,α,N,step)
     return P
 end
 
-function _wave_tail(P,b,T,step;quadratic=false,centered=false)
-    K = parent(b)
-    i,N = K(im),length(P)-1
-    φ = centered ? zero(b) : T-b*log(quadratic ? T : 3T/2)
+# Common translated contour of all five oscillators.
+function _wave_contour(T,b,λ)
     S = real(T)
     τ = S-abs(b)
     δ = (abs(imag(T))+abs(b))/abs(T)
     τ>0 && δ<1 || throw(DomainError(T,"Too close to the edge of the wave chart"))
     κ = -abs(b)*log1p(-δ)
+    λ>abs(imag(b)) || throw(DomainError(b,"Insufficient decay order"))
+    H = (S+abs(b))/(τ*(λ-abs(imag(b))))
+    return τ,κ,H
+end
+
+function _wave_tail(P,b,T,step;quadratic=false,centered=false)
+    K = parent(b)
+    i,N = K(im),length(P)-1
+    φ = centered ? zero(b) : T-b*log(quadratic ? T : 3T/2)
+    S = real(T)
+    τ,κ,weight = _wave_contour(T,b,(N+1-step)//step)
     W,V = zero(b),zero(b)
     A = [zero(S) for _ in 0:N]
     h = 2÷step
@@ -100,9 +109,6 @@ function _wave_tail(P,b,T,step;quadratic=false,centered=false)
         B += (M(n)*M(n+step)+potential)*A[n+1]/τ
     end
     suffix = reverse(cumsum(reverse(A)))
-    λ = (N+1-step)//step
-    λ>abs(imag(b)) || throw(DomainError(b,"Insufficient decay order"))
-    weight = (S+abs(b))/(τ*(λ-abs(imag(b))))
     if quadratic
         Vbound = sum((h*n+1+M(n)/τ)*A[n+1] for n in 0:N)
         χ = sqrt(one(S)*6/5)

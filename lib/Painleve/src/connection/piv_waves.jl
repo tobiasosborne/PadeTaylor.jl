@@ -45,19 +45,16 @@ end
 function _piv_wave_sum(P,b,c,d,T;centered=false)
     K = parent(b)
     i,N = K(im),length(P[1])-1
-    τ = T-abs(b)
-    λ = (N-1)//2
-    τ>0 && λ>abs(imag(b)) || throw(DomainError(T))
+    τ,κ,H = _wave_contour(T,b,(N-1)//2)
     φ = centered ? zero(b) : T-b*log(6T)
-    κ = abs(b)*log(T/τ)
     E = [exp(i*k*φ) for k in -N-1:N+1]
     F = [abs(E[k+N+2])*exp(abs(k)*κ) for k in -N-1:N+1]
-    A = [zero(T) for n in 0:N]
+    A = [zero(τ) for n in 0:N]
     W = [zero(b),zero(b)]
     for n in 0:N
         r,rmin = sqrt(T)^n,sqrt(τ)^n
         bounds = ntuple(2) do j
-            a = zero(T)
+            a = zero(τ)
             for k in -n-1:2:n+1
                 f = Nemo.coeff(P[j][n+1],k+n+1)
                 a += abs(f)*F[k+N+2]/rmin
@@ -74,7 +71,6 @@ function _piv_wave_sum(P,b,c,d,T;centered=false)
     C = 2c*sum(A)/3
     C < r || throw(DomainError(T,"Singular PIV normal form"))
     D,Emax = inv(1-C/r),1+C/r
-    H = (T+abs(b))/(τ*(λ-abs(imag(b))))
     L = 2c*sum(A)*C+C/(2r)+2c*(c*sum(A)^2+max(abs.(d)...)+B/r)/3
     R = 2H*D*B
     2H*D*(L+2c*r*Emax^2*R) < 1 ||
@@ -86,14 +82,14 @@ end
     piv_wave_state(e, x, plus, minus; order=48, bits=256)
     piv_wave_state(e, x, parameters; ...)
 
-Two complex waves at z=−x<0 for PIV. Around 2x/3 use the coefficients
+Two complex waves near the negative ray z=−x for PIV. Around 2x/3 use the coefficients
 of exp(±iφ), where t=x²/√3, φ=t−(√3/2) plus minus log(6t).
 The second form takes the parameters returned by `its_kapaev`.
 """
 function piv_wave_state(e::Equation{4},x,plus,minus;order=48,bits=256)
     K,R = Nemo.AcbField(bits),Nemo.ArbField(bits)
-    X = R(x)
-    X>0 && order>=1 || throw(DomainError((x,order)))
+    X = K(x)
+    real(X)>0 && real(X^2)>0 && order>=1 || throw(DomainError((x,order)))
     α,β = K.(parameters(e))
     θ = sqrt(-β/8)
     a = sqrt(R(3))
@@ -118,14 +114,14 @@ export piv_waves
 """
     piv_waves(e, g::Germ; order=32, bits=256, tol=1e-30)
 
-Recover the two asymptotic parameters at a negative real germ in
+Recover the two asymptotic parameters at a germ near the negative ray in
 the PIV oscillatory regime. The inclusion check accounts for the
 error of the supplied germ. Evaluate with `piv_wave_state(e,x,w)`.
 """
 function piv_waves(e::Equation{4},g::Germ;order=32,bits=256,tol=big"1e-30")
     K,R = Nemo.AcbField(bits),Nemo.ArbField(bits)
-    isreal(g.z) && real(g.z)<0 || throw(DomainError(g.z,"Use a negative real germ"))
-    X = -R(real(g.z))
+    X = -K(g.z)
+    real(X)>0 && real(X^2)>0 || throw(DomainError(g.z,"Use a germ near the negative ray"))
     α,β = K.(parameters(e))
     θ = sqrt(-β/8)
     a = sqrt(R(3))

@@ -22,3 +22,21 @@ iii = PIII(1//10,-1//12,-1//4,1//4)
 for (u,v) in ((1//8+im/32,1//12-im/64),(1//6,1//6))
     compare(iii,piii_wave_state(iii,256,u,v),piii_wave_state(iii,250,u,v))
 end
+
+# Move off the central ray. Each independent ODE comparison uses
+# the physical coordinate and both physical state components.
+function off_axis(e,f,t)
+    p,q = 1//8+im/32,1//12-im/64
+    a = f(e,t,p,q;order=26)
+    b = f(e,t+im/64,p,q;order=26)
+    z = e isa Equation{4} ? (-t,-t-im/64) : (mid(a.z),mid(b.z))
+    s = liftpath(ODE(e),complex.(big.([z...])),(mid(a.value),mid(a.derivative));
+                 punctures=(0,),order=100,tol=big"1e-68")
+    δ = Float64(maximum(abs,s.state .- (mid(b.value),mid(b.derivative))))
+    println(e,"   off-axis |Δg| = ",δ)
+    @assert δ < 1e-30
+end
+
+off_axis(iii,piii_wave_state,256)
+off_axis(PIV(1//16,-1//4),piv_wave_state,24)
+off_axis(e,pv_wave_state,256)

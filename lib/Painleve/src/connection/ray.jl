@@ -44,7 +44,7 @@ function connection_ray(e::Union{Equation{3},Equation{5}},data;contact=256,branc
 end
 
 function _ray_wave(R,z)
-    t = real(R.frequency)*z
+    t = R.frequency*z
     return _irregular_state(R.expansion,t)
 end
 
