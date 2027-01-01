@@ -37,7 +37,7 @@ is kept with the launch design work and not on `main`. No grafts.
 ## Colour
 
 - **R20** Land is flat apricot and it is the ground on every medium. On a map of the tritronquée it means: here u is −√(z/6) to 1 part in 100. On a solution with no such sector there is no land, only page. ← finlande/T2
-- **R21** The ink is a brown grey, never black. On land it reads at 8.4 to 1. ← finlande/T9
+- **R21** The ink is a brown grey, never black. On land it reads at 8.7 to 1. At night the lines and figures on land turn pale; those on the sea stay dark. ← finlande/T9
 - **R22** Modulus is depth: seven steps of one teal, at ½, 1, 2, 4, 8 and 16, never a ramp. A thin darker line stands on each step, and the tint is ruled. ← finlande/T3
 - **R23** One red for one thing: where u is real, and the poles, where those lines meet. The same red, darker, may set a phase in degrees and a comment in code. Never a button, a rule or an emphasis. ← finlande/T4
 - **R24** Error is height: seven steps of brown, half a decade each from 10⁻¹⁶. Teal and brown never stand in one plate. ← finlande/T3, finlande/T6

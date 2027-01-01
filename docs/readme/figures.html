@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>The figures of the README</title>
+<!-- Each figure of README.md: figures.html?f=hero, charts, section, errors or gallery, with &night for the dark scheme.
+     They are drawn with design/package from the data of web/export.jl. docs/readme/make renders them all. -->
+<link rel="stylesheet" href="/design/package/base.css">
+<style>
+html, body { background: var(--ground) } html.night, html.night body { background: var(--soot-land) }
+body { overflow: hidden } svg { display: block; position: absolute; left: 0; top: 0 } .at { position: absolute }
+.grid { display: grid; grid-template-columns: repeat(3, 300px) } .grid img { width: 300px; display: block } .grid p { margin: -2px 0 0 20px; height: 44px; font: 600 13px/1.4 var(--font-title); letter-spacing: .02em } .grid .n { font-size: 15px }
+</style>
+<body><svg id="s"></svg><div id="h"></div>
+<script src="/web/atlas.js"></script><script src="/design/package/marks.js"></script>
+<script>
+window.designReady = (async () => {
+  const q = new URLSearchParams(location.search), f = q.get('f') || 'hero', night = q.has('night');
+  if (night) document.documentElement.classList.add('night');
+  const W = 900, svg = document.getElementById('s'), html = document.getElementById('h'), num = n => (n < 0 ? '−' : '') + Math.abs(n);
+  const put = (H, s, h = '') => { svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H); svg.innerHTML = `<style>${sheet.css}</style>` + s; html.innerHTML = h; };
+  const D = f === 'gallery' ? null : await marks.load('/web/data/tritronquee'), A = D?.atlas;
+  const place = (U, x, y, s) => `<g transform="translate(${x} ${y}) scale(${U} ${-U})">${s}</g>`;
+  const text = (x, y, s, size = 13, end = '') => `<text class="m" x="${x}" y="${y}" font-size="${size}" ${end}>${s}</text>`;
+  if (f === 'hero') {                // the field of poles comes in from the left and points into the land with the title
+    const H = 460, U = 34, X = 20.6 * U - 190, Y = 230, x0 = -X / U, F = marks.field(A, x0, x0 + W / U, -H / 2 / U, H / 2 / U, 1500);
+    let g = place(U, X, Y, sheet.ground(F, { w: .016 }) + sheet.graticule([x0, x0 + 16.2, -7, 7], .012) + sheet.real(F, .05) + sheet.poles(D, .11));
+    for (const j of [-10, -5]) g += text(X + U * j + 4, H - 8, num(j), 13, j < -9 ? 'style="fill:var(--ink-sea)" stroke-width="3" paint-order="stroke" stroke="var(--depth-1)"' : '');
+    for (const i of [-5, 5]) g += text(8, Y - U * i - 5, num(i) + 'i', 13, 'style="fill:var(--ink-sea)" stroke-width="3" paint-order="stroke" stroke="var(--depth-1)"');
+    put(H, g, `<div class="at" style="left:604px;top:166px;width:290px"><h1 style="font-size:36px;margin:0 0 12px">PadeTaylor.jl.</h1><p class="caps" style="font-size:16px">A solution is<br>an atlas of charts.</p></div>`);
+  }
+  if (f === 'charts') {              // the charts that hold the first three poles, and the error each states
+    const H = 430, U = 92, X = 640, Y = 215, w = [-X / U, (W - X) / U, -H / 2 / U, H / 2 / U], F = marks.field(A, ...w, 1500);
+    const first = D.meta.poles.slice().sort((a, b) => b[0] - a[0]).slice(0, 3), C = sheet.charts(D, w, { w: .012, dot: .028, skip: k => first.every(p => Math.hypot(A.cx[k] - p[0], A.cy[k] - p[1]) > A.radius[k]) });
+    let g = place(U, X, Y, sheet.ground(F, { rule: .04, w: .007 }) + sheet.graticule(w, .006) + sheet.fan(F, .02, sheet.sea(F)) + C.list.map(c => `<path class="lens" d="${marks.disc(c.x, c.y, c.r)}"/>`).join('') + sheet.poles(D, .05) + C.svg);
+    const taken = [];                // each number stands beside its dot, on a side where no other stands
+    for (const c of C.list) {
+      const x = X + U * c.x, y = Y - U * c.y, [a, b] = [[5, 5], [-33, 5], [-14, -8], [-14, 19], [5, -7], [-33, -7], [5, 17], [-33, 17]].find(([a, b]) => taken.every(t => Math.abs(t[0] - x - a) > 31 || Math.abs(t[1] - y - b) > 14)) ?? [];
+      if (a === undefined) continue;
+      taken.push([x + a, y + b]); g += `<text class="n halo wet" stroke-width="3" x="${x + a}" y="${y + b}" font-size="14">${c.digits.toFixed(1)}</text>`;
+    }
+    put(H, g);
+  }
+  if (f === 'section') {             // the map with its line, and the section along that line at the same scale across
+    const U = 42, L = -4.9, cut = -6.9716515890919935, WL = 168, H = 420, X = -L * U, Y = 84 - U * cut, F = marks.field(A, cut - 2.2, cut + 2.2, L, L + W / U, 1100);
+    const S = sheet.section(D, { X: 0, Y: WL, W, H: H - WL + 2, per: 14, bed: 3.4, at: t => [cut, L + W / U * t] });
+    put(H, `<clipPath id="c"><rect width="${W}" height="${WL - 5}"/></clipPath><g clip-path="url(#c)"><g transform="translate(${X} ${Y}) matrix(0 ${U} ${U} 0 0 0)">${sheet.ground(F, { w: .014 }) + sheet.graticule([cut - 2.2, cut + 2.2, L, L + W / U], .012) + sheet.real(F, .05) + sheet.poles(D, .11)}</g></g><path class="line" stroke-width="2.2" d="M0 84H${W}"/>${text(12, 76, 'A', 18, 'style="fill:var(--ink-sea)"')}${text(W - 26, 76, 'B', 18)}${S.svg}<path class="line" stroke-width="3.4" d="M0 ${WL - 5}H${W}"/><path class="line" stroke-width="1" d="M0 ${WL}H${W}"/>` +
+      sheet.stair(480, 250, 380, 56, 15) + text(480, 348, 'Depth is |u|, along Re z = −6.97.'));
+  }
+  if (f === 'errors') {              // the error stated and the true one, as plates of one size
+    const s = 400, U = s / 30, H = 520, at = (x, part, id) => `<clipPath id="${id}"><rect x="${x}" y="32" width="${s}" height="${s}"/></clipPath><g clip-path="url(#${id})">${place(U, x + 21 * U, 32 + s / 2, sheet.errors(D, part, .03))}</g>` + sheet.frame(x, 32, s, s, 4);
+    put(H, at(34, 0, 'a') + at(466, 1, 'b') + text(28, 466, 'The error the atlas states.') + text(460, 466, 'The true error.') + sheet.errorKey(660, 454, 206, 20, 14));
+  }
+  if (f === 'gallery') {             // the six solutions of the viewer, as blocks
+    const names = { tritronquee: 'Painlevé I, tritronquée.', pii_airy: 'Painlevé II, Airy.', pii_rational: 'Painlevé II, rational.', piv_okamoto: 'Painlevé IV, Okamoto.', piv_hermite: 'Painlevé IV, Hermite.', weierstrass: 'Weierstrass ℘.' };
+    const cells = await Promise.all(Object.keys(names).map(async k => { const m = await (await fetch(`/web/data/${k}.json`)).json(); return `<div><img src="/docs/readme/blocks/${k}${night ? '-night' : ''}.png"><p>${names[k]}<br><span class="n">${m.stats.poles} poles, ${m.stats.charts} charts.</span></p></div>`; }));
+    put(0, '', `<div class="grid">${cells.join('')}</div>`);
+    await Promise.all([...document.images].map(i => i.decode()));
+  }
+  await Promise.all([...document.fonts].map(f => f.load()));
+})();
+</script></html>
