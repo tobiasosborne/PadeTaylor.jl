@@ -107,10 +107,16 @@ void main() { gl_Position = vec4(float(gl_VertexID & 1) * 4.0 - 1.0, float(gl_Ve
   });
   // Reads on a grid over a window of the plane of an atlas, kept for the length of a shot
   let held = null;
-  function hold(key, N, M, x0, x1, y0, y1, read) {
+  function hold(key, N, M, x0, x1, y0, y1, read, past = 0) {
     if (held === key) return; held = key;
     const tex = new Float32Array(4 * N * M);
     for (let j = 0, a = 0; j < M; j++) for (let i = 0; i < N; i++, a += 4) put(tex, a, read(x0 + (x1 - x0) * i / (N - 1), y0 + (y1 - y0) * j / (M - 1), pair));
+    // `past`: so many cells beyond the end of the surface take the value of a neighbour, and the shader cuts the surface between them
+    for (let n = 0; n < past; n++) {
+      const edge = [];
+      for (let j = 1; j < M - 1; j++) for (let i = 1; i < N - 1; i++) { const a = j * N + i; if (tex[4 * a + 3] >= 0) continue; for (const b of [a - 1, a + 1, a - N, a + N, a - N - 1, a - N + 1, a + N - 1, a + N + 1]) if (tex[4 * b + 3] >= 0) { edge.push(a, b); break; } }
+      for (let k = 0; k < edge.length; k += 2) tex.copyWithin(4 * edge[k], 4 * edge[k + 1], 4 * edge[k + 1] + 4);
+    }
     texture(0, N, M, tex);
   }
 
@@ -195,7 +201,7 @@ void main() { gl_Position = vec4(float(gl_VertexID & 1) * 4.0 - 1.0, float(gl_Ve
     if (t >= T[7]) v.y -= (TIP - 210) * (t - T[7]) / (T[8] - T[7]);
     map(v, A.read);
     if (t >= T[6]) {                                 // the last plate: every pole
-      const P = data.poles, r = 1.5, n = 2 * Math.round(P.length / 2 * clamp((t - T[6]) / (cues.poles.to - cues.poles.from), 0, 1)); over.fillStyle = css('stylus'); over.beginPath();
+      const P = data.poles, r = 1.3, n = 2 * Math.round(P.length / 2 * clamp((t - T[6]) / (cues.poles.to - cues.poles.from), 0, 1)); over.fillStyle = css('stylus'); over.beginPath();
       for (let k = 0; k < n; k += 2) { const [x, y] = onto(v, P[k], P[k + 1]); if (x > -3 && x < W + 3 && y > -3) { over.moveTo(x + r, y); over.arc(x, y, r, 0, TAU); } }
       over.fill(); return;
     }
@@ -265,10 +271,14 @@ vec4 host(vec2 w) { return dot(w, w) < 1.0 ? walk(moved(w), true) : vec4(-1.0, 1
     if (t < cues.rise) { const v = { x: W / 2, y: 980, at: [0, 0], e: [1, 0], upp: 1 / 520 }; field(v, read); paint(once('disc', () => flat(TILES(), [BARE])), v, { uMove: m, uCusp: A.meta.height }); return; }
     // the same disc in relief
     const N = SS > 1 ? 1201 : 701, L = 6, s = t - cues.rise, az = -1.57 + .12 * s, el = .78, d = 19.5 * .64 ** (s / 6), g3 = grids(N, N); held = null;
-    hold('disc ' + t, N, N, -1, 1, -1, 1, read);
-    const pg = once('disc relief', () => { const b = sea.surface(TILES()); return program(b.vs, swap(b.fs, [BARE, ['cover(min(rim.x, rim.y), 2.6)', '0.0']])); });
+    hold('disc ' + t, N, N, -1, 1, -1, 1, read, 3);
+    const vp = look([d * Math.cos(el) * Math.cos(az), d * Math.cos(el) * Math.sin(az), d * Math.sin(el)], [0, 0, 0], 50, [0, .02]);
+    // the bare disc under it, and then the surface, which ends where the atlas ends
+    const under = once('disc floor', () => program(TILES() + riemann.floor.vs, swap(TILES() + riemann.floor.fs, [['vec4 h = walk(w, false);', 'vec4 h = walk(moved(w * min(1.0, 0.9999 / max(r, 1e-6))), false);'], ['uniform vec3 uInk, uGround;', 'uniform vec3 uPale, uUnread;'], ['mix(uGround, uInk,', 'mix(uUnread, uPale,']])));
+    let f = common(under, { uMove: m, uCusp: A.meta.height, uK: L, uL: [L, L] }); gl.uniformMatrix4fv(f.uVP, false, vp); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    const pg = once('disc relief', () => { const b = sea.surface(TILES()); return program(b.vs, swap(b.fs, [['if (own4.x < 0.0) discard;', 'if (own4.x < 0.0 || o < 0.0 || vLog < -30.0) discard;'], ['cover(min(rim.x, rim.y), 2.6)', '0.0']])); });
     const u = common(pg, { uMove: m, uCusp: A.meta.height, uRelief: 2.6, uK: L, uL: [L, L] });
-    gl.uniform2i(u.uN, N, N); gl.uniformMatrix4fv(u.uVP, false, look([d * Math.cos(el) * Math.cos(az), d * Math.cos(el) * Math.sin(az), d * Math.sin(el)], [0, 0, 0], 50, [0, .02]));
+    gl.uniform2i(u.uN, N, N); gl.uniformMatrix4fv(u.uVP, false, vp);
     gl.bindVertexArray(g3.array); gl.drawElements(gl.TRIANGLES, g3.count, gl.UNSIGNED_INT, 0); gl.bindVertexArray(null);
   }
   function end() { clear('soot'); svg(polepoint()); }

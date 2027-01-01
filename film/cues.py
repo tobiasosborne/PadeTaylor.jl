@@ -22,7 +22,7 @@ cues = {
     "branches": r(42 + k / 3 for k in range(7)),
     "generations": r(46 + 2 * k / 3 for k in range(5)),
     "rise": 50,                                               # the disc in relief
-    "words": [[2, 4, "One pole."], [6, 10, "One chart."], [14, 18, "An atlas."], [22, 26, "95,627 poles."], [27.3333, 30, "Here, none."],
+    "words": [[2, 4, "One pole."], [6, 10, "One chart."], [14, 18, "An atlas."], [22, 26, "95,627 poles."], [26.6667, 30, "Here, none."],
               [36, 38, "Go round once."], [38, 42, "Another answer."], [44, 46, "Seven at once."], [48.6667, 52, "177 sheets."], [56, 60, "PadeTaylor.jl"]],
 }
 json.dump(cues, open(os.path.join(here, "cues.json"), "w"), ensure_ascii=False, indent=1)
