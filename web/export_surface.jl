@@ -59,8 +59,13 @@ function PadeTaylor.homogeneous(W::Written, z::Number)
     sum_at(o, d) = evalpoly(t, ntuple(j -> complex(Float64(v[o + 2j - 2]), Float64(v[o + 2j - 1])), d + 1))
     return sum_at(o + 10, m), sum_at(o + 12 + 2m, n)
 end
-# What the atlas states, and the rounding of the coefficients
-PadeTaylor.chordal_error_at(W::Written, z::Number) = chordal_error_at(W.atlas, z) + 16eps(eltype(W.numbers))
+# Rounding P, Q and the scale can be amplified near a common small value.
+# Measure the displacement in the chordal metric. This also accounts for
+# a possible change of owner after rounding the discs. Both reads use Float64.
+function PadeTaylor.chordal_error_at(W::Written, z::Number)
+    shift = chordal(homogeneous(W, z), homogeneous(W.atlas, z))
+    return chordal_error_at(W.atlas, z) + shift + 16eps(Float64)
+end
 PadeTaylor.poles(W::Written; kw...) = poles(W.atlas; kw...)
 
 surface_json(s) = "\"" * s * "\""

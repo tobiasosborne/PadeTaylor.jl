@@ -130,7 +130,7 @@ which local laws can be inferred from the singularities we observe?
 | | Task | State |
 |---|---|---|
 | A1 | Reproduce on `main` each defect listed below, and fix it or strike it. | Done for jets, kernels and geometry (`21bbecb`, `60958d1`, `7be2bbe`). What is not struck below is reproduced and open |
-| A2 | For everything that lands: an agent of another model family builds its own oracle and tries to break it. | Stopped on 2026-12-31 for quota. Nothing built that night after 18:15 has been attacked |
+| A2 | For everything that lands, another model family builds its own oracle and tries to break it. | In progress. At tol 1e-6 the atlas model held. Float32 export lost up to 4.69e-6 on PV and 2.84e-6 on Picard, exceeding a flat 16 ulps. The exporter now includes the measured chordal displacement. Worst ratios 0.99999998 on 1,685 path reads and 0.99999997 on 4,830 closed-form reads. Reported four real table faults to their author (PII(1) answers at its pole, PII(3) slope off by 1.34 estimates, Float32 and Float64 equation parameters share a key, Airy underflow gives zero error or NaN). |
 
 ## Defects reported on what is merged
 
