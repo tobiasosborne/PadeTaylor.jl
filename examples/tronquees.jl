@@ -1,7 +1,8 @@
-# The tronquée solutions of Painlevé I, II and IV in the plane, each from its power at infinity and one parameter. Those of P I and P II
-# are checked against the Stokes multipliers that the parameter stands for, those of P IV against the multipliers that have to vanish or not to depend on
-# the parameter, and all of them for having the same multipliers wherever they are computed. For that, `stokes` solves the linear problem in ball
-# arithmetic from germs of the atlas all over the plane. It knows nothing of the series, of the growth or of the other germs.
+# The tronquée solutions of Painlevé I, II and IV in the plane, each from its power at infinity and one parameter, checked against
+# their Stokes multipliers. Those follow from the condition and the parameter by matching: the multiplier itself for P I, the Airy tail for P II on the
+# right, `pii_left_stokes` on the left, and `piv_tronquee_products` for P IV with u ~ -2z. For the two other kinds of P IV only one or two products are
+# known, and the rest have to be the same wherever they are computed. `stokes` computes all of them by solving the linear problem in ball
+# arithmetic, from germs of the atlas all over the plane. It knows nothing of the series, of the growth or of the other germs.
 #
 #     PT_CAP_THREADS=32 scripts/cap julia --gcthreads=8 --project=lib/Painleve examples/tronquees.jl [half width] [bits] [case numbers]
 #
@@ -11,7 +12,6 @@ import Nemo
 from_series(c) = c.approximant isa PadeTaylor.AsymptoticSum
 number(x) = complex(BigFloat(Nemo.midpoint(real(x))), BigFloat(Nemo.midpoint(imag(x))))
 exact(x) = complex(big(real(x)), big(imag(x)))
-gamma(x) = BigFloat(Nemo.midpoint(Nemo.gamma(Nemo.ArbField(256)(x))))
 
 # The multipliers, or for P IV their invariant products. `stokes` is for u″ = 6u² + z, and the atlas of P I for 6u² - z.
 multipliers(::Equation{1}, z, (u, v)) = number.(stokes(PI(), -z, (u, -v); bits=192))
@@ -25,9 +25,8 @@ const CASES = (
     ("P I, s = 2 - i", PI(), T -> pi_tronquee(2 - im; T), (0, nothing, nothing, nothing, 2 - im), 2π / 5, 1),
     ("P II(1/3), k = 7/10", PII(a), T -> pii_tronquee(a, 7 // 10; T), (-big(7) / 10 + im * sinpi(a), big(7) / 10 + im * sinpi(a), 0), π / 3, 1),
     ("P II(1/3), k = 3 + i", PII(a), T -> pii_tronquee(a, 3 + im; T), (-3 - im + im * sinpi(a), 3 + im + im * sinpi(a), 0), π / 3, 1),
-    ("P II(1/3), left, h = 1/5", PII(a), T -> pii_tronquee_left(a, 1 // 5; T),
-        (-cispi(-a), cispi(a), im * (sinpi(a) + big(2)^(big(7) / 4 - 5a / 2) * π / gamma(big(1) / 2 - a) / 5)), π / 3, -1),
-    ("P IV(1/3, -2/9), u ~ -2z", PIV(1 // 3, -2 // 9), T -> piv_tronquee(1 // 3, -2 // 9, 1 // 5; T), (nothing, 0, 0, nothing), π / 4, 1),
+    ("P II(1/3), left, h = 1/5", PII(a), T -> pii_tronquee_left(a, 1 // 5; T), number.(pii_left_stokes(1 // 3, 1 // 5)), π / 3, -1),
+    ("P IV(1/3, -2/9), u ~ -2z", PIV(1 // 3, -2 // 9), T -> piv_tronquee(1 // 3, -2 // 9, 1 // 5; T), number.(piv_tronquee_products(1 // 3, -2 // 9, 1 // 5)), π / 4, 1),
     ("P IV(1/3, -2/9), u ~ -2z/3", PIV(1 // 3, -2 // 9), T -> piv_tronquee(1 // 3, -2 // 9, 1 // 5; c=-2 // 3, T), (nothing, nothing, -1, nothing), π / 4, cispi(1 / 4)),
     ("P IV(1/3, -2/9), u ~ 1/3z", PIV(1 // 3, -2 // 9), T -> piv_tronquee(1 // 3, -2 // 9, 1 // 5; c=1 // 3, power=-1, T), (nothing, -2, -2, nothing), π / 4, 1))
 
