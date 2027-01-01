@@ -5,10 +5,11 @@ setprecision(BigFloat,256)
 
 # Predict a distant pole. Enter on one side, cross it by a certified
 # continuation, and read the other side independently from the shears.
-function traverse(n,φ)
+function traverse(n,φ,α=0)
     K = Nemo.AcbField(256)
     λ = exp(K(im)*φ)
-    L = n==1 ? pi_boutroux((im,im,0,0,im),φ) : pii_boutroux((-1//2,1//2,0),φ)
+    s = (-K(1//2),K(1//2),8K(im)*sinpi(K(α))/3)
+    L = n==1 ? pi_boutroux((im,im,0,0,im),φ) : pii_boutroux(PII(α),s,φ)
     t = big(10)^(n==1 ? 37 : 39)
     p = n==1 ? pi_boutroux_pole(L,t) : pii_boutroux_pole(L,t)
     start = Painleve._mid(p.time+K(13//20)/λ)
@@ -16,7 +17,7 @@ function traverse(n,φ)
     A = F.atlas
     endpoint = complex(-big"1.3")
     report = cover!(A,Segment(zero(endpoint),endpoint);maxcharts=80,tasks=1)
-    println("PI",n==1 ? "" : "I","   ",length(A)," charts, ",report.reason)
+    println("PI",n==1 ? "" : "I(α=$α)","   ",length(A)," charts, ",report.reason)
     @assert iscovered(report)
     q = only(poles(A))
     d = (p.position-F.centre)/F.step
@@ -38,3 +39,4 @@ end
 traverse(1,1//8)
 traverse(2,5*Painleve._pi(Nemo.AcbField(256)(0))/6)
 traverse(2,-3*Painleve._pi(Nemo.AcbField(256)(0))/4)
+traverse(2,5*Painleve._pi(Nemo.AcbField(256)(0))/6,1//5)

@@ -249,6 +249,22 @@ end
     @test_throws DomainError pii_boutroux((-1,1,0),φ)
 end
 
+@testset "Forced PII in an elliptic sector" begin
+    K = AcbField(256)
+    φ = 5*Painleve._pi(K(0))/6
+    for α in (1//5,1//2,im//8)
+        s = (-K(1//2),K(1//2),8K(im)*sinpi(K(α))/3)
+        L = pii_boutroux(PII(α),s,φ)
+        @test all(contains_zero,pii_boutroux_stokes(L).-s)
+        a = pii_boutroux_state(big(10)^39,L)
+        @test radius(real(a.slope))+radius(imag(a.slope))<1//big(10)^30
+        J = pii_boutroux(PII(α),s,-φ)
+        @test all(contains_zero,pii_boutroux_stokes(J).-s)
+        p = pii_boutroux_pole(J,big(10)^37)
+        @test radius(real(p.position))+radius(imag(p.position))<1//big(10)^40
+    end
+end
+
 @testset "PIV action periods and marked third-period pole" begin
     L = piv_boutroux_lattice(1//4)
     @test 0.23292<real(L.A)<0.23293 && -0.10470<imag(L.A)<-0.10469

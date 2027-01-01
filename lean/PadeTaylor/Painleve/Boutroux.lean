@@ -4,7 +4,7 @@ public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.Ring
 
 /-!
-# Elliptic primitives for PI and homogeneous PII
+# Elliptic primitives for PI, PII and PIV
 
 The identities in `lib/Painleve/src/connection/boutroux.md` and
 `pii_elliptic.md` after multiplying by the cubic or quartic P.
@@ -50,6 +50,16 @@ theorem second (l A p V : K) (h : 8*A*(l^2-4*A)*V = 3) :
   constructor
   · linear_combination (-p/9)*h
   · ring
+
+/-- The extra terms in both primitives for nonzero α. -/
+theorem forcing (l A p : K) :
+    let P := p^4+l*p^2+A
+    let dP := 4*p^3+2*l*p
+    let C := -(2*l*p^2+4*A)/3
+    4*p*P-(2*p^2+l)*dP/2 = (4*A-l^2)*p ∧
+      2*(2*p*P-p^2*dP/2)/3 = -C*p := by
+  dsimp only
+  constructor <;> ring
 
 /-- The extra primitive T treats the linear equation parameter. -/
 theorem fourth (A p V : K) (h : 16*A*(8-27*A)*V = 3) (ha : A ≠ 0) :
