@@ -27,3 +27,44 @@ function its_kapaev(e::Equation{4},data;bits=256)
     phase = -p/4-2p*a/3-imag(Nemo.lgamma(-K(im)*frequency))-angle(ρ)
     return (;κ,amplitude=2sqrt(R(6))*b/3,frequency,phase)
 end
+
+export piv_tronquee_products, piv_tronquee_amplitude
+
+function _piv_linear_products(α,β,bits)
+    K = Nemo.AcbField(bits)
+    i = K(im)
+    m,θ = -(1+K(α))/2,sqrt(-K(β)/8)
+    π₁ = _pi(m)
+    E = exp(-2i*π₁*m)
+    p = E*(cospi(2θ)-cospi(2m))
+    d = i*π₁*sqrt(π₁)*exp(-2m*log(K(2)))*E*Nemo.rgamma(-m-θ)*Nemo.rgamma(-m+θ)
+    return p,d
+end
+
+"""
+    piv_tronquee_products(α, β, h; bits=256)
+
+The four invariant Stokes products for the PIV tronquée with
+u ∼ −2x on the positive axis. Its amplitude h is measured from the
+mean of the two lateral solutions in units of x^(-2α) exp(-x²).
+See its.md for the saddle and Kummer normalizations.
+"""
+function piv_tronquee_products(α,β,h;bits=256)
+    p,d = _piv_linear_products(α,β,bits)
+    t = d*parent(p)(h)
+    return p+t,zero(p),zero(p),p-t
+end
+
+"""
+    piv_tronquee_amplitude(α, β, products; bits=256)
+
+Recover the −2x amplitude from `stokes(e,g).products`. Requires
+nonvanishing slope and products consistent with that component.
+"""
+function piv_tronquee_amplitude(α,β,products;bits=256)
+    p,d = _piv_linear_products(α,β,bits)
+    a,b,c,f = parent(p).(products)
+    Nemo.contains_zero(d) && throw(DomainError(d,"The products do not resolve this amplitude"))
+    all(Nemo.contains_zero,(b,c,a+f-2p)) || throw(DomainError(products,"Inconsistent PIV products"))
+    return (a-f)/(2d)
+end

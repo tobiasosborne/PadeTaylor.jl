@@ -150,3 +150,16 @@ end
     @test contains_zero(a.value-b.value) && contains_zero(a.derivative-b.derivative)
     @test_throws DomainError tronquee_state(e,48,(0,1,-1))
 end
+
+@testset "Lateral amplitude maps" begin
+    s = pii_left_stokes(0,0)
+    @test all(contains_zero,s .- (-1,1,0))
+    h = 2//7+im//9
+    @test contains_zero(pii_left_amplitude(1//3,pii_left_stokes(1//3,h))-h)
+    @test_throws DomainError pii_left_stokes(1//2,h)
+    P = piv_tronquee_products(1//3,-2//9,h)
+    @test contains_zero(piv_tronquee_amplitude(1//3,-2//9,P)-h)
+    @test all(contains_zero,P[2:3])
+    @test all(contains_zero,piv_tronquee_products(-1,0,h))
+    @test_throws DomainError piv_tronquee_amplitude(-1,0,P)
+end

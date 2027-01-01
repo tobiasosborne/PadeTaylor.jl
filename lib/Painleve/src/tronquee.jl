@@ -177,7 +177,7 @@ pii_tronquee_left(α::Number, h::Number; kwargs...) = tronquee(ODE(PII(α)), -im
 
 An atlas of a tronquée solution of Painlevé IV, `u″ = u′²/2u + 3u³/2 + 4zu² + 2(z² - α)u + β/u`, by its behaviour at infinity:
 
-- `c = -2`: `u ~ -2z` as `z → +∞`, where the solutions differ by multiples of `exp(-z²)` with a power of `z`,
+- `c = -2`: `u ~ -2z` as `z → +∞`, where the solutions differ by multiples of `z^(-2α) exp(-z²)`. See [`piv_tronquee_products`](@ref),
 - `c = -2//3`: `u ~ -2z/3` along `arg z = π/4`, where they differ by `exp(-|z|²/√3)`,
 - `c = ±√(-β/2)`, `power = -1`: `u ~ c/z` as `z → +∞`, with `exp(-z²)`, for `β ≠ 0`.
 
