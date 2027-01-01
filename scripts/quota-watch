@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Wait until something about quota needs the orchestrator, then print why and the table, and exit.
 
-    scripts/quota-watch [minutes=110] [claude floor=0.3] [codex floor, when Codex is in use, or -] [claude room]
+    scripts/quota-watch [minutes=110] [claude floor=0.3] [codex floor | - | off] [claude room | -] [codex room]
+
+The third argument: a floor while a Codex agent works; `-` to wait for a spent window to reset; `off` while a Codex
+agent is paused, when its session log says nothing new. With a codex room it ends when Codex's margin reaches it.
 
 With a claude room it also ends when the weekly margin reaches it: room for another worker. To wait for room alone, give a floor of -99.
 The Codex reading is the fresher of T3's cache and the newest Codex session log.
@@ -15,8 +18,10 @@ from datetime import datetime, timezone
 
 minutes = float(sys.argv[1]) if len(sys.argv) > 1 else 110
 claude_floor = float(sys.argv[2]) if len(sys.argv) > 2 else 0.3
-codex_floor = float(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3] != "-" else None
-claude_room = float(sys.argv[4]) if len(sys.argv) > 4 else None
+codex_arg = sys.argv[3] if len(sys.argv) > 3 else "-"
+codex_floor = float(codex_arg) if codex_arg not in ("-", "off") else None
+claude_room = float(sys.argv[4]) if len(sys.argv) > 4 and sys.argv[4] != "-" else None
+codex_room = float(sys.argv[5]) if len(sys.argv) > 5 else None
 CACHES = os.path.expanduser("~/.t3/caches")
 
 def weekly(name, prefix=None):
@@ -69,7 +74,9 @@ while time.time() - start < 60 * minutes:
                 f.write(f"{datetime.now():%m-%d %H:%M:%S}\tclaude {show(claude)}\tcodex {show(codex)}\n")
         except OSError:
             pass
-    if codex and codex_floor is None and codex["used"] < 60 and codex["age"] < 30:
+    if codex and codex_room is not None and codex["margin"] >= codex_room:
+        reason = "CODEX_ROOM"; break
+    if codex and codex_arg == "-" and codex["used"] < 60 and codex["age"] < 30:
         reason = "CODEX_RESET"; break
     if codex and codex_floor is not None and codex["margin"] < codex_floor and codex["age"] < 30:
         reason = "CODEX_LOW"; break
