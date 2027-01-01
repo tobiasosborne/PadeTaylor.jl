@@ -53,7 +53,7 @@ function _airy_state(k, left, digits, bits, tol, T)
     x = T(real(center(c)))
     return x, setprecision(() -> germ_at(_PII, c, big(x)), BigFloat, bits)
 end
-_wider(::Type{ComplexF64}, u) = complex(PadeTaylor.Twofold(u))
+_wider(::Type{ComplexF64}, u) = Complex(PadeTaylor.Twofold(real(u)), PadeTaylor.Twofold(imag(u)))
 _wider(T::Type, u) = T(u)
 _airy_atlas(g, tol, germ_tol, kernel) =
     Atlas(_PII, g; kernel, tol, germ_tol, scale = one(real(g.z)))

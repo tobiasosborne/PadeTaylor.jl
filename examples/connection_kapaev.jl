@@ -15,7 +15,7 @@ function compare_kapaev(x)
     y,p = liftpath(ODE(PI()),[zero(z),z],initial;punctures=(im,),order=190,tol=big"1e-160").state
     K = Nemo.AcbField(256)
     δ,δp = K(conj(y)-y),K(conj(p)-p)
-    a = pi_tronquee(z,im)
+    a = pi_tronquee_ray(z,im)
     println("x = ",x,"    |jump| = ",Float64(abs(δ)),
         "    leading |Δ|/jump = ",Float64(abs(1-a.leading/δ)),
         "    corrected |Δ|/jump ≤ ",Float64(abs(1-a.correction/δ),RoundUp))

@@ -1,6 +1,6 @@
 # The rotated base and the exponentially small term have distinct
 # enclosures. See kapaev.md for their normalizations and proofs.
-export pi_tronquee
+export pi_tronquee_ray
 
 function _positive_base(K,t,N)
     a = 4one(t)/25
@@ -49,7 +49,7 @@ function _exponential_term(base,t,k,C,J)
 end
 
 """
-    pi_tronquee(z, s; bits=256, order, degree)
+    pi_tronquee_ray(z, s; bits=256, order, degree)
 
 PI on the negative real ray with s₀=0 and s₋₁=s (entries 1 and 5
 of `stokes`). Return enclosed value and z derivative, the correction
@@ -57,7 +57,7 @@ to the rotated tritronquée s=0 and its derivative, and the leading
 Kapaev exponential. The correction retains relative accuracy even
 where the absolute error of the base exceeds it. See kapaev.md.
 """
-function pi_tronquee(z,s;bits=256,order=nothing,degree=nothing)
+function pi_tronquee_ray(z,s;bits=256,order=nothing,degree=nothing)
     R,K = Nemo.ArbField(bits),Nemo.AcbField(bits)
     x = -R(z)
     x > 0 || throw(DomainError(z,"Use negative real z"))

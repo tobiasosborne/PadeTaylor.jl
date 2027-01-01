@@ -22,7 +22,7 @@ function hastings_mcleod(; T::Type = Float64, tol = T === Float64 ? 1e-13 : T(10
     germ_tol, digits = _plane_tolerances(T, tol)
     left = Asymptotic(_PII, -im / sqrt(2), 1 // 2; direction = -1, amplitude = 1 / 2, digits = 2digits)
     line = setprecision(() -> _hastings_mcleod_line(left, digits), BigFloat, ceil(Int, 3.33 * 2digits) + 64)
-    return _pii_plane(zero(T), derivatives(line, big(0.0), Val(2)), line.correction, (_airy_sector(1), left), T, tol, germ_tol, kernel)
+    return _plane_atlas(_PII, zero(T), derivatives(line, big(0.0), Val(2)), line.correction, (_airy_sector(1), left), T, tol, germ_tol, kernel)
 end
 
 """
@@ -41,7 +41,7 @@ function ablowitz_segur(k::Real; T::Type = Float64, tol = T === Float64 ? 1e-13 
     0 < abs(k) < 1 || throw(ArgumentError("Ablowitz–Segur solutions have 0 < |k| < 1. Use `hastings_mcleod` or `pii_airy` for the others."))
     germ_tol, digits = _plane_tolerances(T, tol)
     x, g = _airy_state(k, 0.0, digits, ceil(Int, 3.33 * (1.8digits + 20)), 1e-20, T)
-    return _pii_plane(x, real.(g.state), maximum(abs, g.error), (_airy_sector(k),), T, tol, germ_tol, kernel)
+    return _plane_atlas(_PII, x, real.(g.state), maximum(abs, g.error), (_airy_sector(k),), T, tol, germ_tol, kernel)
 end
 # Continuation is good to tol up to log(tol/germ_tol) in the exponent t, and the series from log(1/tol) on.
 function _plane_tolerances(T, tol)
@@ -53,10 +53,10 @@ _airy_sector(k) = Asymptotic(_PII, 0, 0; amplitude = 0.3abs(Float64(k)))
 
 # Only one germ, close to the origin. Errors grow as exp(|t|) until a series takes over. From germs farther out a lineage
 # would leave its sector and come back, and then they grow twice.
-function _pii_plane(x, state, err, sectors, T, tol, germ_tol, kernel)
+function _plane_atlas(eq, x, state, err, sectors, T, tol, germ_tol, kernel)
     maker = Dispatch(Continuation(kernel), sectors...)
     g = Germ(Complex{T}(x), map(u -> _wider(Complex{T}, u), state); error = T(err))
-    A = Atlas(_PII, makechart(maker.continuation, _PII, g; tol = T(tol), germ_tol, value_scale = one(T));
+    A = Atlas(eq, makechart(maker.continuation, eq, g; tol = T(tol), germ_tol, value_scale = one(T));
               maker, tol = T(tol), germ_tol, scale = one(T))
     for m in sectors # out to infinity
         x = 1.0

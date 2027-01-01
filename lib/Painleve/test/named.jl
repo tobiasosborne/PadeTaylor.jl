@@ -1,5 +1,7 @@
 # Tests of src/named.jl and src/airy_edge.jl.
 
+import Nemo
+
 @testset "The tritronquée by name" begin
     A = pi_tritronquee()
     @test iscovered(cover!(A, Box(-6.0, 1.0, -3.0, 3.0)))
@@ -37,6 +39,33 @@ end
     C = ablowitz_segur(-0.5)
     cover!(C, Box(-4.0, 4.0, -4.0, 4.0))
     @test all(z -> abs(B(z) + C(z)) <= error_at(B, z) + error_at(C, z), (-3.5 + 0im, 1.0 + 2im, -2.0 - 3im))
+end
+
+@testset "A tronquée of Painlevé I" begin
+    s = 0.3 + 0.5im
+    A = pi_tronquee(s)
+    @test iscovered(cover!(A, Box(-8.0, 8.0, -8.0, 8.0)))
+    @test all(d -> d.matches, defects(A))
+    ps = poles(A)
+    @test length(ps) > 20 && all(p -> abs(angle(p.location)) > 2π / 5, ps)
+    @test all(z -> abs(A(conj(z)) - conj(A(z))) <= error_at(A, z) + error_at(A, conj(z)), (2.0 + 2im, 5.0 + 1im))
+    # Its Stokes multipliers, from germs in the pole field. `stokes` is for u″ = 6u² + z.
+    for z in (-5.0 + 1im, 1.0 - 6im)
+        g = germ_at(A.problem, argmin(c -> c.domain isa Disc ? abs(center(c) - z) : Inf, A.charts), z)
+        u, v = map(x -> complex(big(real(x)), big(imag(x))), g.state)
+        d = stokes(PI(), -big(z), (u, -v); bits = 128)
+        @test all(((k, x),) -> abs(ComplexF64(BigFloat(Nemo.midpoint(real(d[k]))), BigFloat(Nemo.midpoint(imag(d[k])))) - x) < 1e-15, ((1, 0), (5, s)))
+    end
+end
+
+@testset "The list of names" begin
+    t = named_solutions()
+    # Every name on the list exists, is exported and has a docstring.
+    for (call, _, _) in t
+        name = Symbol(first(split(call, "(")))
+        @test name in names(Painleve) && haskey(Base.Docs.meta(Painleve), Base.Docs.Binding(Painleve, name))
+    end
+    @test occursin("hastings_mcleod()", sprint(show, MIME("text/plain"), t))
 end
 
 @testset "Pole curves of the Airy edge" begin
