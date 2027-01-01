@@ -1,4 +1,4 @@
-# From the asymptotic condition to the first real pole of PI
+# From the asymptotic condition to the first real pole and pole-free sector of PI
 
 Run `scripts/validated/prove-tritronquee` from the checkout. Julia writes a
 Lean file of integers and proofs into a temporary directory. To retain it,
@@ -17,7 +17,12 @@ The certificate proves
   in PLAN V4 to absolute error 10⁻⁵⁰ at zero, and regularity on the full
   closed disc of radius 1/4 (stronger than the half-disc in the statement),
 * a real pole within 10⁻³⁰ of −2.384168769568816639299145852449
-  and analyticity at every real point to its right.
+  and analyticity at every real point to its right,
+* regularity on the entire open sector |arg z| < 4π/5, including zero.
+  The [compact certificate](tritronquee_sector.md#closing-the-compact-part-with-integers)
+  starts at the same origin enclosure. The [exterior proof](tritronquee_transport.md)
+  starts separately from the ray hypothesis. The final theorem is
+  `PadeTaylor.Validated.Tritronquee.sector`.
 
 ## Energy enclosures
 

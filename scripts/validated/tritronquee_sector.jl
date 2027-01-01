@@ -64,4 +64,4 @@ function compact(N; verbose=true)
     verbose && @show Float64(error)
     return rows
 end
-abspath(PROGRAM_FILE) == @__FILE__() && compact(72)
+abspath(PROGRAM_FILE) == @__FILE__() && compact(80)

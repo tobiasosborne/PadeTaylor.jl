@@ -6,7 +6,10 @@ $|\arg z|<4\pi/5$ and $|z|\ge4$ the solution is regular and
 $|u(z)|\le 4(1+|z|)$. This is a paper proof. The Lean reduction in
 [TritronqueeSector.lean](../../lean/PadeTaylor/Validated/TritronqueeSector.lean)
 takes such a bound even just at regular points. The compact part uses
-a separate exact integer check below.
+a separate exact integer check below. The [Lean proof](tritronquee_transport.md)
+uses a shorter route for the exterior. It transports the given meromorphic
+solution after a single algebraic subtraction. The two auxiliary small
+solutions constructed here are unnecessary for that proof.
 
 [Costin, Huang and Tanveer](https://arxiv.org/abs/1209.1009) proved the
 full conjecture. The argument here is arranged for a certificate from the
@@ -162,7 +165,7 @@ towards the imaginary axis or, on that axis, towards zero. Every parent
 still meets both integer inequalities.
 
 At centre $c=(i+\mathrm i j)/4$, put $w=4(z-c)$ and use
-$P=\sum_{k=0}^{72} p_k w^k/10^{60}$ with Gaussian integer coefficients.
+$P=\sum_{k=0}^{80} p_k w^k/10^{60}$ with Gaussian integer coefficients.
 The constant and linear terms are the value and the derivative in $w$
 of the parent polynomial at the corresponding unit step. At the root
 they are the given approximations to $u(0)$ and $u'(0)/4$. After
@@ -171,9 +174,9 @@ the script checks **all** the coefficients of
 \[
  16P''-6P^2+c+w/4
 \]
-through degree 144 by integer convolution. The sums of absolute real and
+through degree 160 by integer convolution. The sums of absolute real and
 imaginary parts bound $|P|$ by 3 and the residual by $10^{-39}$ throughout
-$|w|\le1$. The measured maxima are 2.123 and $4.267\cdot10^{-40}$
+$|w|\le1$. The measured maxima are 2.123 and $5.097\cdot10^{-45}$
 rounded upwards.
 
 Along a unit-speed radial segment in $z$ let
