@@ -256,3 +256,13 @@ end
     @test contains_zero(p-L.λ^2/3) && contains_zero(w+L.λ^3*L.A)
     @test contains_zero(L.a*L.Jb-L.b*L.J-4*parent(L.A)(im)*L.λ*Painleve._pi(L.A))
 end
+
+@testset "PIV elliptic constants" begin
+    e = PIV(1//4,-2//9)
+    s = stokes(e,1,(3//4,-1//4))
+    L = piv_boutroux(e,s,1//4)
+    @test all(contains_zero,piv_boutroux_products(L).-s.products[2:3])
+    a = piv_boutroux_state(big(10)^40,L)
+    @test radius(real(a.correction))+radius(imag(a.correction))<1//big(10)^30
+    @test -0.59614<real(a.scaled)<-0.59613
+end

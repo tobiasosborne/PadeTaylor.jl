@@ -51,4 +51,28 @@ theorem second (l A p V : K) (h : 8*A*(l^2-4*A)*V = 3) :
   · linear_combination (-p/9)*h
   · ring
 
+/-- The extra primitive T treats the linear equation parameter. -/
+theorem fourth (A p V : K) (h : 16*A*(8-27*A)*V = 3) (ha : A ≠ 0) :
+    let P := p^4+4*p^3+4*p^2+4*A*p
+    let dP := 4*p^3+12*p^2+8*p+4*A
+    let C := -2*p^2-4*p-6*A
+    let U := V*(4*p^3+40*p^2/3+(32/3-12*A)*p)
+    let dU := V*(12*p^2+80*p/3+32/3-12*A)
+    let dW := V*(8*p+32/3)
+    let T := 4*U/3-(p^2+2*p)/(6*A)
+    let dT := 4*dU/3-(2*p+2)/(6*A)
+    P*dU-dP*U/2+2*V*C*P = p/2 ∧ U*C+dW*P = -p/2 ∧
+      P*dT-dP*T/2+8*V*C*P/3 = -p^2 ∧
+      (2*P-p*dP)/4 = (-P-C*p)/2 ∧ 2*p*P-p^2*dP/2 = -C*p^2 := by
+  dsimp only
+  constructor
+  · linear_combination (p/6)*h
+  constructor
+  · linear_combination (-p/6)*h
+  constructor
+  · apply mul_left_cancel₀ ha
+    have hinv := mul_inv_cancel₀ ha
+    linear_combination (2*A*p/9)*h - (A*p*(2/3+p))*hinv
+  constructor <;> ring
+
 end PadeTaylor.Painleve.Boutroux
