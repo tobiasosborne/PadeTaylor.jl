@@ -281,4 +281,12 @@ end
     a = piv_boutroux_state(big(10)^40,L)
     @test radius(real(a.correction))+radius(imag(a.correction))<1//big(10)^30
     @test -0.59614<real(a.scaled)<-0.59613
+    M = piv_boutroux(e,s,1//4;ray=1)
+    t = stokes(PIV(-1//4,-2//9),-im,(-3im//4,-1//4))
+    @test all(contains_zero,piv_boutroux_products(M).*M.twist.-t.products[2:3])
+    for residue in (-1,1)
+        p = piv_boutroux_pole(M,big(10)^40;residue)
+        @test radius(real(p.position))+radius(imag(p.position))<1//big(10)^50
+        @test p.residue==residue && p.multiplicity==1
+    end
 end

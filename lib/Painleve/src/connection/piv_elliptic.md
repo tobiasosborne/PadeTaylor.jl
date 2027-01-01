@@ -246,3 +246,69 @@ To invert, solve the offset equation for l and the shift equation
 for log H. Exponentiation gives one of F,G and the product FG.
 Recovering the other by division reconstructs both adjacent
 products, with the same nonvanishing hypotheses as the forward map.
+
+## All eight open sectors
+
+For ω=i^j apply the calculation to Y(z)=q(ωz)/ω with parameters
+((−1)^j α,β). Here is the spectral identification for one step.
+Let A be the spectral matrix in stokes.jl, and A₁ that for Y.
+For q(iz)=iY, q′(iz)=Y′, put
+
+    G = [1               0]
+        [−2ξ−2z−Y        i].
+
+Then G′=A₁(ξ)G−G iA(iξ), differentiating in ξ. Indeed
+a=(Y′+Y²+2zY)/4 becomes a₁=a−Y(Y+2z)/2 and m₁=−m−1.
+The difference of the two lower left residue terms is
+2(a₁²−a²)/Y, cancelling (2z+Y)(a+a₁). The constant term
+remaining in that entry is −2. The other entries vanish
+by the same substitutions. Thus the normalized columns
+interchange up to fixed scalar factors. The reciprocal
+factors in adjacent Stokes multipliers cancel in the products.
+
+Each step shifts the spectral directions up by one quarter
+turn. When passing index 4 the actual product there is s₄s₅
+with s₅=exp(4πi m)s₁, since ray 1 at argument zero compares
+two first columns against a recessive second column. A pair
+entirely in the next turn has cancelling powers. This gives
+the factors in `twist` and also their inverse. The physical
+Q is unchanged, W and D acquire (−1)^j, and the pole residue
+is unchanged.
+
+## Isolating a pole of either sign
+
+Use the canonical frame and σ=±1. The limiting pole at
+T*=shift+n a+m b−σ b/3 has residue σ. Put q=1/Q,
+S=−q²W, g=D−2σ/q. Then
+
+    q′=S+q/(2T),    g′=2(σS−1−2q)/q²−6A−g/(2T),
+    S²=(1+2q)²+4A q³+[(2σ−2α)q²+g q³]/T−β q⁴/(2T²).
+
+Take the root through σ. Rationalization gives a regular system
+in q,g. Read at T=T*+0.29σ and compare to q₀=1/p. Write
+M=Re(conj(λ²)T*)−1, G=|g_entrance|+4 and
+ε=(2+2|α|+|β|+G)/M. Require M>100, |A|<0.35 and
+E=4(|q−q₀|_entrance+ε)<0.01.
+
+On T=T*+σh, 0≤h≤0.29, use the tube
+|q−y|≤0.1, y=(exp(2h)−1)/2<0.4. There |1+2q|≥0.8+2y
+and |q|≤y+0.1. Thus |4A q³/(1+2q)²|<0.07, and the extra
+terms in the square are at most ε|q|² while |g|≤G.
+The root has positive real part after multiplication by σ
+and |σS−1−2q|<0.12. These follow from the square root
+through one by division by the sum of roots. In particular
+|g′|<4. With the terms containing 1/T dropped the solution
+q₀ starting at zero stays within 0.29 exp(0.58)·0.12<0.063
+of y. On the tube the autonomous square root has derivative
+of modulus below 4 by direct differentiation. The remaining
+perturbation of q′ has modulus below ε. Check the entrance
+sign, then integrate back from the entrance. Gronwall gives
+|q−q₀|≤E since exp(4·0.29)<4, closing both tubes.
+
+At T* we now have |q|≤E. On the disc of radius 1/20 use
+|q|≤0.08 and |g|≤G. The same root estimates give |q′−σ|<1/5,
+|g′|<4, closing these bounds over the total path of length
+less than 0.35. Contraction of T↦T−σ q(T) gives one zero
+within 5E/4, unique on the whole disc by the derivative bound.
+At it q′=σ, hence Q, and also the physical solution, have
+a simple pole of residue σ.

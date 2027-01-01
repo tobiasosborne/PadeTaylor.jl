@@ -38,3 +38,26 @@ function check(φ,e,z,v)
 end
 check(1//4,PIV(1//4,-2//9),1,(.75,-.25))
 check(-1//8,PIV(1//3,1//5),1,(1.25,0.125im))
+
+function rotations()
+    e = PIV(1//5,-2//9)
+    s = stokes(e,1,(0.75,-0.25))
+    for ray in 0:3
+        r = stokes(PIV((-1)^ray//5,-2//9),(-im)^ray,(0.75*(-im)^ray,-0.25))
+        for φ in (1//4,-1//4)
+            L = piv_boutroux(e,s,φ;ray)
+            p = piv_boutroux_products(L)
+            a = p.*L.twist .- r.products[2:3]
+            @assert all(Nemo.contains_zero,a)
+            println("Quarter turns ",ray,",  φ = ",φ,", product discrepancy ",
+                Float64(maximum(abs,a),RoundUp))
+            for residue in (-1,1)
+                P = piv_boutroux_pole(L,big(10)^40;residue)
+                radius = Nemo.radius(real(P.position))+Nemo.radius(imag(P.position))
+                println("  residue ",residue,"   pole radius ",Float64(radius,RoundUp))
+                @assert radius<1//big(10)^50
+            end
+        end
+    end
+end
+rotations()

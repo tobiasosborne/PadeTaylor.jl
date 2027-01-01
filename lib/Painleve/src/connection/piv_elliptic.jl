@@ -75,20 +75,25 @@ end
 export piv_boutroux, piv_boutroux_leading
 
 """
-    piv_boutroux(e, data, φ; bits=256)
+    piv_boutroux(e, data, φ; ray=0,bits=256)
 
-Elliptic connection of PIV in the sectors 0<|φ|<π/4, using the
+Elliptic connection of PIV in the sectors 0<|φ|<π/4 relative to
+ω=i^ray, using the
 adjacent products of `stokes(e,...)`. The normalized elliptic
-argument is x²/2−shift. The two constants are shift and offset.
+argument is (x/ω)²/2−shift. The two constants are shift and offset.
 See piv_elliptic.md for the change of spectral frame.
 """
-function piv_boutroux(e::Equation{4},data,φ;bits=256)
+function piv_boutroux(e::Equation{4},data,φ;ray::Integer=0,bits=256)
     L = piv_boutroux_lattice(φ;bits)
     K = parent(L.λ)
     λ,π₁,i = L.λ,_pi(L.λ),K(im)
     α,β = K.(parameters(e))
+    ray = mod(ray,4)
+    indices = (mod1(2+ray,4),mod1(3+ray,4))
+    twist = map(j->j==4 ? exp(-2π₁*i*α) : one(i),indices)
+    P,Q = map((j,d)->1+d*K(data.products[j]),indices,twist)
+    α = (-1)^ray*α
     M = -α-1//2
-    P,Q = (1+K(data.products[j]) for j in (2,3))
     H = P*Q-1
     v = φ<0 ? P : Q
     Nemo.contains_zero(H*v) && throw(DomainError(data,"Degenerate PIV elliptic data"))
@@ -97,7 +102,7 @@ function piv_boutroux(e::Equation{4},data,φ;bits=256)
     J,Jb = L.J/λ^2,L.Jb/λ^2
     shift = (a*_ellog(H)-b*l)/(2π₁*i)+(M-1)*b/3
     offset = 4l/a+(2-2M)*(4π₁*i/(3a)-2//3)+2-2J*shift/a
-    return (;L...,a,b,J,Jb,Ω=a,c=b,shift,offset,α,β,lower=φ<0)
+    return (;L...,a,b,J,Jb,Ω=a,c=b,shift,offset,α,β,lower=φ<0,indices,twist,ω=i^ray)
 end
 
 function _piv_point(L,s)
@@ -121,7 +126,7 @@ end
     piv_boutroux_leading(t,L)
 
 The limiting elliptic value, derivative and energy correction
-at x=exp(iφ)√(2t) for L from `piv_boutroux`. Their balls include
+at x=ω exp(iφ)√(2t) for L from `piv_boutroux`. Their balls include
 evaluation error only, with no bound here on the finite-t remainder.
 """
 function piv_boutroux_leading(t,L)
@@ -129,7 +134,7 @@ function piv_boutroux_leading(t,L)
     t = K(t)
     s,n,m = _piv_cell(L,t)
     scaled,slope = _piv_point(L,s)
-    return (;z=L.λ*sqrt(2t),scaled,slope,correction=_piv_beta(L,s,n,m))
+    return (;z=L.ω*L.λ*sqrt(2t),scaled,slope=L.ω^2*slope,correction=L.ω^2*_piv_beta(L,s,n,m))
 end
 
 # A boundary estimate on the normalized torus. The excluded centres
@@ -218,7 +223,7 @@ export piv_boutroux_state
 """
     piv_boutroux_state(t,L;tiles=128)
 
-Enclose the PIV state at x=exp(iφ)√(2t) from its Stokes products.
+Enclose the PIV state at x=ω exp(iφ)√(2t) from its Stokes products.
 The return includes Q=q/x, W=q′/x² and the first energy correction.
 Requires a large time and clearance from the elliptic poles and
 turning points. See piv_elliptic.md for the two primitive bounds.
@@ -234,7 +239,9 @@ function piv_boutroux_state(t,L;tiles::Integer=128)
     scaled,w = _widen(p,u),_widen(r,V)
     correction = _widen(_piv_beta(L,s,n,m),Db+C*Dh)
     slope = w*sqrt(1+(scaled*(correction-2L.α*scaled)-L.β/(2T))/(T*w^2))
-    z = L.λ*sqrt(2t)
+    z = L.ω*L.λ*sqrt(2t)
+    slope *= L.ω^2
+    correction *= L.ω^2
     value,derivative = z*scaled,z^2*slope
     all(isfinite,(value,derivative)) || throw(DomainError(t,"Unresolved PIV state"))
     return (;z,value,derivative,scaled,slope,correction,phase_error=Dh,correction_error=Db)
@@ -246,7 +253,7 @@ export piv_boutroux_products, piv_boutroux_germ
     piv_boutroux_products(L;shift=L.shift,offset=L.offset)
 
 Invert both constants to the adjacent PIV products with Julia
-indices 2 and 3. Use `indices=(2,3)` with `inverse_monodromy`.
+indices `L.indices` (default 2 and 3). Use `indices=L.indices` with `inverse_monodromy`.
 """
 function piv_boutroux_products(L;shift=L.shift,offset=L.offset)
     K = parent(L.a)
@@ -258,7 +265,7 @@ function piv_boutroux_products(L;shift=L.shift,offset=L.offset)
     H = exp((2π₁*i*(z-(M-1)*L.b/3)+L.b*l)/L.a)
     F,G = L.lower ? (exp(l),(1+H)*exp(-l)) : ((1+H)*exp(l),exp(-l))
     all(isfinite,(F,G)) || throw(DomainError(z,"Unresolved PIV products"))
-    return F-1,G-1
+    return (F-1)/L.twist[1],(G-1)/L.twist[2]
 end
 
 """
@@ -269,7 +276,39 @@ connection, including the inverse time map in the enclosure.
 """
 function piv_boutroux_germ(z,L;kwargs...)
     x = Complex{BigFloat}(z)
-    v = parent(L.a)(x)/L.λ
+    v = parent(L.a)(x)/(L.ω*L.λ)
     real(v)>0 || throw(DomainError(z,"Use a point on the selected ray"))
     return _enclosed_germ(x,piv_boutroux_state(v^2/2,L;kwargs...))
+end
+
+export piv_boutroux_pole
+"""
+    piv_boutroux_pole(L,n,m;residue=1,tiles=128)
+    piv_boutroux_pole(L,t;residue=1,tiles=128)
+
+Enclose the unique PIV pole within 1/20 in t of the marked pole
+(shift+n a+m b−residue b/3)/λ². The second form selects a cell near t.
+"""
+function piv_boutroux_pole(L,n::Integer,m::Integer;residue::Integer=1,tiles=128)
+    residue in (-1,1) || throw(DomainError(residue,"PIV residue must be ±1"))
+    σ = Int(residue)
+    t = (L.shift+n*L.a+m*L.b-σ*L.b/3)/L.λ^2
+    T = real(t)-1
+    abs(L.A)<7//20 && T>100 || throw(DomainError(t,"Use a more distant regular lattice"))
+    h = σ*29//100
+    a = piv_boutroux_state(t+h/L.λ^2,L;tiles)
+    p,_ = _piv_point(L,h-σ*L.b/3)
+    q,q₀ = inv(a.scaled),inv(p)
+    real(-σ*q^2*L.ω^2*a.slope)>0 || throw(DomainError(n,"Unresolved entrance sign"))
+    G = abs(L.ω^2*a.correction-2σ/q)+4
+    ε = (2+2abs(L.α)+abs(L.β)+G)/T
+    err = 4*(abs(q-q₀)+ε)
+    err<1//100 || throw(DomainError(n,"Unresolved pole tube"))
+    time = _widen(t,5*err/4)
+    position = L.ω*L.λ*sqrt(2time)
+    return (;position,time,n,m,multiplicity=1,residue=σ,shift_error=5*err/4)
+end
+function piv_boutroux_pole(L,t;kwargs...)
+    _,n,m = _piv_cell(L,parent(L.a)(t))
+    return piv_boutroux_pole(L,n,m;kwargs...)
 end
