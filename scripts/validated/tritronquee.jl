@@ -23,6 +23,7 @@ function tail(io,n=40)
     println(io,"""
     import PadeTaylor.Validated.TritronqueeFirstPole
     import PadeTaylor.Validated.TritronqueeCompactGrid
+    import PadeTaylor.Validated.TritronqueeExterior
     namespace PadeTaylor.Validated.Tritronquee
     set_option maxRecDepth 8000
     set_option maxHeartbeats 0
@@ -56,5 +57,10 @@ if abspath(PROGRAM_FILE) == @__FILE__
       Compact.compact (Compact.checked RealRow.origin)
     #check compactSector
     #print axioms compactSector
+    /-- For u″ = 6 u² − z with the negative branch on the positive ray,
+    the open sector |arg z| < 4π/5, including zero, is free of poles. -/
+    theorem sector : TritronqueeSector := Boutroux.sector_of_compact compactSector
+    #check sector
+    #print axioms sector
     end PadeTaylor.Validated.Tritronquee""")
 end

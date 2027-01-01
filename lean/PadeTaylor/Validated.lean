@@ -20,4 +20,5 @@ public import PadeTaylor.Validated.TritronqueeModes
 public import PadeTaylor.Validated.TritronqueeBoutroux
 public import PadeTaylor.Validated.TritronqueeDirections
 public import PadeTaylor.Validated.TritronqueeLeft
+public import PadeTaylor.Validated.TritronqueeExterior
 public import PadeTaylor.Validated.TritronqueeCompactGrid

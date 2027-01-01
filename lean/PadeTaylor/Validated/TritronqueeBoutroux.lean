@@ -44,7 +44,7 @@ theorem Usq (ht : t ∈ slitPlane) : U t^2 = t := by
   rw [U,sq,← exp_add,add_halves,exp_log (slitPlane_ne_zero ht)]
 
 theorem Rfive (b : Scale) (t : ℂ) : R b t^5 = 25*U t^4/6912 := by
-  rw [R,U,mul_pow,← exp_nat_mul,← exp_nat_mul,← Complex.ofReal_pow,b.fifth]
+  rw [R,U,mul_pow,← exp_natCast_mul,← exp_natCast_mul,← Complex.ofReal_pow,b.fifth]
   push_cast
   ring_nf
 

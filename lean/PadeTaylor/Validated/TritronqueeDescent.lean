@@ -41,7 +41,7 @@ private theorem exp_le {w : ℝ} (hw : w ≤ 4) : Real.exp (1.01*w) ≤ 60 := by
   calc
     _ ≤ Real.exp (4*1 + 0.04) := Real.exp_le_exp.mpr (by linarith)
     _ = Real.exp 1 ^ 4 * Real.exp 0.04 := by
-      rw [Real.exp_add,← Real.exp_nat_mul]
+      rw [Real.exp_add,← Real.exp_natCast_mul]
       norm_num
     _ ≤ 2.72^4 * (1/(1-0.04)) := by
       gcongr
