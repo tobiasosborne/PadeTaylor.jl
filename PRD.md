@@ -58,6 +58,12 @@ The first instance is [a PI box](scripts/validated/painleve_box.md). Julia write
 certificate and Lean checks three poles and thirty decimal places beyond them (V2).
 The local pole charts in Julia now cover all six equations (V1).
 
+The second starts at infinity (V4). Lean's kernel checks that every real meromorphic solution of
+`u″ = 6u² − z` with the tritronquée's behaviour along the positive ray has no pole on `[0, ∞)` or
+in the closed disc `|z| ≤ 1/4`, and that `u(0)` and `u′(0)` are the known values to 50 decimal
+places (`scripts/validated/prove-tritronquee`). Its first pole to 30 places is stated in Lean and
+not yet proved; that such a solution exists is the classical theorem of V3, not yet in Lean.
+
 ### 2. The inversion: from singularities to the law
 
 This is the question of [Spectral Universality](https://github.com/tobiasosborne/spectral-universality):
