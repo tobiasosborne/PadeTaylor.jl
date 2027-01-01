@@ -1,12 +1,12 @@
-# From the positive ray to the whole exterior sector
+# From the positive ray to the whole tritronquée sector
 
 The sign is $u''=6u^2-z$. Assume exactly the hypotheses of
 $\,\texttt{Tritronquee}\,$ in Lean. Then for
 $|\arg z|<4\pi/5$ and $|z|\ge4$ the solution is regular and
 $|u(z)|\le 4(1+|z|)$. This is a paper proof. The Lean reduction in
 [TritronqueeSector.lean](../../lean/PadeTaylor/Validated/TritronqueeSector.lean)
-takes such a bound even just at regular points. The compact part still
-needs a certificate.
+takes such a bound even just at regular points. The compact part uses
+a separate exact integer check below.
 
 [Costin, Huang and Tanveer](https://arxiv.org/abs/1209.1009) proved the
 full conjecture. The argument here is arranged for a certificate from the
@@ -141,4 +141,49 @@ of the cut plane, since $|x|<6$ and $y<4$ imply $r^2<52$.
 There $|H|\le15$, which gives the claimed growth bound on returning
 to $|z|\ge4$. In particular no algebraic asymptotic estimate uniform
 up to a Stokes ray has been assumed.
+
+
+## Closing the compact part with integers
+
+Run `scripts/cap julia scripts/validated/tritronquee_sector.jl`.
+The inputs are the two integers in the conclusion of the Lean proof
+`RealRow.origin`, each with an absolute error of $10^{-50}$ after
+division by $10^{50}$. This calculation uses no spectral data and no
+floating-point steps in the checks. The printed ratios alone are rounded.
+
+By reflection take $y=\Im z\ge0$. If $\Re z=x<0$ in the sector,
+$y\ge(-x)\tan(\pi/5)\ge-.7x$ since $\tan^2(\pi/5)=5-2\sqrt5>.49$.
+Round $(4x,4y)$ to the nearest integers $(i,j)$. Then
+$7i+10j\ge-9$ and $i^2+j^2\le(16+1/\sqrt2)^2<280$.
+The 375 centres with $j\ge0$, $7i+10j\ge-9$, $i^2+j^2\le280$,
+on the quarter-unit lattice, are covered by the check. The closed discs of radius $1/4$ cover the desired set,
+including the seam. The parent of a centre goes one lattice step
+towards the imaginary axis or, on that axis, towards zero. Every parent
+still meets both integer inequalities.
+
+At centre $c=(i+\mathrm i j)/4$, put $w=4(z-c)$ and use
+$P=\sum_{k=0}^{72} p_k w^k/10^{60}$ with Gaussian integer coefficients.
+The constant and linear terms are the value and the derivative in $w$
+of the parent polynomial at the corresponding unit step. At the root
+they are the given approximations to $u(0)$ and $u'(0)/4$. After
+solving for each successive coefficient by nearest integer rounding,
+the script checks **all** the coefficients of
+\[
+ 16P''-6P^2+c+w/4
+\]
+through degree 144 by integer convolution. The sums of absolute real and
+imaginary parts bound $|P|$ by 3 and the residual by $10^{-39}$ throughout
+$|w|\le1$. The measured maxima are 2.123 and $4.267\cdot10^{-40}$
+rounded upwards.
+
+Along a unit-speed radial segment in $z$ let
+$E=\max(|u-P|,|u'-4P'|/8)$. While $E\le1$ the first error has upper
+derivative at most $8E$ and the second at most
+$(6(2\cdot3+1)E+10^{-39})/8$. Thus over length $1/4$,
+$E_{\rm out}\le 8(E_{\rm in}+10^{-39})$ by Gronwall and $e^2<8$.
+Even 23 parent steps and a final full disc give less than $10^{-17}$.
+The strict improvement closes the bootstrap. Boundedness excludes a
+pole at a first stopped point, including an endpoint of a segment.
+This proves regularity throughout the compact part conditional only on
+the checked integer computations and the origin enclosure.
 
