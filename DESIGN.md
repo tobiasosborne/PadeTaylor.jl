@@ -497,3 +497,13 @@ are independent of the [conformal block sums](lib/Painleve/src/connection/blocks
 for τ. The overlap with an existing atlas is constructed as in §4.
 The finite continuation estimates used on this overlap retain the
 status described in §3.
+
+**A complete ray.** For P III and P V `connection_ray(e,data)`
+takes the spectral marking through the zero chart and an ordinary
+log atlas to a distant regular germ. The local inversion at that
+germ selects the [P III](lib/Painleve/src/connection/piii_waves.md)
+or [P V](lib/Painleve/src/connection/pv_waves.md) oscillator.
+The finite charts handle intervening poles and the asymptotic
+charts cover unbounded distances where their majorant tests pass.
+The construction and the error inherited by the outer amplitudes
+are described in [the ray notes](lib/Painleve/src/connection/ray.md).
