@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Generate the theorem on the positive half-ray and check it in the kernel.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+scripts/cap julia scripts/validated/tritronquee.jl > "$work/CheckedTail.lean"
+cd lean
+../scripts/cap lake build PadeTaylor.Validated.TritronqueeGerm
+../scripts/cap lake env lean "$work/CheckedTail.lean"
