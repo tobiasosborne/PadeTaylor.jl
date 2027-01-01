@@ -1,0 +1,29 @@
+/* Type and layout on the tokens. Sizes for a screen; print.css sets them in points. */
+@import url("tokens.css");
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--ground); -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 19px/28px var(--font-text); font-variant-numeric: lining-nums; hanging-punctuation: first; }
+h1 { font: 650 44px/1.08 var(--font-title); letter-spacing: .01em; margin: 0 0 16px; text-wrap: balance; }
+h2 { font: 650 23px/1.2 var(--font-title); letter-spacing: .01em; margin: 0 0 10px; text-wrap: balance; }
+h3, .label { font: 600 13px/1.4 var(--font-title); letter-spacing: .02em; margin: 0 0 4px; }
+.caps { font: 500 20px/1.36 var(--font-title); letter-spacing: var(--track); text-transform: uppercase; margin: 0 0 2px; }
+.half { font: 600 16px/1.4 var(--font-title); letter-spacing: .015em; margin: 0 0 12px; }
+.tight { font: 400 20px/1.1 var(--font-tight); letter-spacing: .03em; text-transform: uppercase; }
+p { margin: 0 0 12px; text-wrap: pretty; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .18em; }
+a:hover { text-decoration-thickness: 2px; }
+math { font-family: var(--font-math); font-size: 1.04em; }
+.n:not(text, tspan) { font: italic 500 .9em/1.4 var(--font-sounding); white-space: nowrap; }
+code, pre { font-family: var(--font-code), var(--font-text); }
+code { font-size: .92em; }
+pre { font-size: 15px; line-height: 23px; margin: 16px 0; padding: 10px 0; border: solid var(--ink); border-width: 1px 0; overflow-x: auto; }
+pre .c { color: var(--stylus-text); }
+table { border-collapse: collapse; width: 100%; }
+td, th { padding: 2px 0; vertical-align: baseline; text-align: left; font-weight: inherit; }
+td:last-child { text-align: right; font: italic 500 .88em/1.5 var(--font-sounding); white-space: nowrap; }
+tr + tr td { border-top: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); }
+sup, sub { font-size: .68em; line-height: 0; }
+button, select { font: 600 13px/1 var(--font-title); color: var(--ink); background: transparent; border: 1px solid var(--ink); border-radius: 0; padding: 7px 10px; }
+button { cursor: pointer; }
+button:hover, button[aria-pressed=true] { background: var(--ink); color: var(--ground); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
