@@ -143,6 +143,7 @@ void main() {
       else { vec2 g = vec2(mod(s + (deep > 0.2 ? 0.085 : 0.0), 0.17) - 0.085, mod(deep, 0.2) - 0.1); col = mix(col, uInk, step(deep, 0.4) * (1.0 - smoothstep(0.026, 0.036, length(g)))); }
     }
   }
+  if (vLog < -59.0) col = uUnread;
   float edge = min(deep, abs(vPos.z - vAlong.y)) / wz;
   col = mix(col, uShore, max(cover(edge, 2.6), cover(min(s, 2.0 * uL - s) / ws, 2.6)));
   frag = vec4(col, 1.0);

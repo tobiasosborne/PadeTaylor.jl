@@ -181,6 +181,7 @@ let grid = null;                       // the reads over the window: N, the text
 let errors = null;                     // the error maps over the box, once they have arrived
 let lnS = 0, sRel = NaN, scaledAt = NaN;
 let fit = [0, 1, 0];                   // the heights of the window are drawn as (h − fit[0]) fit[1] + fit[2]
+let spacing = 1;                       // the least distance of two poles
 let base = 1;                          // the steps of depth are at base × 1/2, 1, 2, 4, 8, 16
 let finer = 0;                         // the contours are 2^finer times as close as in the whole box
 const pairOut = new Float64Array(4);
@@ -507,7 +508,7 @@ function buildDecal() {
   if (opt.discs) {
     // Where hundreds of discs are in sight their rims give way to the map
     let n = 0; for (let c = 0; c < atlas.count; c++) if (seen(atlas.cx[c], atlas.cy[c], 0)) n++;
-    if (sheetly()) g.globalAlpha = clamp(60 / n, 0.16, 1);
+    if (sheetly()) g.globalAlpha = clamp(90 / n, 0.34, 1);
     g.lineWidth = Z / 1300; g.strokeStyle = sheetly() ? ink : 'rgba(255,255,255,0.55)'; g.fillStyle = sheetly() ? ink : 'rgba(255,255,255,0.9)';
     for (let c = 0; c < atlas.count; c++) {
       const x = atlas.cx[c], y = atlas.cy[c], r = atlas.radius[c];
@@ -517,12 +518,13 @@ function buildDecal() {
     }
   }
   g.globalAlpha = 1;
+  const dot = Math.min(0.13, 0.16 * spacing * K);   // poles that stand close get smaller marks
   if (opt.poles) for (const p of meta.poles) {
     if (!seen(p[0], p[1], 0)) continue;
     const dark = p[5] !== null && p[5] < 0;   // a simple pole of residue −1
     if (sheetly()) {
-      g.beginPath(); g.arc(X(p[0]), Y(p[1]), (dark ? 0.11 : 0.13) * k, 0, 2 * Math.PI);
-      if (dark) { g.lineWidth = 0.05 * k; g.strokeStyle = red; g.stroke(); } else { g.fillStyle = red; g.fill(); }
+      g.beginPath(); g.arc(X(p[0]), Y(p[1]), (dark ? 0.85 : 1) * dot * k, 0, 2 * Math.PI);
+      if (dark) { g.lineWidth = 0.38 * dot * k; g.strokeStyle = red; g.stroke(); } else { g.fillStyle = red; g.fill(); }
       continue;
     }
     g.beginPath(); g.arc(X(p[0]), Y(p[1]), 0.10 * k, 0, 2 * Math.PI);
@@ -848,6 +850,7 @@ async function load(k, view) {
   // The scale of the sphere: that of the atlas, or the typical modulus where the solution is larger throughout
   setWindow(home.cx, home.cy, home.half);
   const t = typical(sample(200));
+  spacing = Infinity; meta.poles.forEach((p, i) => { for (let j = 0; j < i; j++) spacing = Math.min(spacing, Math.hypot(p[0] - meta.poles[j][0], p[1] - meta.poles[j][1])); });
   base = 2 ** Math.round(Math.log2(t / 1.5));
   sRel = (t > 2 * meta.scale ? t : meta.scale) / t; scaledAt = NaN;
   setWindow(...firstWindow());
