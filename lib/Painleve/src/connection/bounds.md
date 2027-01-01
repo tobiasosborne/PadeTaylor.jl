@@ -153,3 +153,42 @@ gauge leaves their diagonal entries and the product of the two shears
 unchanged. For both PIII and PV ray labels use the principal argument
 of pz and cz (kz for PV). In μ subtract π explicitly to keep the marking
 continuous across the positive real deformation axis.
+
+## Local inversion with a radius
+
+Use two independent scalar data as local coordinates, for example the
+two vanishing Stokes multipliers of the tritronquée. Let f be the
+direct map minus the target. Failure of a particular coordinate pair
+to give an invertible Jacobian need not be a singularity of the inverse
+problem. At a pole move the evaluation point and use an ordinary germ
+of a Padé chart that covers the pole.
+
+Newton iteration is only a way of guessing a centre c. Here is a
+separate test of that centre, including uncertainty in the target.
+Use complex max norms. Enclose f on the polydisc c+B(R) by the direct
+algorithm with both input radii R. Throughout, the parameters, sectors,
+evaluation point and marking are fixed. The finite transports depend
+holomorphically on the state by Picard iteration. For the exterior
+Volterra series, take the higher rounded correction coefficients fixed
+throughout this ball, keeping the low order cancellations exact. The
+same uniform integral bound then proves holomorphic dependence by
+normal convergence. Denominators in all the gauges and ratios must
+exclude zero. Let M bound the variation from f(c) on this polydisc.
+
+Use the forward secants of step δ in both coordinates as a matrix S.
+Cauchy on the line c+ζv for each unit direction bounds the remainder
+at distance t after the linear part by
+
+    L(t) = M (t/R)² / (1−t/R).
+
+Consequently the norm of the Jacobian minus S is at most 2L(δ)/δ.
+For 2r and δ smaller than R, verify that
+
+    ‖S⁻¹‖ (‖f(c)‖ + L(2r) + 4r L(δ)/δ) < r/2.
+
+Then h ↦ h−S⁻¹f(c+h) sends B(2r) into B(r/2). Cauchy on radius r
+in every direction from B(r) makes it a contraction there. This proves
+existence and uniqueness in c+B(r), for every target in the input
+boxes. It says nothing about other branches or additional redundant
+data. The returned radius is absolute in both u and v. Grow the atlas
+from this germ with the ordinary inherited error of DESIGN §3.

@@ -74,7 +74,7 @@ makes them harder.
 | | `main` computes | checked against | State |
 |---|---|---|---|
 | K1 | Stokes multipliers of PI, PII and PIV from a germ, with Arb enclosures | tritronquée, Airy Fredholm determinants, trace of local monodromy | `examples/connection.jl`, 256 bits. PI (i,i,0,0,i) within 2.7e-75, largest L¹ radius 1.7e-61. PII (−k,k,0) for k=3/4 and 1 within 8.2e-76, radius at most 5.0e-63. Trace laws for inhomogeneous PII and PIV to 4.7e-74. Real Ablowitz–Segur amplitude and phase from k in balls |
-| K2 | Stokes and finite monodromy of PIII and PV, enclosed PVI character | local traces and independent nonlinear transport | open |
+| K2 | Stokes and finite monodromy of PIII and PV, enclosed PVI character | local traces and independent nonlinear transport | `examples/connection_regular.jl`, 256 bits. PIII, PV and PVI trace defects below 9.1e-74. Invariant changes over a complex step 3.9e-75, 1.3e-73 and 1.7e-74 respectively, all within their enclosures (largest radius 1.8e-66). Nondegenerate parameters and regular residue gauges |
 | K3 | Invert monodromy to germs, charts at the fixed singularities, connection constants | round trips and named solutions | open |
 | K4 | Isomonodromy through pole fields | direct maps at distant points of one atlas | open |
 
