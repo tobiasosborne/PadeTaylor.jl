@@ -9,6 +9,13 @@
 end
 
 @testset "Solutions of Painlevé II from their Airy tails" begin
+    # The first iterate of the Airy resolvent on [0,0.1]² alone adds
+    # > 7e-11 to 10^12 Ai(13). The linear tail misses this on both paths.
+    q = pii_airy(1e12)
+    for z in (13.0, complex(13.0))
+        y, err = value_and_error(q, z)
+        @test real(y) - err > 0.003981776078833335 + 7e-11
+    end
     # Hastings–McLeod at the origin (Prähofer and Spohn)
     A = pii_airy(1)
     @test iscovered(cover!(A, Segment(center(A[1]), complex(-2.0))))
