@@ -140,3 +140,27 @@ function mccoy_tracy_wu(λ;bits=256)
     A = exp(-3σ*log(R(2)))*Nemo.gamma((1-σ)/2)/Nemo.gamma((1+σ)/2)
     return CriticalChart(PIII(0,0,1//4,-1//4),σ,A;bits)
 end
+
+# Convert Arb enclosures to an atlas germ. Include the conversion itself
+# even when the caller uses fewer BigFloat bits than the source.
+function _enclosed_germ(z,result)
+    t = Complex{BigFloat}(z)
+    K = Nemo.AcbField(precision(BigFloat))
+    boxes = K(result.value),K(result.derivative)
+    state = _ordinary.(boxes)
+    err = maximum(BigFloat(abs(b-K(x)),RoundUp) for (b,x) in zip(boxes,state))
+    isfinite(err) || throw(DomainError(z,"Unresolved critical germ"))
+    return Germ(t,state;error=err)
+end
+
+"""
+    germ_at(chart::CriticalChart, t; turns=0, order=nothing)
+
+Read a germ in the chart's local coordinate, with the larger of the
+two absolute state enclosures as its inherited error. Seed an atlas with
+`Atlas(ODE(chart.equation),germ_at(chart,t); ...)`.
+"""
+function PadeTaylor.germ_at(c::CriticalChart,t::Number;kwargs...)
+    z = Complex{BigFloat}(t)
+    return _enclosed_germ(z,critical_state(c,z;kwargs...))
+end

@@ -41,3 +41,10 @@ end
     @test contains_zero(a.value-b.value) && radius(a.value) < 1e-30
     @test contains_zero(a.derivative-b.derivative) && radius(a.derivative) < 1e-30
 end
+
+@testset "A critical chart seeds continuation" begin
+    c = CriticalChart(PIII(1,0,0,0),1//2,1)
+    g = germ_at(c,big"1e-10")
+    @test 0 < g.error < 1e-45
+    @test abs(g.state[1]-sqrt(g.z)/(1-2g.z*sqrt(g.z)/9)^2) <= g.error
+end

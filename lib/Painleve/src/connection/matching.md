@@ -55,7 +55,7 @@ Indeed the upper entry satisfies
 u″+u′/x=(1/4+(m+1/2)/x+h²/x²)u. Use Tricomi U with parameters
 (h−m,1+2h,−x) and (1+m+h,1+2h,x), respectively, extracting
 exp(x/2)(−x)^h exp(−iπm) and (m+h)exp(−x/2)x^h.
-These entries follow from the two powers at zero.
+These entries follow from [the two powers at zero](https://dlmf.nist.gov/13.2.E42).
 
 For the inner system first set c=1. The lower entries in the infinity
 basis have exponents r=h−1,−h with factors gᵣ=1/(1−2h),1.
@@ -64,7 +64,7 @@ Writing r′ for the other exponent they are
     gᵣ λ^r (1−1/λ)^B ₂F₁(A+B−r,−A+B−r;1+r′−r;1/λ).
 
 This follows by eliminating the upper entry (the lower off-diagonal
-is −1/(λ(λ−1))). Gauss continuation to zero through the upper half
+is −1/(λ(λ−1))). [Gauss continuation](https://dlmf.nist.gov/15.8.E2) to zero through the upper half
 plane gives the matrix D with rows u=A,−A and columns r:
 
     D[u,r] = gᵣ exp(iπ(r−u)) Γ(1+r′−r) Γ(−2u)
