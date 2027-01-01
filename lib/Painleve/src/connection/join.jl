@@ -148,3 +148,23 @@ end
 function monodromy_data(e::Equation{6},C::ConnectedSurface{<:PVISurface},z;sheet=SheetWord(),kwargs...)
     return monodromy_data(e,germ_at(C,z;sheet);kwargs...)
 end
+
+"""
+    inverse_monodromy(e, z, data::NamedTuple; bits=256, indices, ...)
+
+For PIII, PV and PVI start from the full marked data returned by
+`monodromy_data`. Construct the power chart and extend it to z on the
+principal sheet, then certify the inverse of the two selected local
+coordinates there. Use a positive real marking for III,V and |z|<1
+for VI. The output certificate is independent of bridge errors.
+"""
+function inverse_monodromy(e::Union{Equation{3},Equation{5},Equation{6}},z,data::NamedTuple;
+        bits=256,indices=_indices(e),kwargs...)
+    e isa Equation{6} && abs(z)>=1 && throw(DomainError(z,"Use |z|<1 for the zero chart"))
+    c = monodromy_chart(e,data;bits)
+    B = critical_atlas(c;radius=abs(z),tol=big"1e-20",germ_tol=big"1e-30",kernel=PadeKernel(26,26))
+    seed = germ_at(B,z).state
+    mark = e isa Equation{6} ? (;theta=data.theta) : (;)
+    target = monodromy_coordinates(e,data;indices)
+    return inverse_monodromy(e,z,target;seed,bits,indices,mark...,kwargs...)
+end
