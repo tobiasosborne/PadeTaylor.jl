@@ -76,3 +76,39 @@ to the incoming column. This separates rounding of the recurrence from
 uncertainty in the initial value. Interval operations include input and
 rounding errors. When the input is a numerical atlas the statement is
 conditional on its state error, as for every other chart.
+
+## Frames and trace laws
+
+Use σ=diag(1,−1). All deformation matrices B below satisfy
+$A_z-B_λ+[A,B]=0$. Number columns by the lifted rays in the Julia
+docstring. At each change of basis the old and new columns with the
+same formal exponent differ by a multiple of the shared column.
+The determinant normalization follows by taking the limit between the
+recessive sectors (equivalently the usual unitriangular Stokes theorem).
+The computation divides determinants and does not assume this identity.
+
+* PI has $A=[-v,2λ²+2uλ+z+2u²;2(λ-u),v]$,
+  $B=[0,λ+2u;1,0]$. At λ=s² remove
+  diag(√s,1/√s)[1,1;1,−1]. This gives precisely C in the code,
+  φ=4s⁵/5+zs. The shear contributes −1/(2s) in both off-diagonals.
+  Our positive z convention reflects the tritronquée oracle. The two
+  vanishing multipliers and the three i's use the normalization of
+  [Kapaev](https://arxiv.org/abs/nlin/0404026).
+* PII has $A_{11}=-i(4λ²+z+2u²)$,
+  $A_{12,21}=4λu±2iv-α/λ$ and $B=[-iλ,u;u,iλ]$.
+  Thus φ=−i(4λ³/3+zλ). Negating λ exchanges the two components, so
+  the multipliers repeat after three rays. The trace of the half-turn
+  composed with that exchange gives
+  $s_0+s_1+s_2+s_0s_1s_2=2i\sin(πα)$, also at resonance by continuity.
+  The Airy data are (−k,k,0) in this gauge.
+* PIV has $A=(λ+z)σ+Q+R/λ$, $B=λσ+Q$. Write
+  $Q=[0,U;V,0]$, $R=[a,b;c,-a]$. Zero curvature gives
+  U′=−2zU+2b, V′=2zV−2c and R′=[Q,R], hence
+  $m=a+UV/2$, $θ²=a²+bc$ are constants. Set u=−2b/U.
+  Then u′=u²+2zu+4a and
+  a′=2(a²−θ²)/u+u(m−a). Eliminating a gives exactly
+  α=−1−2m, β=−8θ². The phase is λ²/2+zλ+m log λ.
+  Resetting U to one conjugates the shears by a diagonal matrix.
+  Consecutive products are unchanged. The product of four shears times
+  exp(−2πimσ) has trace 2cos(2πθ), since it represents a negative
+  loop about zero in the initial basis.

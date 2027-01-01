@@ -30,8 +30,7 @@ Done means all of the following. The letters and numbers are the targets of `PLA
    line and on grids. (E5; τ in L1.)
 5. **The connection problem as a function.** From the data of a solution at one end (its
    asymptotic parameters, its monodromy or Stokes data) to its data at the other, checked against
-   the known connection formulae. (M3 has the Stokes constant of P I. The connection maps have no
-   target yet.)
+   the known connection formulae. (M3 has the Stokes constant of P I. The connection maps are K1 to K4.)
 6. **Transformations.** A Bäcklund transformation acts on an atlas and agrees with the atlas built
    directly. (L3.)
 7. **Trust.** Every solution above is checked on `main` against an oracle built independently, and

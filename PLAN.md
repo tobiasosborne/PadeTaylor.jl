@@ -69,6 +69,15 @@ makes them harder.
 | L2 | The pole fields of the rational solutions of P II to P VI. | the roots of the Yablonskii–Vorob'ev, Umemura and Okamoto polynomials, to `1e-12` | Oracles done: `examples/painleve_rational_oracle.jl`, exact polynomials with ODE residual exactly zero (P II `n = 30`, P IV Okamoto `n = 19`, …), roots enclosed to `1e-137`. Atlases done: `examples/painleve_rational_atlas.jl`, six cases from P II `n = 10` to P VI `n = 10`: 276 of 276 poles to `5.6e-16`, residues to `1.2e-14`, reads to `4.6e-15`, 81 to 657 charts |
 | L3 | A Bäcklund transformation applied to an atlas agrees with the atlas of the transformed equation built directly. | `compare`, within the stated errors | open |
 | L4 | The classical solutions: Airy for P II, Bessel for P III, parabolic cylinder for P IV, Kummer for P V, hypergeometric for P VI. | `SpecialFunctions` and 256-bit series | Closed forms done: Hankel determinants up to 11 × 11 in any precision, ODE residual below `1e-72` at 256 bits, poles to 50 digits (193 checks). Atlases done: `examples/painleve_classical_atlas.jl`, twelve cases with `n` up to 3: 229 of 229 poles to `5.4e-16` (with `n = 1` the 69 of the first trial), reads to `5.5e-15`, 39 to 188 charts |
+## K: connection maps (PRD goal 5)
+
+| | `main` computes | checked against | State |
+|---|---|---|---|
+| K1 | Stokes multipliers of PI, PII and PIV from a germ, with Arb enclosures | tritronquée, Airy Fredholm determinants, trace of local monodromy | `examples/connection.jl`, 256 bits. PI (i,i,0,0,i) within 2.7e-75, largest L¹ radius 1.7e-61. PII (−k,k,0) for k=3/4 and 1 within 8.2e-76, radius at most 5.0e-63. Trace laws for inhomogeneous PII and PIV to 4.7e-74. Real Ablowitz–Segur amplitude and phase from k in balls |
+| K2 | Stokes and finite monodromy of PIII and PV, enclosed PVI character | local traces and independent nonlinear transport | open |
+| K3 | Invert monodromy to germs, charts at the fixed singularities, connection constants | round trips and named solutions | open |
+| K4 | Isomonodromy through pole fields | direct maps at distant points of one atlas | open |
+
 ## S: the science the package is for
 
 The programme is [Spectral Universality](https://github.com/tobiasosborne/spectral-universality):
