@@ -2,6 +2,12 @@ module TestAtlasGrowth
 using PadeTaylor
 using Test
 
+@testset "A corner of a second component with only one disc" begin
+    cover = Cover(UnionDomain([Point(0.0), Point(4.0)]), [Disc(0.0, 1.0)])
+    v = PadeTaylor.Vertex(PadeTaylor.CORNER, 2; piece=1)
+    @test PadeTaylor._location(cover, v) == 4.0
+end
+
 @testset "Cover-driven continuation" begin
     eq = ODE((z, u, v) -> -u; order=2)
     seed() = Atlas(eq, Germ(0.0im, (0.0, 1.0)); kernel=TaylorKernel(), order=26, tol=1e-10)
