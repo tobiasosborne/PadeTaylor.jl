@@ -1,0 +1,52 @@
+# scripts/cap julia --project=lib/Painleve examples/connection_critical.jl
+using Painleve, PadeTaylor
+import Nemo
+K = Nemo.AcbField(256)
+width(x) = Float64(Nemo.radius(real(x))+Nemo.radius(imag(x)),RoundUp)
+mid(x) = complex(BigFloat(real(x)),BigFloat(imag(x)))
+
+# Two exact solutions with different branches. III reduces to Liouville
+# in log t. For V, (√q−1)/(√q+1) is a power when all parameters vanish.
+t = big"1e-14"
+for turns in (0,1)
+    ρ = K(2//5)
+    x = exp(ρ*(log(K(t))+2turns*K(im)*Nemo.const_pi(Nemo.ArbField(256))))
+    a = K(t)*x/(2*(1+ρ)^2)
+    for (e,q) in ((PIII(1,0,0,0),x/(1-a)^2),(PV(0,0,0,0),((1+x/4)/(1-x/4))^2))
+        d = critical_state(CriticalChart(e,2//5,1),t;turns)
+        println(e,"    turn ",turns,"   |Δ| = ",Float64(abs(mid(d.value-q))),"   radius ",width(d.value))
+        @assert Nemo.overlaps(d.value,q) && width(d.value)<1e-40
+    end
+end
+
+# Generic PVI. Independent nonlinear transport in the log of t and q.
+# This is the change of variables of examples/pvi_character.jl.
+function compare_jimbo()
+    a,b,c,d = (complex(13,3)//64,21//64,17//64,13//16)
+    θ = (a,b,c,d)
+    α,β,γ,δ = (d-1)^2/2,-a^2/2,c^2/2,(1-b^2)/2
+    e = PVI(α,β,γ,δ)
+    q,v = complex(big"53.0",big"13.0")/64,complex(big"35.0",-big"11.0")/64
+    τ = big"0.5"
+    data = monodromy_data(e,τ,(q,v);theta=θ)
+    chart = jimbo_chart(data)
+    s = -big"48.0"
+    f = critical_state(chart,exp(s);order=22)
+    eq = System(2) do l,u
+        h,w = u
+        z,Q,r = exp(l),exp(h),exp(l-h)
+        dw = (Q/(Q-1)+r/(1-r))*w^2/2-(z/(z-1)+r/(1-r))*w+
+            (Q-1)*(1-r)/(z-1)^2*(α*Q+β*r+γ*Q*(z-1)/(Q-1)^2+δ*r*(z-1)/(1-r)^2)
+        (w,dw)
+    end
+    p = liftpath(eq,[log(τ),s],(log(q),τ*v/q);punctures=(0,),order=128,tol=big"1e-70")
+    h,w = p.state
+    lead = mid(chart.amplitude*exp(chart.exponent*K(s)))
+    println("PVI   leading relative error ",Float64(abs(lead/exp(h)-1)),
+        "   order ",f.order,"  ",Float64(abs(mid(f.value)/exp(h)-1)),
+        "   relative radius ",width(f.value/exp(h)))
+    @assert Nemo.contains_zero(f.value-K(exp(h)))
+    @assert Nemo.contains_zero(f.scaled_derivative-K(w*exp(h)))
+    @assert width(f.value/exp(h)) < 1e-30
+end
+compare_jimbo()
