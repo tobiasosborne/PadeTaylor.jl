@@ -98,3 +98,26 @@ slopes would sweep every phase infinitely often, with change o(1)
 per period. Thus the log slopes are equal and the phases agree modulo
 2π. In particular the far read is independent of every preceding
 pole and of the atlas lineage.
+
+## A certified sequence of consecutive poles
+
+The same bound for the tail starting at T applies everywhere to
+the left in z. Require $T>|b|$ and that the sum of all nonleading
+row norms plus the tail be less than 1/4 separately for W and U.
+Then $φ=t+b\log(12t)+θ$ is increasing,
+$|W-\sin φ|<1/4$, $|U-\cos φ|<1/4$. Each whole interval
+$|φ-nπ|≤π/4$ above T contains exactly one zero of W: opposite
+signs at the endpoints and derivative U of constant sign and
+modulus exceeding $1/3$. In the intervening intervals W cannot
+vanish. At a zero the constraint gives $U=±1$. The physical
+derivative of the reciprocal is −U there so the pole residue is
+$(-1)^{n+1}$.
+
+Newton steps are only guesses. For any computed midpoint t in
+the phase cell the true root is within
+$3(|W_N(t)|+e(T)(T/t)^N)$ by the mean value theorem. Convert
+that whole ball to the physical position. The row polynomials are
+computed once. In evaluating W and U use Horner in
+$e^{-2iφ}/t$, with polynomial argument $e^{iφ}$ and overall
+factor $e^{-iφ}$. This includes the cases where φ is large without
+an independent trigonometric reduction for every harmonic.

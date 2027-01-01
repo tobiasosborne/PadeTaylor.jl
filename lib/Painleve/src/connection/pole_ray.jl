@@ -193,3 +193,61 @@ function pii_pole_stokes(g::Germ;kwargs...)
     e = g.error isa AbstractMatrix ? Tuple(sum(abs,row) for row in eachrow(g.error)) : g.error
     return pii_pole_stokes(g.z,g.state;error=e,kwargs...)
 end
+
+export pii_pole_boxes
+
+# One angular exponential per trial point. The harmonics of row j
+# have the storage shift 2j+1, hence the Horner variable z⁻²/t.
+function _pole_horner(rows,z,y)
+    v = zero(z)
+    for p in Iterators.reverse(rows)
+        v = y*v+Nemo.evaluate(p,z)
+    end
+    return real(v/z)
+end
+
+"""
+    pii_pole_boxes(indices, b, phase; start=320, order=40, bits=256)
+
+Enclose the unique real pole in each requested phase cell of the
+PII(0) real pole-bearing chart. Cell n is centered at
+t+b log(12t)+phase = nπ, t=2(−z)^(3/2)/3. The lower bound `start`
+is in t. Consecutive indices give consecutive poles, with the
+residues proved by the same uniform test. See pole_ray.md.
+"""
+function pii_pole_boxes(indices,b,phase;start=320,order=40,bits=256)
+    R,K = Nemo.ArbField(bits),Nemo.AcbField(bits)
+    T,p,β,θ = R(start),Nemo.const_pi(R),R(b),R(phase)
+    T>abs(β) && order>0 || throw(DomainError((start,order)))
+    w,u,h = _pole_rows(K(β),order)
+    A,B,C = map((w,u,h),(1,1,0)) do P,j
+        last(_pole_eval(P,j,T,K(0)))
+    end
+    e = _pole_bound(A,B,C,T,β)
+    max(sum(A[2:end]),sum(B[2:end]))+e < R(1//4) ||
+        throw(DomainError(start,"No uniform phase separation"))
+    φ(t) = t+β*log(12t)+θ
+    function trial(t)
+        z = exp(K(im)*φ(t))
+        y = inv(z^2*t)
+        return _pole_horner(w,z,y),_pole_horner(u,z,y)
+    end
+    return map(indices) do n
+        n isa Integer && φ(T)<(n-1//4)*p ||
+            throw(DomainError(n,"Use an integer with the entire cell above start"))
+        t = Nemo.midpoint(n*p-θ)
+        t>0 || throw(DomainError(n))
+        t = Nemo.midpoint(n*p-θ-β*log(12t))
+        for _ in 1:5
+            t>T || throw(DomainError(t,"Pole iteration left the chart"))
+            a,v = trial(t)
+            t = Nemo.midpoint(t-a/v)
+        end
+        t>T && abs(φ(t)-n*p)<p/4 || throw(DomainError(n,"Missed the requested cell"))
+        a,_ = trial(t)
+        root = Nemo.ball(t,3*(abs(a)+e*(T/t)^order))
+        root>0 || throw(DomainError(n))
+        position = -exp(2log(3root/2)/3)
+        return (;index=n,position,residue=isodd(n) ? 1 : -1)
+    end
+end
