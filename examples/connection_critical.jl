@@ -58,14 +58,14 @@ function compare_mtw()
     s = -big"32.0"
     f = critical_state(chart,exp(s);order=20)
     # Start with the Bessel term alone, well inside the decaying tail.
-    L = big"54.0"
-    y = 2λ*mid(Nemo.bessel_k(K(0),K(L)))
-    v = -2λ*L*mid(Nemo.bessel_k(K(1),K(L)))
+    L = big"48.0"
+    y = 2λ*mid(Nemo.bessel_k(H(0),H(L)))
+    v = -2λ*L*mid(Nemo.bessel_k(H(1),H(L)))
     ode = ODE((z,u,p) -> exp(2z)*sinh(2u)/2;order=2)
-    ψ,w = liftpath(ode,[log(L),s],(y,v);punctures=(im,),order=128,tol=big"1e-70").state
+    ψ,w = liftpath(ode,[log(L),s],(y,v);punctures=(im,),maxstep=0.08,order=112,tol=big"1e-90").state
     measured = abs(mid(f.value)/exp(-ψ)-1)
     println("McCoy–Tracy–Wu    relative |Δ| = ",Float64(measured),
             "   |Δ log slope| = ",Float64(abs(mid(f.scaled_derivative/f.value)+w)))
     @assert measured < 1e-35 && abs(mid(f.scaled_derivative/f.value)+w) < 1e-35
 end
-compare_mtw()
+setprecision(compare_mtw,BigFloat,384)
