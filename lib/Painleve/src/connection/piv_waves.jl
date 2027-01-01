@@ -79,18 +79,20 @@ function _piv_wave_sum(P,b,c,d,T;centered=false)
 end
 
 """
-    piv_wave_state(e, x, plus, minus; order=48, bits=256)
+    piv_wave_state(e, x, plus, minus; ray=0, order=48, bits=256)
     piv_wave_state(e, x, parameters; ...)
 
-Two complex waves near the negative ray z=−x for PIV. Around 2x/3 use the coefficients
+Two complex waves near z=−ω x, ω=i^ray, for PIV. Around 2x/3 in q/ω use the coefficients
 of exp(±iφ), where t=x²/√3, φ=t−(√3/2) plus minus log(6t).
 The second form takes the parameters returned by `its_kapaev`.
 """
-function piv_wave_state(e::Equation{4},x,plus,minus;order=48,bits=256)
+function piv_wave_state(e::Equation{4},x,plus,minus;ray::Integer=0,order=48,bits=256)
     K,R = Nemo.AcbField(bits),Nemo.ArbField(bits)
     X = K(x)
     real(X)>0 && real(X^2)>0 && order>=1 || throw(DomainError((x,order)))
     α,β = K.(parameters(e))
+    ω = K(im)^mod(ray,4)
+    α *= ω^2
     θ = sqrt(-β/8)
     a = sqrt(R(3))
     c = a*sqrt(a)/2
@@ -99,11 +101,11 @@ function piv_wave_state(e::Equation{4},x,plus,minus;order=48,bits=256)
     u,v = _piv_wave_sum(P,b,c,d,X^2/a)
     q = 2X/3+u+v
     h = 2X/3-(u+v+K(im)*a*(u-v))/2
-    return (;value=q,derivative=q*(q-2X+2h)-4θ)
+    return (;z=-ω*X,value=ω*q,derivative=q*(q-2X+2h)-4θ)
 end
 
 function piv_wave_state(e::Equation{4},x,f;bits=256,kwargs...)
-    hasproperty(f,:plus) && return piv_wave_state(e,x,f.plus,f.minus;bits,kwargs...)
+    hasproperty(f,:plus) && return piv_wave_state(e,x,f.plus,f.minus;bits,ray=f.ray,kwargs...)
     K = Nemo.AcbField(bits)
     u = -K(im)*f.amplitude*exp(K(im)*f.phase)/2
     return piv_wave_state(e,x,u,conj(u);bits,kwargs...)
@@ -112,23 +114,26 @@ end
 export piv_waves
 
 """
-    piv_waves(e, g::Germ; order=32, bits=256, tol=1e-30)
+    piv_waves(e, g::Germ; ray=0, order=32, bits=256, tol=1e-30)
 
-Recover the two asymptotic parameters at a germ near the negative ray in
+Recover the two asymptotic parameters at a germ near the ray −i^ray in
 the PIV oscillatory regime. The inclusion check accounts for the
 error of the supplied germ. Evaluate with `piv_wave_state(e,x,w)`.
 """
-function piv_waves(e::Equation{4},g::Germ;order=32,bits=256,tol=big"1e-30")
+function piv_waves(e::Equation{4},g::Germ;ray::Integer=0,order=32,bits=256,tol=big"1e-30")
     K,R = Nemo.AcbField(bits),Nemo.ArbField(bits)
-    X = -K(g.z)
-    real(X)>0 && real(X^2)>0 || throw(DomainError(g.z,"Use a germ near the negative ray"))
     α,β = K.(parameters(e))
+    ω = K(im)^mod(ray,4)
+    α *= ω^2
     θ = sqrt(-β/8)
     a = sqrt(R(3))
     c = a*sqrt(a)/2
     d = ntuple(j->sqrt(a)*(4θ-K(2//3)+(3-2j)*K(im)*2α/a)/4,2)
+    X = -K(g.z)/ω
+    real(X)>0 && real(X^2)>0 || throw(DomainError(g.z,"Use a germ near the selected ray"))
     T = X^2/a
     q,v = _germ_boxes(K,g)
+    q /= ω
     h = (v+4θ)/(2q)-q/2+X
     goal = ntuple(j->(q-2X/3+(3-2j)*K(im)*(q+2h-2X)/a)/2,2)
     all(isfinite,goal) || throw(DomainError(q,"Use a regular germ away from zero"))
@@ -139,26 +144,26 @@ function piv_waves(e::Equation{4},g::Germ;order=32,bits=256,tol=big"1e-30")
     U,V = _invert_waves(residual,goal,order,bits,tol)
     b = a*U*V/2
     angle = K(im)*(T-b*log(6T))
-    return (;plus=U*exp(-angle),minus=V*exp(angle),b)
+    return (;plus=U*exp(-angle),minus=V*exp(angle),b,ray=mod(ray,4))
 end
 
 """
-    piv_waves(e, data::NamedTuple; anchor=0, x=28, order=32, bits=256, ...)
+    piv_waves(e, data::NamedTuple; anchor=0, x=28, ray=0, order=32, bits=256, ...)
 
 Map full PIV spectral data to the two complex oscillatory parameters.
-First certify a bulk germ at anchor, then take a Padé atlas to −x and
+First certify a bulk germ at anchor, then take a Padé atlas to −i^ray x and
 invert the local wave chart. The result is conditional on the atlas
 continuation error. Assumes the oscillatory regime around −2z/3.
 """
-function piv_waves(e::Equation{4},data::NamedTuple;anchor=0,x=28,order=32,bits=256,
+function piv_waves(e::Equation{4},data::NamedTuple;anchor=0,x=28,ray::Integer=0,order=32,bits=256,
         tol=big"1e-30",atlas_tol=big"1e-36",kwargs...)
     g = inverse_monodromy(e,anchor,data;bits,kwargs...)
-    t = complex(-BigFloat(x))
+    t = -BigFloat(x)*im^mod(ray,4)
     A = Atlas(ODE(e),g;tol=atlas_tol,germ_tol=atlas_tol*big"1e-10",
               scale=one(BigFloat),kernel=PadeKernel(34,34))
     if t!=g.z
         r = cover!(A,Segment(g.z,t);tasks=1)
         iscovered(r) || error("PIV wave continuation stalled at $(length(A)) charts: $r")
     end
-    return piv_waves(e,germ_at(A,t);bits,order,tol)
+    return piv_waves(e,germ_at(A,t);bits,order,tol,ray)
 end

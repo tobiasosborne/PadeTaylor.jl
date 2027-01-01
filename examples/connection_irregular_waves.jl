@@ -4,13 +4,13 @@ import Nemo
 mid(x) = complex(BigFloat(real(x)),BigFloat(imag(x)))
 width(x) = Float64(Nemo.radius(real(x))+Nemo.radius(imag(x)),RoundUp)
 
-function compare(e,f,r)
+function compare(e,f,r;tol=1e-40)
     s = liftpath(ODE(e),[mid(f.z),mid(r.z)],(mid(f.value),mid(f.derivative));
                  punctures=(0,),order=112,tol=big"1e-66")
     δ = maximum(abs,s.state .- (mid(r.value),mid(r.derivative)))
     err = maximum(width,(f.value,f.derivative,r.value,r.derivative))
     println(e,"    |Δg| = ",Float64(δ),"   largest state radius ",err)
-    @assert δ < 1e-40 && err < 1e-40
+    @assert δ < tol && err < tol
 end
 
 e = PV(1//8,-1//8,1//3,-1//2)
@@ -49,4 +49,13 @@ for (e1,e2,f) in ((iii,PIII(-1//10,1//12,-1//4,1//4),piii_wave_state),
     b = f(e2,256,1//8,1//9;order=16)
     @assert Nemo.contains_zero(a.z+b.z) && Nemo.contains_zero(a.value-b.value)
     @assert Nemo.contains_zero(a.derivative+b.derivative)
+end
+
+# PIV derivatives are invariant under the simultaneous rotation
+# of value and argument. Compare at adjacent points on every ray.
+iv = PIV(1//16,-1//4)
+for ray in 0:3
+    a = piv_wave_state(iv,24,1//8,1//12;ray,order=26)
+    b = piv_wave_state(iv,24+1//16,1//8,1//12;ray,order=26)
+    compare(iv,a,b;tol=1e-30)
 end

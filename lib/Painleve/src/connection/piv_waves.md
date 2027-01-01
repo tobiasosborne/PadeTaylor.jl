@@ -63,3 +63,14 @@ Contraction gives simultaneous errors $Eρ$ in the two waves at T.
 The polynomial equations propagate them to q and its derivative.
 The proof treats P,Q as independent complex data. It does not by
 itself express them in terms of the two spectral coordinates.
+
+## The four rays
+
+For $ω=i^j$ set $y(z)=q(ωz)/ω$. Then $y'=q'(ωz)$,
+$y''=ωq''(ωz)$ and the equation for y has parameters
+$(ω^2α,β)$ by $ω^4=1$. Apply the oscillator calculation to y
+on the negative ray. Return the physical value multiplied by ω
+and leave the derivative unchanged. Conversely rotate a physical
+germ to y before the local inclusion. A marked spectral datum
+always uses the original equation at the anchor, with the
+rotation applied only at the distant germ.
