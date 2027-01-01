@@ -6,7 +6,8 @@
 The third argument: a floor while a Codex agent works; `-` to wait for a spent window to reset; `off` while a Codex
 agent is paused, when its session log says nothing new. With a codex room it ends when Codex's margin reaches it.
 
-With a claude room it also ends when the weekly margin reaches it: room for another worker. To wait for room alone, give a floor of -99.
+With a claude room it also ends when the weekly margin reaches it in a reading under 5 minutes old: room for another worker.
+To wait for room alone, give a floor of -99.
 The Codex reading is the fresher of T3's cache and the newest Codex session log.
 
 Reasons: CLAUDE_ROOM (the margin is back), CODEX_RESET (its weekly window is no longer spent), CLAUDE_LOW (weekly margin under the floor),
@@ -82,7 +83,8 @@ while time.time() - start < 60 * minutes:
         reason = "CODEX_LOW"; break
     if codex_floor is not None and (codex is None or codex["age"] > 25):
         reason = "CODEX_STALE"; break
-    if claude and claude_room is not None and claude["margin"] >= claude_room and claude["age"] < 30:
+    # A reading that is not fresh gains margin as pace moves on while the agents spend: no room is read off it.
+    if claude and claude_room is not None and claude["margin"] >= claude_room and claude["age"] < 5:
         reason = "CLAUDE_ROOM"; break
     if claude and claude["margin"] < claude_floor and claude["age"] < 30:
         reason = "CLAUDE_LOW"; break
