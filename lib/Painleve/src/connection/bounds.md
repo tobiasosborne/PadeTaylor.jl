@@ -151,4 +151,5 @@ Differentiating the last equation and eliminating a gives PV with
 regular meridians in the same recessive basis. A change of diagonal
 gauge leaves their diagonal entries and the product of the two shears
 unchanged. For both PIII and PV ray labels use the principal argument
-of the leading coefficient, so they are local in the deformation plane.
+of pz and cz (kz for PV). In μ subtract π explicitly to keep the marking
+continuous across the positive real deformation axis.

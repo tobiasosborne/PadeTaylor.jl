@@ -20,10 +20,11 @@ end
 
 # One turn at a rank-one irregular end. Bring columns first to an
 # exterior circle, then around it to the common point, on the given lift.
-function _rank_one(C,D,b,poles,base;bits,degree,kwargs...)
+function _rank_one(C,D,b,poles,base;bits,degree,reciprocal=false,kwargs...)
     chart = _exterior(C,D,b;bits,kwargs...)
     K = parent(b[1])
-    θ = -angle(ComplexF64(_ordinary(b[1])))/π
+    lead = ComplexF64(_ordinary(b[1]))
+    θ = reciprocal ? -1-angle(-lead)/π : -angle(lead)/π
     endpoint = angle(base)/π
     cols = map(-1:2) do j
         t = θ+j
@@ -53,7 +54,7 @@ function _stokes(e::Equation{3}, z,u,v; bits,degree,kwargs...)
     s,F = _rank_one(C,[one(z)],[p*z,m],((zero(z),R,C[3]),),1;bits,degree,kwargs...)
     U = (b,b,c-a,-c-a)
     D = [_diag(-c*z),.-_conjugate(U,R),.-_conjugate(U,C[1])]
-    t,G = _rank_one(D,[one(z)],[-c*z,-n],((zero(z),D[2],D[3]),),1;bits,degree,kwargs...)
+    t,G = _rank_one(D,[one(z)],[-c*z,-n],((zero(z),D[2],D[3]),),1;bits,degree,reciprocal=true,kwargs...)
     M = _mul(_inv2(F),_mul(U,G))
     return (; infinity=s, zero=t, connection=M, exponents=(m,-n),
               invariants=(prod(s),prod(t),M[1]*M[4]/_det2(M)))

@@ -75,10 +75,10 @@ theorem fifth (z u v m k A B : K) (hu : u ≠ 0) (hz : z ≠ 0) (hu1 : 1-u ≠ 0
   field_simp
   ring
 
+omit [CharZero K] in
 /-- Each component of the PVI curvature times l(l−1)(l−z), after
 cancelling the double pole. Here c₀ and c₁ are the corresponding
 entries of [Aₜ,A₀] and [Aₜ,A₁], d₀,dₜ,d₁ the residue derivatives. -/
-omit [CharZero K] in
 theorem sixth (z l d₀ dₜ d₁ c₀ c₁ : K)
     (h₀ : z*d₀ = c₀) (h₁ : (z-1)*d₁ = c₁) (h : d₀+dₜ+d₁ = 0) :
     (l-1)*(l-z)*d₀ + l*(l-1)*dₜ + l*(l-z)*d₁ + (l-1)*c₀ + l*c₁ = 0 := by
