@@ -85,3 +85,26 @@ end
     @test PadeTaylor._divisor_distance(d, 0.3 + 0im, [(0.09 + 0im, 0.6 + 0im)], 1e-6) ≈ 0.15 rtol = 1e-4 # |u/u′|
     @test isnothing(PadeTaylor._divisors(ODE((z, u, du) -> 6u^2 + z; order=2)))
 end
+
+@testset "Zeros and a-points" begin
+    eq = ODE((z, u, v) -> -u; order=2) # cos, by Padé charts: simple zeros, and double points where it is 1 or -1
+    atlas(error) = (B = Atlas(eq, Germ(0.3 + 0.1im, (cos(0.3 + 0.1im), -sin(0.3 + 0.1im)); error); kernel=PadeKernel(10, 10), tol=1e-10, germ_tol=1e-15);
+        cover!(B, Box(-5.0, 5.0, -3.0, 3.0)); B)
+    A = atlas(1e-16)
+    # Rounding of the seed moves the amplitude off 1. A germ that claims to be exact gives the two points that this makes of the double one.
+    near = filter(f -> abs(f.location) < 1, zeros(atlas(0); value=1))
+    @test [f.multiplicity for f in near] == [1, 1] && 1e-9 < abs(near[1].location) < 1e-7
+    zs = sort!(zeros(A); by=f -> real(f.location))
+    @test length(zs) >= 4 && all(f -> f.multiplicity == 1, zs)
+    @test all(f -> abs(cos(f.location)) <= f.error + 1e-15, zs)
+    @test count(f -> abs(real(f.location)) < 5 && abs(imag(f.location)) < 3, zs) == 4
+    ones = filter(f -> abs(real(f.location)) < 5 && abs(imag(f.location)) < 3, zeros(A; value=1))
+    @test [f.multiplicity for f in ones] == [2] && abs(only(ones).location) <= only(ones).error && only(ones).leading ≈ -0.5
+    @test count(f -> f.multiplicity == 2, zeros(A; value=-1)) == 2
+    w = zeros(A; value=2im)
+    @test all(f -> abs(cos(f.location) - 2im) <= 10f.error, w) && !isempty(w)
+    # The a-points of 1/(1-z) from one chart, and none where the value is not taken
+    c = Atlas(ODE((z, u, v) -> 2u * v; order=2), Germ(0.0im, (1.0 + 0im, 1.0 + 0im)); kernel=PadeKernel(10, 10), tol=1e-10)
+    cover!(c, Box(-0.5, 2.0, -0.5, 0.5))
+    @test isempty(zeros(c)) && only(zeros(c; value=2)).location ≈ 0.5
+end

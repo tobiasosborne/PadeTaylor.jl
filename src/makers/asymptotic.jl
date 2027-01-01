@@ -426,6 +426,31 @@ function makechart(m::Asymptotic, eq::ODE{2}, w::Number; tol=1e-10, germ_tol=tol
                  profile=p, provenance=(; maker=m, parent=0))
 end
 const SeriesChart = Chart{<:Coordinate,<:AsymptoticSum}
+# In the root x of z the sum is a Laurent polynomial. All roots of u - value, of which those outside the chart mean nothing.
+function _charted_zeros(c::SeriesChart, value)
+    a = c.approximant
+    m = a.maker
+    T = typeof(real(a.coefficients[1]))
+    low = min(0, m.a - m.b * a.order)
+    p = zeros(Complex{T}, max(m.a, 0) - low + 1)
+    foreach(k -> p[m.a - m.b * k - low + 1] += a.coefficients[k + 1], 0:a.order)
+    p[1 - low] -= Complex{T}(value)
+    d = something(findfirst(!iszero, p), 1)
+    out = Feature{T}[]
+    for x in _simple_roots(p[d:end], length(p) - d)
+        z = x^m.q
+        isfinite(z) && z in c && abs(_sector_root(m, z) - x) <= abs(x) / 1000 || continue
+        for _ in 1:3
+            u, du = derivatives(c, z, Val(2))
+            z -= (u - Complex{T}(value)) / du
+        end
+        z in c || continue
+        du = derivatives(c, z, Val(2))[2]
+        e = error_at(c, z) / abs(du) + eps(T) * abs(z)
+        any(f -> abs(f.location - z) <= 10e, out) || push!(out, Feature{T}(z, 1, du, zero(z), e, false, false, false, false, true))
+    end
+    return out
+end
 state(::ODE{D}, c::SeriesChart, z) where {D} = derivatives(c, z, Val(D))
 germ_at(eq, c::SeriesChart, z; sheet=c.sheet) = _series_germ(c.approximant, z, sheet)
 function _series_germ(a::AsymptoticSum{T,W}, z, sheet=1) where {T,W}

@@ -111,11 +111,24 @@ in which it lies least deep. Returns features with physical locations and
 multiplicities. The `error` of a location includes the error the chart inherited.
 See [`pole_radius`](@ref) for the disc in which absolute reads fail.
 """
-function poles(A::Atlas; sheet=nothing, tasks::Integer=Threads.nthreads())
+poles(A::Atlas; sheet=nothing, tasks::Integer=Threads.nthreads()) = _features(_charted_poles, A, sheet, tasks)
+"""
+    zeros(A; value=0, sheet=nothing, tasks=Threads.nthreads())
+
+The zeros of the solution in the charts of the atlas, or the points where it has another `value`, each reported once like the
+[`poles`](@ref), with its `multiplicity`, the `error` of its `location` and the `leading` coefficient `c` of `u - value ~ c (z - location)^multiplicity`.
+
+    A = pi_tritronquee()
+    cover!(A, Box(-5.0, 5.0, -5.0, 5.0))
+    zeros(A), zeros(A; value = 1 + 2im)
+"""
+Base.zeros(A::Atlas; value::Number=0, sheet=nothing, tasks::Integer=Threads.nthreads()) =
+    _features(c -> _charted_zeros(c, value), A, sheet, tasks)
+function _features(charted, A, sheet, tasks)
     charts = eachindex(A.charts)
     seen = convert(Vector{Vector{Feature}}, _in_tasks(charts, 1:tasks; chunk=4) do i, _
         c = A[i]
-        isnothing(sheet) || c.sheet == sheet ? _contained_poles(c) : Feature[]
+        isnothing(sheet) || c.sheet == sheet ? _contained(charted(c), c) : Feature[]
     end)
     kept = _in_tasks(charts, 1:tasks; chunk=64) do i, _
         c = A[i]
@@ -123,21 +136,33 @@ function poles(A::Atlas; sheet=nothing, tasks::Integer=Threads.nthreads())
     end
     return reduce(append!, kept; init=Feature[])
 end
-function _contained_poles(c)
+function _contained(features, c)
     out = Feature[]
-    for p in _charted_poles(c)
+    for p in features
         p isa Feature && _trusted(p) && p.location in c && push!(out, p)
     end
     return out
 end
+# The own and the inherited errors of a Padé chart of one function, its precise pair and its radius on the jet scale
+function _pair_parts(c::PairChart)
+    ps, d = _sphere_profiles(_unscaled(c.profile)), c.germ_domain
+    return all(p -> p.model isa Model{<:PadeKernel}, ps) ? zip(ps, d.profiles, d.models, map(b -> abs(c.coordinate.scale) / b.scale, d.models)) : nothing
+end
+_pair_parts(c) = nothing
+function _charted_zeros(c, value)
+    parts = _pair_parts(c)
+    isnothing(parts) || return contained_zeros(only(parts)..., value)
+    iszero(value) || throw(ArgumentError("A chart of type $(typeof(c).name.name) at $(center(c)) finds zeros only."))
+    return functionzeros(c)
+end
 _charted_poles(c) = singularities(c)
 function _charted_poles(c::PairChart)
-    ps, d = _sphere_profiles(_unscaled(c.profile)), c.germ_domain
-    all(p -> p.model isa Model{<:PadeKernel}, ps) || return singularities(c)
-    found = map((p, own, b) -> contained_poles(p, own, b, abs(c.coordinate.scale) / b.scale), ps, d.profiles, d.models)
+    parts = _pair_parts(c)
+    isnothing(parts) && return singularities(c)
+    found = [contained_poles(x...) for x in parts]
     out = first(found)
     # The components of a system share their poles.
-    for f in Base.tail(found), q in f
+    for f in Iterators.drop(found, 1), q in f
         any(p -> abs(p.location - q.location) <= 10 * (p.error + q.error), out) || push!(out, q)
     end
     return out

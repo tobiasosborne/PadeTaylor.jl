@@ -417,6 +417,26 @@ function contained_poles(profile::SphereProfile, own::SphereProfile, model::Mode
     end
     return out
 end
+# The pair of 1/(u - value). Such a map leaves the wedge of two pairs as it is up to the sign, and with it the errors.
+function _inverted(a::Model, value)
+    n = max(a.m, a.n)
+    at(v, k, last) = k <= last ? v[k + 1] : zero(eltype(v))
+    q = [at(a.p, k, a.m) - oftype(a.p[1], value) * at(a.q, k, a.n) for k in 0:n]
+    return Model(a.kernel, a.centre, a.scale, a.data, [at(a.q, k, a.n) for k in 0:n], q, a.order, n, n, a.defect, a.condition, a.profile,
+                 a.suspect, a.limit)
+end
+"""
+    contained_zeros(profile, own, model, radius, value)
+
+The points within the local `radius` where a chart has the value `value`, with multiplicities and errors: the [`contained_poles`](@ref) of
+`1/(u - value)`. `leading` is the first coefficient of `u - value` there.
+"""
+function contained_zeros(profile::SphereProfile, own::SphereProfile, model::Model{<:PadeKernel}, radius, value)
+    a = _inverted(profile.model, value)
+    all(iszero, a.q) && return Feature{typeof(a.profile.h)}[]
+    found = contained_poles(SphereProfile(a, profile.scale, profile.response), own, _inverted(model, value), radius)
+    return map(f -> typeof(f)(f.location, f.multiplicity, inv(f.leading), zero(f.residue), f.error, false, false, false, f.uncertain, true), found)
+end
 function _pole(profile, own, b, z0::Complex{S}, l) where {S}
     a = profile.model
     z = convert(complex(eltype(b.q)), z0)
