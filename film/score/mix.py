@@ -15,13 +15,9 @@ WAV = score.HERE.parent/"build/score.wav"
 DESK = {          # dB, pan, release to -60 dB
     "piano":     (  0,     0, .32),
     "harp":      ( -6,  -.38, .81),
-    "violin":    (-14,  -.39, .62),
-    "viola":     (-15,   .11, .61),
-    "cello":     (-13,   .35, .71),
     "glock":     (-10,   .29, 1.4),
     "timpani":   ( -4,   .12, 1.25),
 }
-STRINGS = {"violin", "viola", "cello"}
 
 
 def db(value):
@@ -41,7 +37,7 @@ def source(part, root, layer):
     block = rate//1000
     early = a[:rate//block*block]
     level = np.sqrt(np.mean(early.reshape(-1, block*a.shape[1])**2, axis=1))
-    start = np.argmax(level > level.max()*(.23 if part in STRINGS else .09))
+    start = np.argmax(level > level.max()*.09)
     a = a[max(0,start-3)*block:].copy()
     a *= 1/np.sqrt(np.mean(a[:int(rate*.32)]**2))
     if a.shape[1] == 1:
@@ -57,7 +53,7 @@ def shifted(part, key, layer):
         root = min(ORCHESTRA[part][1], key=lambda k: abs(k-key))
     raw, rate = source(part,root,layer)
     # Compensate for the two different tuning references of the mallets
-    # and the plucked strings. Retain the piano's stretch and bow vibrato.
+    # and the plucked strings. Retain the piano's stretch.
     correction = {"harp": .08, "glock": -.12}.get(part,0)
     ratio = (rate/SR)*2**((key-root+correction)/12)
     # Cubic interpolation. Roll off the top octave before pitching up.
@@ -97,13 +93,11 @@ def sample(note, rng):
     start = rng.integers(0,43)
     a = a[start:start+round((length+release)*SR)]
     t = np.arange(len(a))/SR
-    duration = min(.29,length*.30) if part in STRINGS else .0012
+    duration = .0012
     env = np.sin(np.minimum(1,t/duration)*(np.pi/2))**2
     env *= np.exp(-6.91*np.maximum(0,(t-length)/release))
     if pedal_loss:
         env *= np.exp(-pedal_loss*np.clip(t-note.length,0,length-note.length))
-    if part in STRINGS:
-        env *= .65+.45*np.sin(np.minimum(1,t/length)*np.pi)
     env *= db(gain)*(v/80)**1.68
     return a*env[:,None]*np.sqrt([1-pan,1+pan])
 

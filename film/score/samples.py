@@ -10,15 +10,6 @@ import tempfile
 CACHE = Path.home() / ".cache/padetaylor-film"
 VSCO = "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/52ceb8232052f43e60090dbdccc6eff7d0252ac2/"
 ORCHESTRA = {
-    # MIDI key, as recorded (the string players use C3 for middle C).
-    "cello": ("Strings/Cello Section/susvib/susvib_{}_v3_1.wav",
-              {36:"C1",40:"E1",43:"G1",47:"B1",50:"D2",53:"F2",57:"A2",60:"C3"}),
-    "viola": ("Strings/Viola Section/susvib/ViolaEns_susvib_{}_v1_1.wav",
-              {48:"C2",52:"E2",55:"G2",59:"B2",62:"D3",65:"F3",69:"A3",72:"C4"}),
-    "violin": ("Strings/Violin Section/susVib/VlnEns_susVib_{}_v2.wav",
-               {55:"G2",59:"B2",62:"D3",66:"F#3",69:"A3",72:"C4",76:"E4",79:"G4",83:"B4",86:"D5"}),
-    "tremolo": ("Strings/Violin Section/Trem/VlnEns_Trem_{}_v2.wav",
-                {69:"A3",72:"C4",76:"E4",79:"G4",83:"B4",86:"D5"}),
     "harp": ("Strings/Harp/KSHarp_{}_mf.wav",
              {38:"D2",45:"A2",48:"C3",52:"E3",55:"G3",59:"B3",62:"D4",65:"F4",
               69:"A4",72:"C5",76:"E5",79:"G5",83:"B5"}),
