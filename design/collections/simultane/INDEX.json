@@ -1,0 +1,405 @@
+{
+ "lead": "simultane",
+ "items": [
+  {
+   "id": "simultane-01",
+   "title": "La Prose du Transsiberien, whole sheet, copy no. 38",
+   "creator": "Blaise Cendrars and Sonia Delaunay-Terk",
+   "year": "1913",
+   "page": "https://www.philamuseum.org/objects/284396",
+   "image": "https://iiif.micr.io/BuoKA/full/1200,/0/default.jpg",
+   "rights": "Philadelphia Museum of Art; in copyright; private reference",
+   "sha256": "b262046b49160517c6d9f898750d1aca3b48fd3be6571c267918c1b2e1a19920",
+   "size": [
+    1200,
+    6211
+   ],
+   "file": "simultane-01.jpg",
+   "seen": "Ratio 1:5.2. Two columns, split at about 49%: colour left, poem right; 21 horizontal folds and one vertical show as pale cracks. Colour column is edge to edge; the text half looks pale, its blocks all lighter than the left. Largest letters are about 5 mm caps on a 2 m sheet. Title block is an ordinary book title on bare paper."
+  },
+  {
+   "id": "simultane-02",
+   "title": "La Prose du Transsiberien, detail: printed red route map",
+   "creator": "Blaise Cendrars and Sonia Delaunay-Terk",
+   "year": "1913",
+   "page": "https://www.philamuseum.org/objects/284396",
+   "image": "https://iiif.micr.io/BuoKA/960,100,900,480/max/0/default.jpg",
+   "rights": "Philadelphia Museum of Art; in copyright; private reference",
+   "sha256": "9af4193a4f4fff461e0eea761501aa9d40304fa96b051eb945ca23b661dfff59",
+   "size": [
+    900,
+    480
+   ],
+   "file": "simultane-02.jpg",
+   "seen": "Map in ONE ink (brick red): coasts, rivers, country names in spaced caps, sea hatched at the right edge. Over it one route in a second, carmine line 3-4x thicker, stations as open dots of bare paper strung on it. Under it a teal brushed band in two strengths, and the heading cut out of it in heavy wide oblique caps: navy, then orange-red within one line."
+  },
+  {
+   "id": "simultane-03",
+   "title": "La Prose du Transsiberien, detail: title block",
+   "creator": "Blaise Cendrars and Sonia Delaunay-Terk",
+   "year": "1913",
+   "page": "https://www.philamuseum.org/objects/284396",
+   "image": "https://iiif.micr.io/BuoKA/80,100,900,520/max/0/default.jpg",
+   "rights": "Philadelphia Museum of Art; in copyright; private reference",
+   "sha256": "30fe91ef728d35394440885511c898b8be5a9dbe86a74fcba14641621c954937",
+   "size": [
+    900,
+    520
+   ],
+   "file": "simultane-03.jpg",
+   "seen": "Title in an old-style book face, orange-red line one, navy line two stepped in to the right; then small capitals, letterspaced imprint, centred; biggest cap about 3x the smallest text. No colour block here. Signatures in ink across the block."
+  },
+  {
+   "id": "simultane-04",
+   "title": "La Prose du Transsiberien, detail: first arcs of the colour column",
+   "creator": "Blaise Cendrars and Sonia Delaunay-Terk",
+   "year": "1913",
+   "page": "https://www.philamuseum.org/objects/284396",
+   "image": "https://iiif.micr.io/BuoKA/80,560,950,1100/max/0/default.jpg",
+   "rights": "Philadelphia Museum of Art; in copyright; private reference",
+   "sha256": "7b85a8e2f131fe1e0d9d2211513b165e24f43d79eb29e186837c79e8c26d74f2",
+   "size": [
+    950,
+    1100
+   ],
+   "file": "simultane-04.jpg",
+   "seen": "Big arch of two blues cropped by the left and top edges with a brown-black wedge outside it. Edges between shapes carry a 1-2 px line of bare paper or a darker overlap. Inside one shape the colour CHANGES: cobalt to navy with a comb-toothed join, navy to green, blue to violet to wine red, violet dry-brushed over pale green. Dark green blob with a saw-toothed top. Bare paper used as a colour (the hook)."
+  },
+  {
+   "id": "simultane-05",
+   "title": "La Prose du Transsiberien, detail: text column: faces and colour blocks",
+   "creator": "Blaise Cendrars and Sonia Delaunay-Terk",
+   "year": "1913",
+   "page": "https://www.philamuseum.org/objects/284396",
+   "image": "https://iiif.micr.io/BuoKA/960,2700,920,1100/max/0/default.jpg",
+   "rights": "Philadelphia Museum of Art; in copyright; private reference",
+   "sha256": "8325a4af45d0aa8f302aa2131bd1eceaceda86c70a7fe7f599663481e304361b",
+   "size": [
+    920,
+    1100
+   ],
+   "file": "simultane-05.jpg",
+   "seen": "Colour takes the space the lines leave: olive block squared off at left of the stanza, rose-red at right, its edge stepping in and out with every line end, 1-3 mm of paper kept clear. Red fades to pink where the brush lifted. Faces in this 20 cm: book roman, bold latin, condensed modern capitals, italic, oblique grotesque. Orange-red for the verse, green for the next, navy for two single words."
+  },
+  {
+   "id": "simultane-06",
+   "title": "La Prose du Transsiberien, detail: refrain in changing faces",
+   "creator": "Blaise Cendrars and Sonia Delaunay-Terk",
+   "year": "1913",
+   "page": "https://www.philamuseum.org/objects/284396",
+   "image": "https://iiif.micr.io/BuoKA/960,3900,920,1000/max/0/default.jpg",
+   "rights": "Philadelphia Museum of Art; in copyright; private reference",
+   "sha256": "d982b757b2ab28b260014eb22e25c14193708304e8a9250065814555f7c0d357",
+   "size": [
+    920,
+    1000
+   ],
+   "file": "simultane-06.jpg",
+   "seen": "One question repeated five times, each time in a different face and ink: wide-set grotesque green, condensed grotesque navy, modern italic carmine, heavy oblique orange. Around it the body stays one size. Pale pink, sea green and blue blocks, each graded from saturated to nearly paper; they run up to line ends and dive between lines."
+  },
+  {
+   "id": "simultane-07",
+   "title": "La Prose du Transsiberien, detail: ring and pale disc",
+   "creator": "Blaise Cendrars and Sonia Delaunay-Terk",
+   "year": "1913",
+   "page": "https://www.philamuseum.org/objects/284396",
+   "image": "https://iiif.micr.io/BuoKA/80,6300,950,1150/max/0/default.jpg",
+   "rights": "Philadelphia Museum of Art; in copyright; private reference",
+   "sha256": "c69824f8f79c4fc9cc6d8bbb7570b1ac2f391bb5a9609dc66d971b70c42939d6",
+   "size": [
+    950,
+    1150
+   ],
+   "file": "simultane-07.jpg",
+   "seen": "Rings that do not close: blue arc ends in a round thumb at lower left, red arc ends in brush fingers at the right, orange runs off. Seven hues side by side in arcs of unequal width, grey-black outside. The disc inside is three flat pale shapes (ice blue, leaf green, pink), not rings. Fold line crosses it."
+  },
+  {
+   "id": "simultane-08",
+   "title": "La Prose du Transsiberien, detail: right-hand ladders, black and violet",
+   "creator": "Blaise Cendrars and Sonia Delaunay-Terk",
+   "year": "1913",
+   "page": "https://www.philamuseum.org/objects/284396",
+   "image": "https://iiif.micr.io/BuoKA/960,7350,920,1300/max/0/default.jpg",
+   "rights": "Philadelphia Museum of Art; in copyright; private reference",
+   "sha256": "b77129701b460d74c387337fa98925a8c01a589ee22834579adaf3602f2cad5f",
+   "size": [
+    920,
+    1300
+   ],
+   "file": "simultane-08.jpg",
+   "seen": "Lines ranged RIGHT as often as left, a ladder of one-word lines set in five different faces (one hairline-wide slab, one condensed). Salmon, lilac and violet blocks; violet put on twice so the overlap makes a dark hook; orange block ends in fringe teeth between lines. Four inks: navy, green, carmine, orange-red."
+  },
+  {
+   "id": "simultane-09",
+   "title": "La Prose du Transsiberien, detail: foot of the sheet",
+   "creator": "Blaise Cendrars and Sonia Delaunay-Terk",
+   "year": "1913",
+   "page": "https://www.philamuseum.org/objects/284396",
+   "image": "https://iiif.micr.io/BuoKA/80,8000,1800,1950/max/0/default.jpg",
+   "rights": "Philadelphia Museum of Art; in copyright; private reference",
+   "sha256": "e33c0f01fd62451bd558b568375b1d6fa43ad5df5b8870111afee518953ddfcc",
+   "size": [
+    1800,
+    1950
+   ],
+   "file": "simultane-09.jpg",
+   "seen": "Foot: small tower in red and an orange ring with a green core, rectangles of blue, yellow, ice, green, orange standing like piers, brown-black slabs between. Small spiral disc: blue, green, yellow, pink, red hook, lime: open at the top. Right column closes in blue with cross-brushed texture, last line carmine in its own paper window."
+  },
+  {
+   "id": "simultane-10",
+   "title": "La Prose du Transsiberien, unglued sheets composited, second copy (Spencer Collection)",
+   "creator": "Blaise Cendrars and Sonia Delaunay-Terk",
+   "year": "1913",
+   "page": "https://exhibitions.bgc.bard.edu/soniadelaunay/la-prose-zoomer/",
+   "image": "https://exhibitions.bgc.bard.edu/soniadelaunay/files/2024/02/laprosefinal.jpg",
+   "rights": "Bard Graduate Center / NYPL; private reference",
+   "sha256": "e86c5d936042f792a134c44ca63912f3440a7a0f9fc86bf8aad2eb1432c6c642",
+   "size": [
+    2553,
+    12708
+   ],
+   "file": "simultane-10.jpg",
+   "seen": "Second copy, unfolded, fresher and lighter: same stencils, different brushing, so every copy differs inside the shapes and agrees at the edges. Scan is warm (paper #e8dac2). Measured: bare paper 7% of the colour column, 50% of the text column; nothing in the text column is dark but the ink."
+  },
+  {
+   "id": "simultane-11",
+   "title": "La Prose du Transsiberien, third copy unfolding from its parchment cover",
+   "creator": "Blaise Cendrars and Sonia Delaunay-Terk",
+   "year": "1913",
+   "page": "https://collections.vam.ac.uk/item/O1522457/",
+   "image": "https://framemark.vam.ac.uk/collections/2006AT7134/full/full/0/default.jpg",
+   "rights": "V&A; private reference",
+   "sha256": "f4938dfde52af1ff260fcf9114621fc77a346b623cfc37230d63750c3391e06e",
+   "size": [
+    768,
+    639
+   ],
+   "file": "simultane-11.jpg",
+   "seen": "Third copy half open, painted parchment cover still glued to the top right panel. Blocks here are paler and duller. Title page, map and heading sit in the first two fold panels: the map is the first thing at right."
+  },
+  {
+   "id": "simultane-12",
+   "title": "La Prose du Transsiberien, hand-painted parchment cover",
+   "creator": "Sonia Delaunay-Terk",
+   "year": "1913",
+   "page": "https://collections.vam.ac.uk/item/O1522457/",
+   "image": "https://framemark.vam.ac.uk/collections/2006AT7129/full/full/0/default.jpg",
+   "rights": "V&A; private reference",
+   "sha256": "b1cb2dbf64eabb606400515360166c38befdf71053bf31e8d70c78228862e50f",
+   "size": [
+    768,
+    476
+   ],
+   "file": "simultane-12.jpg",
+   "seen": "Cover: about 18 x 10 cm, oil on parchment, NO words. Ten shapes: greens, aubergine, lilac, pink, black, brick, ochre, straw, meeting at two nodes. Edges painted freehand with slits of skin between; dull, earthy, not primary."
+  },
+  {
+   "id": "simultane-13",
+   "title": "Etude de lumiere (Prismes electriques), crayon study",
+   "creator": "Sonia Delaunay-Terk",
+   "year": "1913",
+   "page": "https://collections.vam.ac.uk/item/O1068848/",
+   "image": "https://framemark.vam.ac.uk/collections/2006BG0557/full/full/0/default.jpg",
+   "rights": "V&A; private reference",
+   "sha256": "b36ad004d5cd43332a4e845059fe3131f9ad85e4fb842e6928ee8b97b62361bf",
+   "size": [
+    518,
+    768
+   ],
+   "file": "simultane-13.jpg",
+   "seen": "Wax crayon study 1913. Half-rings cropped by the left edge, each ring changes colour half way (green to black, red to orange); half the sheet left white. Hatching in one direction inside each patch, fringe ends, patches overlap and mix."
+  },
+  {
+   "id": "simultane-14",
+   "title": "Study for Zenith, poster design",
+   "creator": "Sonia Delaunay-Terk",
+   "year": "1913-14",
+   "page": "https://www.meer.com/en/88673-sonia-delaunay-simultaneity",
+   "image": "https://www.meer.com/en/88673-sonia-delaunay-simultaneity",
+   "rights": "Jill Newhouse Gallery (dealer photograph, cropped by the page); private reference",
+   "sha256": "44497965f92529e7d89ee393d3d396e58246adc080526169c38753aab13d7542",
+   "size": [
+    1230,
+    692
+   ],
+   "file": "simultane-14.jpg",
+   "seen": "Poster study in crayon: white paper left open, arcs and letters built of parallel strokes, each colour in one stroke direction; letters Z E N I T H made as shapes in the drawing, nearly unreadable. A faint pencil circle not filled. Page's photograph crops it."
+  },
+  {
+   "id": "simultane-15",
+   "title": "Atelier Simultane, letterhead design",
+   "creator": "Sonia Delaunay-Terk",
+   "year": "1913",
+   "page": "https://exhibitions.bgc.bard.edu/soniadelaunay/the-art-of-self-fashioning/",
+   "image": "https://exhibitions.bgc.bard.edu/soniadelaunay/files/2024/02/SD-406-DC-839-6-FOL-Atelier-Simultane-copy.jpg",
+   "rights": "BnF via Bard Graduate Center; private reference",
+   "sha256": "9780461980d49b121ac28702bff6115180850af461d752ba9395dcb964f7f29f",
+   "size": [
+    1200,
+    1541
+   ],
+   "file": "simultane-15.jpg",
+   "seen": "Letterhead: half disc in two halves, left black/yellow/blue/red, right blue/green/yellow/blue: the same rings change colour across a vertical cut. Painted capitals ride over the rings in green, black, teal, ochre. Six cities in crayon capitals, each in its own colour. Three quarters of the sheet empty."
+  },
+  {
+   "id": "simultane-16",
+   "title": "Coffret a jouets (toy box), oil on wood",
+   "creator": "Sonia Delaunay-Terk",
+   "year": "1913",
+   "page": "https://exhibitions.bgc.bard.edu/soniadelaunay/simultanism-and-early-works/",
+   "image": "https://exhibitions.bgc.bard.edu/soniadelaunay/files/2024/02/SD-208-AR6191723-copy-ds-final.jpg",
+   "rights": "Centre Pompidou via Bard Graduate Center; private reference",
+   "sha256": "a717845e3bfd805736eec63af55ce2067520edf9c3f64b127955292fbce4f8b6",
+   "size": [
+    1100,
+    765
+   ],
+   "file": "simultane-16.jpg",
+   "seen": "Toy box in oil on wood: straight-edged wedges and blocks, brick red, black, bone white, olive yellow, dull green, ultramarine; black is roughly a fifth of it. Single small ring in the lid. Worn, no gradients."
+  },
+  {
+   "id": "simultane-17",
+   "title": "Solar Prism, collage",
+   "creator": "Sonia Delaunay-Terk",
+   "year": "1914",
+   "page": "https://exhibitions.bgc.bard.edu/soniadelaunay/simultanism-and-early-works/",
+   "image": "https://exhibitions.bgc.bard.edu/soniadelaunay/files/2024/02/SD-409-D10946_XBD-copy2.jpg",
+   "rights": "National Gallery of Art via Bard Graduate Center; private reference",
+   "sha256": "66dd991f6db4bc49ba253cdba8c6a5d6adad5d820511d651282100f5184aa536",
+   "size": [
+    1200,
+    1804
+   ],
+   "file": "simultane-17.jpg",
+   "seen": "Collage of cut and torn coloured papers: black is the largest mass (left slab, centre band, hook). Mustard, grey-blue, chestnut, lilac, straw. The arcs are made of straight snips, so polygonal. Muted: the only pure red is a dark one."
+  },
+  {
+   "id": "simultane-18",
+   "title": "Robe simultanee, front and back",
+   "creator": "Sonia Delaunay-Terk",
+   "year": "1913",
+   "page": "https://exhibitions.bgc.bard.edu/soniadelaunay/the-art-of-self-fashioning/",
+   "image": "https://exhibitions.bgc.bard.edu/soniadelaunay/files/2024/02/Sonia-Delaunay-Simultaneous-Dress-1-photograph-%C2%A9-Bruce-M.-White-2024-copy-final2.jpg",
+   "rights": "Private collection, photo Bruce M. White; private reference",
+   "sha256": "4658dc2dfbeb2027bfa23f91b96681803a93a25639a3d8f4e52192d03f3e89e9",
+   "size": [
+    2744,
+    2689
+   ],
+   "file": "simultane-18.jpg",
+   "seen": "Dress of patches: grey, black, petrol green, brown and violet cover most of it; one scarlet patch on the chest, small cobalt cuffs. Two arcs only, at the shoulder and hip. Dark and matt against satin and fur."
+  },
+  {
+   "id": "simultane-19",
+   "title": "Robe simultanee, shoulder detail",
+   "creator": "Sonia Delaunay-Terk",
+   "year": "1913",
+   "page": "https://exhibitions.bgc.bard.edu/soniadelaunay/the-art-of-self-fashioning/",
+   "image": "https://exhibitions.bgc.bard.edu/soniadelaunay/files/2024/02/Sonia-Delaunay-Simoultaneous-Dress-detail-photograph-%C2%A9-Bruce-M.-White-2024-copy.jpg",
+   "rights": "Private collection, photo Bruce M. White; private reference",
+   "sha256": "4ffa1fe1fb4539e386ccd8eecebcd146eeb29d42ae14691553d5cb1990bb2732",
+   "size": [
+    1400,
+    1740
+   ],
+   "file": "simultane-19.jpg",
+   "seen": "Shoulder: patches meet at seams with visible overcast stitching, each a different cloth, so a flat colour reads as a surface. Scarlet made of two cloths. Arc passes through four patches and keeps going while the colour changes."
+  },
+  {
+   "id": "simultane-20",
+   "title": "Contrastes simultanes, oil (reduced)",
+   "creator": "Sonia Delaunay-Terk",
+   "year": "1913",
+   "page": "https://commons.wikimedia.org/wiki/File:Sonia_Delaunay,_Simultaneous_Contrasts,_1913_(Museo_Thyssen-Bornemisza,_Spain).jpg",
+   "image": "https://upload.wikimedia.org/wikipedia/commons/8/87/Sonia_Delaunay%2C_Simultaneous_Contrasts%2C_1913_%28Museo_Thyssen-Bornemisza%2C_Spain%29.jpg",
+   "rights": "Museo Thyssen-Bornemisza via Commons",
+   "sha256": "5d2b85419c14397dc69814e29ae1792ba038749a9deb5d83326db9cb92bab95f",
+   "size": [
+    2200,
+    1834
+   ],
+   "file": "simultane-20.jpg",
+   "seen": "Oil 1913. Loose grid of upright rectangles cut by arcs that change colour at every grid line. Each cell graded from full colour to almost white. Charcoal block about a tenth of the picture low centre. One ring, cropped by the top edge, pale inside. Photograph shows weave."
+  },
+  {
+   "id": "simultane-21",
+   "title": "SUPPORT Des couleurs et de leurs applications: solar spectrum with its lines",
+   "creator": "Michel-Eugene Chevreul, engraved by Digeon",
+   "year": "1864",
+   "page": "https://archive.org/details/gri_c00033125008481489",
+   "image": "https://archive.org/download/gri_c00033125008481489/page/n34_w1600.jpg",
+   "rights": "Public domain; Getty Research Institute via Internet Archive",
+   "sha256": "998109605afbc5f1ce6b57c8e9ae3c108debcc7022e4fdefe8f23819273f6e5a",
+   "size": [
+    1699,
+    4095
+   ],
+   "file": "simultane-21.jpg",
+   "seen": "Solar spectrum as a strip 1/3 the height of a dark grey field; letters A to H for the dark lines at true distances, fractions between them, dotted leaders to the hue names in script at the other side. Colours are uneven in width because they are measured. Note says what the author will NOT answer for."
+  },
+  {
+   "id": "simultane-22",
+   "title": "SUPPORT Des couleurs et de leurs applications: three scales of blue, black to white",
+   "creator": "Michel-Eugene Chevreul, engraved by Digeon",
+   "year": "1864",
+   "page": "https://archive.org/details/gri_c00033125008481489",
+   "image": "https://archive.org/download/gri_c00033125008481489/page/n36_w1600.jpg",
+   "rights": "Public domain; Getty Research Institute via Internet Archive",
+   "sha256": "d5000caac57627dc0abcd3b0a92e20d3adb94e8bc8edd76deea9f35984e3d9e6",
+   "size": [
+    2550,
+    3374
+   ],
+   "file": "simultane-22.jpg",
+   "seen": "Three columns of one blue from white to black: continuous; cut in 22 with the gradient kept; cut in 22 with each step flat. Steps numbered 0 to 21, white is zero, black is 21, full colour at about 10. Very thin grey lettering, several engraved faces."
+  },
+  {
+   "id": "simultane-23",
+   "title": "SUPPORT Des couleurs et de leurs applications: principal hues merging round a closed ring",
+   "creator": "Michel-Eugene Chevreul, engraved by Digeon",
+   "year": "1864",
+   "page": "https://archive.org/details/gri_c00033125008481489",
+   "image": "https://archive.org/download/gri_c00033125008481489/page/n38_w1600.jpg",
+   "rights": "Public domain; Getty Research Institute via Internet Archive",
+   "sha256": "bba64cd04947815b97b98a827079eee81cbde64f7f51128e44f4968e55545e48",
+   "size": [
+    2550,
+    3374
+   ],
+   "file": "simultane-23.jpg",
+   "seen": "Closed ring, hue continuous, no seam: red at the foot, yellow upper right, blue upper left at 120 degrees, lettered R J B inside and out. Lightness is not equal: yellow is far lighter. Explanation stands in the hole. Flat aquatint grain."
+  },
+  {
+   "id": "simultane-24",
+   "title": "SUPPORT Des couleurs et de leurs applications: first chromatic circle, 72 frank hues",
+   "creator": "Michel-Eugene Chevreul, engraved by Digeon",
+   "year": "1864",
+   "page": "https://archive.org/details/gri_c00033125008481489",
+   "image": "https://archive.org/download/gri_c00033125008481489/page/n42_w1600.jpg",
+   "rights": "Public domain; Getty Research Institute via Internet Archive",
+   "sha256": "7c8a13c7d6a89a488ac418d17e1a20f7e574fbc423fd0d351b807e251b8cf7d0",
+   "size": [
+    2550,
+    3374
+   ],
+   "file": "simultane-24.jpg",
+   "seen": "72 wedges with white gaps about 1/10 of a wedge at the rim; 12 names round a thin divided rim, 1 to 5 between each. Hole is about 2/5 of the diameter and carries the title. Opposite wedges are complementary."
+  },
+  {
+   "id": "simultane-25",
+   "title": "SUPPORT Des couleurs et de leurs applications: chromatic circle dulled far towards black",
+   "creator": "Michel-Eugene Chevreul, engraved by Digeon",
+   "year": "1864",
+   "page": "https://archive.org/details/gri_c00033125008481489",
+   "image": "https://archive.org/download/gri_c00033125008481489/page/n60_w1600.jpg",
+   "rights": "Public domain; Getty Research Institute via Internet Archive",
+   "sha256": "399932d7a3f0a873f3d272061172f007d123d31294ce16a512b3e5f3897c39f5",
+   "size": [
+    2550,
+    3374
+   ],
+   "file": "simultane-25.jpg",
+   "seen": "Same circle with nine tenths black: hue still just legible, browns, slates and plums. Same lettering, same gaps, only the strength has changed: a series of ten plates with one variable."
+  }
+ ]
+}

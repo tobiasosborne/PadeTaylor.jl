@@ -1,0 +1,35 @@
+@font-face { font-family: "Old Standard TT"; src: url(fonts/OldStandard-Regular.woff2); }
+@font-face { font-family: "Old Standard TT"; src: url(fonts/OldStandard-Italic.woff2); font-style: italic; }
+@font-face { font-family: "Old Standard TT"; src: url(fonts/OldStandard-Bold.woff2); font-weight: 700; }
+@font-face { font-family: "Inknut Antiqua"; src: url(fonts/InknutAntiqua-Bold.woff2); font-weight: 700; }
+@font-face { font-family: "Besley"; src: url(fonts/Besley.woff2); font-weight: 400 900; }
+@font-face { font-family: "League Gothic"; src: url(fonts/LeagueGothic.woff2); font-stretch: 75% 100%; }
+@font-face { font-family: "Stint Ultra Condensed"; src: url(fonts/StintUltraCondensed.woff2); }
+@font-face { font-family: "Archivo Expanded"; src: url(fonts/Archivo-Italic.woff2); font-weight: 100 900; font-stretch: 62% 125%; }
+:root {
+  --ground: #efe4cf;      /* R1 paper */
+  --ink: #26305f;         /* R8 navy: definitions, labels */
+  --ink-orange: #b93c17;  /* R8 orange-red: names and equations */
+  --ink-carmine: #a51d42; /* R8 carmine: where things are, the route */
+  --ink-green: #1c5a43;   /* R8 green: what was measured */
+  /* R5 phase, 12 gouaches round a closed ring, 30 degrees each, 0 = positive real */
+  --phase-0: #efd63c;     /* R5 */
+  --phase-30: #f2bd60;    /* R5 */
+  --phase-60: #f28d2c;    /* R5 */
+  --phase-90: #ee8267;    /* R5 */
+  --phase-120: #dc3527;   /* R5 */
+  --phase-150: #7d1f3e;   /* R5 */
+  --phase-180: #6a4b90;   /* R5 */
+  --phase-210: #26307c;   /* R5 */
+  --phase-240: #3f68b4;   /* R5 */
+  --phase-270: #1d7568;   /* R5 */
+  --phase-300: #45a36d;   /* R5 */
+  --phase-330: #a8c557;   /* R5 */
+  --pole: #2e2825;        /* R6 brown-black */
+  --font-title: "Inknut Antiqua", serif;              /* R7 the name */
+  --font-head: "Archivo Expanded", sans-serif;        /* R7 where you are in the plane */
+  --font-text: "Old Standard TT", serif;              /* R7 definitions, equations */
+  --font-trust: "Besley", serif;                      /* R7 the refrain, and verbs */
+  --font-count: "League Gothic", sans-serif;          /* R7 counts */
+  --font-key: "Stint Ultra Condensed", serif;         /* R7 keys and labels */
+}

@@ -1,0 +1,10 @@
+<!doctype html><meta charset=utf-8><link rel=stylesheet href=../tokens.css><style>body{margin:0;background:var(--ground);font:15px/1.3 var(--font-text);width:VWpx;height:VHpx;position:relative}canvas{position:absolute}p{margin:0 0 1.6em}.r{text-align:right}#t{position:absolute}h1{position:absolute;margin:0;font:700 30px/1.2 var(--font-title);color:var(--ink-orange)}</style>
+<canvas id=c></canvas><h1>PadeTaylor.jl</h1><div id=t></div><script src=/web/atlas.js></script><script src=../field.js></script><script src=text.js></script><script>
+const K='a';t.innerHTML=TEXT;
+const G={a:{w:720,h:1300,cw:720,ch:1080,cy:220,t:'left:372px;width:330px;top:300px',h1:'left:30px;top:40px',at:S=>(x,y)=>[9-y/S,(x-360)/S],S:36,thin:i=>i>360},
+b:{w:1400,h:800,cw:1400,ch:800,cy:0,t:'left:60px;width:1280px;top:480px;columns:3',h1:'left:60px;top:430px',at:S=>(x,y)=>[-21+x/S,(400-y)/S],S:46.7,thin:(i,j)=>j>400},
+c:{w:800,h:1200,cw:800,ch:1200,cy:0,t:'left:200px;width:400px;top:120px',h1:'left:200px;top:50px',at:S=>(x,y)=>[19-y/S,(x-400)/S],S:30,thin:()=>false}}[K];
+document.body.style.width=G.w+'px';document.body.style.height=G.h+'px';t.style=G.t;document.querySelector('h1').style=G.h1;c.style.top=G.cy+'px';
+window.designReady=(async()=>{await document.fonts.ready;const D=await Field.load();await Promise.all([...document.fonts].map(f=>f.load()));
+const m=new Uint8Array(G.cw*G.ch);Field.keep(m,G.cw,G.ch,[...Field.lines(t,c,1),...Field.lines(document.querySelector('h1'),c,1)],3);
+Field.paint({canvas:c,atlas:D.atlas,errors:D.errors,W:G.cw,H:G.ch,unit:3,at:G.at(G.S),thin:G.thin,mask:m});})()</script>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>PadeTaylor.jl: the tritronquée solution of Painlevé I</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+@page { size: 240mm 436mm; margin: 0 }
+* { box-sizing: border-box }
+body { margin: 0; width: 240mm; height: 436mm; position: relative; overflow: hidden; background: var(--ground); color: var(--ink); font: 13.5pt/1.25 var(--font-text); -webkit-print-color-adjust: exact }
+#field { position: absolute; left: 0; top: 76mm; width: 240mm; height: 360mm }
+p, h1 { margin: 0 }
+.title { position: absolute; left: 9mm; top: 10mm; width: 105mm }
+.title h1 { font: 700 27pt/1.25 var(--font-title); color: var(--ink-orange) }
+.title .two { font: 700 16pt/1.35 var(--font-title); text-align: right }
+.title .from { text-align: right; color: var(--ink); margin-top: 1mm }
+.title .eq { margin-top: 4mm; font-size: 17pt; line-height: 1.4; color: var(--ink-orange); text-align: center }
+.ring { position: absolute; left: 125mm; top: 20mm; width: 43mm; font-family: var(--font-key); fill: var(--ink) }
+.map { position: absolute; left: 171mm; top: 7mm; width: 63mm; height: 63mm }
+.map text { font-family: var(--font-key) }
+#col { position: absolute; left: 120.8mm; top: 0; width: 114.2mm; height: 436mm }
+#col > * { position: absolute; white-space: nowrap }
+[data-side=L] { left: .7mm } [data-side=R] { right: 1mm; text-align: right }
+.head { font: 800 11pt/1.34 var(--font-head); font-stretch: 125%; font-style: italic; color: var(--ink-carmine) }
+.trust { font: 800 12.5pt/1.34 var(--font-trust); color: var(--ink-orange) }
+.trust.g { font: 17pt/1.12 var(--font-count); color: var(--ink-carmine) }
+.trust.i { font: italic 15pt/1.25 var(--font-text); color: var(--ink) }
+.green { color: var(--ink-green) } .carm { color: var(--ink-carmine) } .or { color: var(--ink-orange) }
+.count { font: 17pt/1.14 var(--font-count); color: var(--ink-green) }
+.count b { font: 800 11pt/1 var(--font-trust) }
+.key { font: 13pt/1.25 var(--font-key) }
+.tones, .slits { display: flex; height: 7mm } .tones i, .slits i { flex: 1; display: block }
+.lab { display: flex; font: 10pt/1.3 var(--font-key) } .lab span { flex: 1 } #slab { position: relative }
+</style></head><body>
+<canvas id="field"></canvas>
+<div class="title">
+  <h1>PadeTaylor.jl</h1>
+  <p class="two">The tritronquée solution<br>of Painlevé I,</p>
+  <p class="from">from the equation and one condition.</p>
+  <p class="eq"><i>u</i>″ = 6<i>u</i>² − <i>z</i>, &nbsp; <i>u</i> ~ −√(<i>z</i>/6)</p>
+</div>
+<div class="ring" id="ring"></div>
+<svg class="map" id="map" viewBox="-21 -15 30 30"></svg>
+<div id="col" data-column>
+  <p class="head" data-side="L" style="top:81mm">IN THE SECTOR |ARG Z| &lt; 4π/5<br>THE SOLUTION HAS NO POLES FAR OUT,</p>
+  <p data-side="R" style="top:94mm">and one chart holds it<br>out to infinity.</p>
+  <p class="green" data-side="L" style="top:112mm">A solution is an atlas of charts.<br>A chart is one local approximant<br>that owns its centre, its scale and its error,<br>and can be evaluated at any point.</p>
+  <p class="trust" data-side="L" style="top:141mm">Trust comes from charts agreeing<br>where they overlap.</p>
+  <p data-side="R" style="top:158mm">Solving is growing an atlas<br>until it covers what was asked.<br>Evaluating is reading the chart<br>a point sits deepest inside.</p>
+  <p class="trust g" data-side="R" style="top:186mm">Trust comes from charts agreeing<br>where they overlap.</p>
+  <p class="head" data-side="L" style="top:201mm">THE OTHER SECTOR<br>IS FILLED WITH POLES.</p>
+  <p class="carm" data-side="L" style="top:211.2mm"><b>The first is at <i>z</i> = −2.38416876956882.</b><br>Each is a double pole.</p>
+  <p class="count" data-side="R" style="top:232mm">This sheet: the box [−21, 9] × [−15, 15]<br>2234 charts, 10 of them from the series<br>124 of 124 poles</p>
+  <p class="green" data-side="L" style="top:259mm">160,000 reads<br>within 2.73 × 10⁻¹⁴<br>of an independent reference</p>
+  <p class="trust i" data-side="L" style="top:283mm">Trust comes from charts agreeing<br>where they overlap.</p>
+  <p class="count" data-side="R" style="top:301mm">37,822 overlaps,<br>none above its stated error<br>tolerance 10⁻¹³</p>
+  <div class="key" data-side="L" style="top:327mm;width:92mm">
+    <p>Left of the fold: the atlas, chart by chart.<br>Right of it: the same function, read, without the borders.<br>The fold is the real axis, and <i>u</i>(<i>z̄</i>) is the conjugate of <i>u</i>(<i>z</i>),<br>so each side is the mirror of the other with its phase reversed.</p>
+    <div data-keep style="margin-top:4mm;width:92mm"><p>The tone is |<i>u</i>|: paper at a zero, black at a pole.</p><div class="tones" id="tones"></div><div class="lab"><span>0</span><span>1/16</span><span>1/4</span><span>1</span><span>4</span><span>16 to ∞</span></div></div>
+    <div data-keep style="margin-top:3mm;width:92mm"><p>A slit is the border of two charts, as wide as the error stated there.</p><div class="slits" id="slits"></div><div class="lab" id="slab"></div></div>
+  </div>
+  <p class="or" data-side="R" style="top:408mm"><b>Another run, and a larger one:</b><br>600 × 600,<br>95,627 poles in 90 s.</p>
+</div>
+<script src="/web/atlas.js"></script><script src="field.js"></script>
+<script>
+window.designReady = (async () => {
+  const D = await Field.load(); await Promise.all([...document.fonts].map(f => f.load()));
+  ring.innerHTML = Field.ring(43, ['hue is', 'the phase', 'of u'], 3.5);
+  tones.innerHTML = Field.ramp(8).map(c => `<i style="background:${c}"></i>`).join('');
+  // the scale of slits, at the size they have in the field
+  const e = [-15.5, -15, -14.5, -14, -13.5];
+  slits.innerHTML = '<i style="background:var(--phase-120)"></i>' + e.map((v, n) => `<i style="margin-left:${Field.slit(v)}mm;background:var(--phase-${n % 2 ? 120 : 150})"></i>`).join('');
+  slab.innerHTML = ['10⁻¹⁵·⁵', '10⁻¹⁵', '10⁻¹⁴·⁵', '10⁻¹⁴', '10⁻¹³·⁵'].map((s, n) => `<b style="position:absolute;font-weight:400;left:${(n + 1) * 100 / 6}%;transform:translateX(-50%)">${s}</b>`).join('') + '&nbsp;';
+  // the map: one ink, and one line on it (T9). Turned like the field: the positive real axis points up
+  const A = D.atlas; let m = '<g transform="translate(-6 0) rotate(-90) translate(6 0)"><clipPath id="b"><rect x="-21" y="-15" width="30" height="30"/></clipPath><g clip-path="url(#b)" fill="none" stroke="var(--ink-orange)">';
+  m += '<g stroke-width=".045" opacity=".75">'; for (let k = 0; k < A.count; k++) m += `<circle cx="${A.cx[k].toFixed(3)}" cy="${(-A.cy[k]).toFixed(3)}" r="${A.radius[k].toFixed(3)}"/>`; m += '</g>';
+  const t = Math.tan(Math.PI / 5); m += `<path stroke-width=".13" stroke-dasharray=".5 .35" d="M0 0L-21 ${-21 * t}M0 0L-21 ${21 * t}"/></g>`;
+  m += '<path stroke="var(--ink-carmine)" stroke-width=".42" d="M9 0H-21"/><g fill="var(--ground)" stroke="var(--ink-orange)" stroke-width=".13">';
+  for (const p of D.poles) m += `<circle cx="${p[0]}" cy="${-p[1]}" r=".34" ${Math.abs(p[1]) < 1e-6 ? 'stroke="var(--ink-carmine)" stroke-width=".22"' : ''}/>`;
+  m += '</g><rect x="-21" y="-15" width="30" height="30" fill="none" stroke="var(--ink-orange)" stroke-width=".12"/><path fill="none" stroke="var(--ink-orange)" stroke-width=".12" d="M-21 -10H9M-21 10H9"/></g>';
+  const lab = (x, y, s, a = 'start', z = 1.6) => `<text x="${x}" y="${y}" font-size="${z}" text-anchor="${a}" fill="var(--ink-carmine)" stroke="var(--ground)" stroke-width=".55" paint-order="stroke">${s}</text>`;
+  // on the turned map a point z stands at (-6 - Im z, -6 - Re z)
+  m += lab(-5.2, -5.6, '0') + lab(-5.2, -3.1, '−2.384') + lab(-5.2, 14.4, 'Re z = −21') + lab(-5.2, -13.2, 'Re z = 9') + lab(-20.5, -13.2, 'Im z = 15') + lab(8.5, -13.2, 'Im z = −15', 'end') + lab(-15.6, -8.2, 'NO POLES FAR OUT', 'start', 1.7) + lab(-13.2, 9.5, '124 POLES', 'middle', 1.7);
+  map.innerHTML = m;
+  const u = 10, W = 240 * u, H = 360 * u, S = 12 * u, k = W / field.getBoundingClientRect().width, mask = new Uint8Array(W * H);
+  Field.keep(mask, W, H, Field.lines(col, field, k), u, 1.35);
+  for (let j = 0; j < H; j++) { const e = W - u * (5 + 2.2 * Field.noise(j / (2 * u), 5) + 1.2 * Field.noise(j / (.6 * u), 8)); for (let i = Math.floor(e); i < W; i++) mask[j * W + i] = 1; }
+  for (let j = 0; j < H; j++) for (let i = 120 * u, e = (120.35 + .3 * Field.noise(j / (3 * u), 2)) * u; i < e; i++) mask[j * W + i] = 1;
+  Field.paint({ canvas: field, atlas: A, errors: D.errors, W, H, unit: u, mask, at: (px, py) => [9 - py / S, (W / 2 - px) / S], thin: i => i > W / 2 });
+})();
+</script></body></html>
