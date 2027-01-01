@@ -124,13 +124,14 @@ void main() {
   gl_Position = uVP * vec4(vPos, 1.0);
 }`,
     fs: head + COMMON + MARKS + `
-uniform int uSide;
+uniform int uSide, uBare;            // uBare: no tint, beside a top that shows something other than u (R24)
 in vec3 vPos; in vec2 vCS, vAlong; in float vLog, vBed; flat in int vWater; out vec4 frag;
 void main() {
   float s = vAlong.x, ws = max(fwidth(s), 1e-6), wz = max(fwidth(vPos.z), 1e-6), wl = max(fwidth(vLog), 1e-7), deep = abs(vPos.z - vBed);
   float shade = uSide == 1 || uSide == 2 ? 0.16 : 0.06; vec3 col;
   bool land = uLand == 1 && ashore(vPos.xy, vLog, vCS) < 0.0;
-  if (vWater == 1) {                 // columns of tint with a broken rule at each step (R50)
+  if (uBare == 1) col = mix(uGround, uInk, shade);
+  else if (vWater == 1) {                 // columns of tint with a broken rule at each step (R50)
     col = land ? uGround : tint(vLog, wl);
     float r = abs(mod(vLog - log(uUnit) + 0.3465735903, 0.6931471806) - 0.3465735903) / wl;
     if (!land) col = mix(col, uInk, 0.6 * cover(r, 1.0) * step(fract(vPos.z / (7.0 * wz)), 0.55) * smoothstep(3.0, 8.0, 0.69 / wl));

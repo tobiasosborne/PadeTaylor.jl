@@ -26,10 +26,10 @@
 .sheet #caps { font: 500 17px/1.36 var(--font-title); letter-spacing: var(--track); text-transform: uppercase; }
 .sheet #half { font: 600 14px/1.45 var(--font-title); letter-spacing: .015em; margin: 2px 0 14px; }
 .sheet #sub { display: none; }
-.sheet #window { position: absolute; top: 470px; width: 300px; font: italic 500 15px/22px var(--font-sounding); white-space: pre-line; }
+.sheet #window { margin-top: 10px; width: 210px; font: italic 500 15px/22px var(--font-sounding); white-space: pre-line; }
 .sheet .hud.tr { left: 48px; top: 216px; width: 210px; }
 .sheet #key { display: block; width: 210px; overflow: visible; }
-.sheet #legend { display: none; }
+.sheet #legend { display: none !important; }
 .sheet #legendText { font: 600 13px/1.4 var(--font-title); letter-spacing: .02em; margin-top: 8px; }
 .sheet .hud.bl { left: 48px; bottom: 14px; font: 600 13px/20px var(--font-title); letter-spacing: .01em; white-space: pre-line; }
 .sheet .hud.bl .n { font: italic 500 15px/22px var(--font-sounding); letter-spacing: 0; }
@@ -39,8 +39,12 @@
 .sheet .controls select, .sheet .controls button { font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--ink); border-radius: 0; padding: 5px 8px; max-width: 250px; }
 .sheet .controls button { cursor: pointer; }
 .sheet .controls button:hover { background: var(--ink); color: var(--ground); }
-.sheet .controls input { accent-color: var(--ink); margin: 0; }
-.sheet .controls input[type=range] { width: 92px; }
+.sheet .controls input { appearance: none; -webkit-appearance: none; margin: 0; background: transparent; cursor: pointer; }
+.sheet .controls input[type=checkbox] { width: 14px; height: 14px; border: 1.5px solid var(--ink); }
+.sheet .controls input[type=checkbox]:checked { background: var(--ink); box-shadow: inset 0 0 0 2px var(--ground); }
+.sheet .controls input[type=range] { width: 92px; height: 16px; background: linear-gradient(var(--ink), var(--ink)) center / 100% 1.5px no-repeat; }
+.sheet .controls input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 7px; height: 16px; background: var(--ink); }
+.sheet .controls input[type=range]::-moz-range-thumb { width: 7px; height: 16px; border: 0; border-radius: 0; background: var(--ink); }
 .sheet .controls output { font: italic 500 14px/1 var(--font-sounding); min-width: 2.4em; }
 .sheet .controls :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .sheet .words { display: flex; flex-wrap: wrap; gap: 12px 48px; margin: 6px 48px 0; }
@@ -49,7 +53,7 @@
 @media (max-width: 720px) {
   .sheet .hud.tl { left: 20px; right: 20px; top: 18px; width: auto; } .sheet .hud.tl h1 { font-size: 30px; margin-bottom: 8px; }
   .sheet #caps { font-size: 14px; } .sheet #half { font-size: 13px; }
-  .sheet .hud.tr { right: 20px; left: 20px; top: auto; bottom: 84px; width: auto; } .sheet #key { width: 170px; }
+  .sheet .hud.tr { right: 20px; left: 20px; top: auto; bottom: 64px; width: auto; } .sheet #key { width: 100%; }
   .sheet .hud.bl { left: 20px; bottom: 8px; } .sheet .controls, .sheet .words { margin-left: 20px; margin-right: 20px; }
 }
 /* the first look */
@@ -121,7 +125,7 @@
 <script>
 (async () => {
 'use strict';
-const $ = id => document.getElementById(id);
+const $ = id => document.getElementById(id), stage = $('stage');
 const SETS = [
   { id: 'tritronquee', name: 'Painlevé I, tritronquée', first: [-9.5, 0, 11] },   // first: the window of the sheet's first view
   { id: 'pii_airy', name: 'Painlevé II, Airy solution, n = 3' },
@@ -188,6 +192,9 @@ const minus = s => s.replace(/-/g, '−');
 const cplx = (x, y, d) => minus(x.toFixed(d)) + (y < 0 ? ' − ' : ' + ') + Math.abs(y).toFixed(d) + 'i';
 const cplxP = (x, y, d) => minus(x.toPrecision(d)) + (y < 0 ? ' − ' : ' + ') + minus(Math.abs(y).toPrecision(d)) + 'i';
 const num = x => minus(String(+x.toFixed(2)));
+// The keys stand under the title, which has one to three lines
+const placeKey = () => { $('legend').parentNode.style.top = sheetly() && stage.clientWidth > 720 ? Math.max(216, $('half').offsetTop + $('half').offsetHeight + 64) + 'px' : ''; };
+document.fonts?.ready.then(placeKey);
 function describe() {
   const s = meta.stats;
   const box = meta.cx === 0 && meta.cy === 0 ? `[−${num(meta.half)}, ${num(meta.half)}]²`
@@ -200,7 +207,7 @@ function describe() {
     : `${s.charts} ${pade} cover ${box}, and ${s.with_pole} of them hold a pole. `) +
     `${s.poles} of ${s.poles_exact} poles found, positions within ${sci(s.pole_err)}. ` +
     `${s.reads.toLocaleString('en')} reads against ${meta.oracle}: at most ${sci(s.read_err)} apart on the sphere, stated at most ${sci(s.stated_max)}.`;
-  $('facts').textContent = $('sub').textContent;
+  $('facts').textContent = $('sub').textContent; placeKey();
   $('about').innerHTML = `This page holds no picture. It fetched the ${s.charts} charts of this solution (${Math.round(size / 1024)} KB) and evaluates them here, ` +
     `as <a href="https://github.com/tobiasosborne/PadeTaylor.jl">PadeTaylor.jl</a> does: a point is read from the disc it lies deepest in, as a pair P : Q that stays finite at a pole. ` +
     (check ? `Its reads at ${check.reads} points agree with Julia's within ${sci(Math.max(check.worst, 1e-17))} on the sphere. ` : '') +
@@ -265,9 +272,9 @@ const ERR_LO = -17.5, ERR_HI = -13.5;   // the decades shown
 
 // The keys of the sheet: the plane of u with its tints and phases, and the stair of depth; or the stair of the error
 function drawKey() {
-  const err = opt.color > 1, own = opt.color === 1, S = 13, svg = $('key');
-  svg.setAttribute('viewBox', err ? '0 0 236 62' : '0 0 236 286');
-  svg.innerHTML = `<style>${sheet.css}</style>` + (own ? '' : err ? sheet.errorKey(2, 6, 232, 26, S) : sheet.ring(118, 104, 76, S) + sheet.stair(2, 228, 232, 46, S, { unit: base, up: !!opt.up }));
+  const err = opt.color > 1, own = opt.color === 1, S = 13, svg = $('key'), flat = stage.clientWidth <= 720;   // on a phone the two keys stand side by side
+  svg.setAttribute('viewBox', err ? '0 0 236 62' : flat ? '0 0 350 124' : opt.up ? '0 0 236 300' : '0 0 236 286');
+  svg.innerHTML = `<style>${sheet.css}</style>` + (own ? '' : err ? sheet.errorKey(2, 6, 232, 26, S) : (flat ? sheet.ring(70, 62, 40, 11) : sheet.ring(118, 104, 76, S)) + sheet.stair(flat ? 140 : 2, flat ? 36 : 228, flat ? 208 : 232, 46, S, { unit: base, up: !!opt.up }));
   svg.style.display = own ? 'none' : '';
   $('legendText').textContent = own ? 'One tone for each chart.' : err ? (opt.color === 2 ? 'Error the atlas states, on the sphere.' : 'Error against the oracle, on the sphere.') :
     `${opt.up ? 'Height' : 'Depth'} is |u|. Red: u is real, solid where positive.` + (meta && meta.poles.some(p => p[5] !== null && p[5] < 0) ? ' Open rings: residue −1.' : '');
@@ -310,7 +317,7 @@ function drawLegend() {
 }
 
 // ---- WebGL
-const canvas = $('gl'), stage = $('stage');
+const canvas = $('gl');
 const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
 if (!gl) { await withoutWebGL(); return; }
 
@@ -498,6 +505,9 @@ function buildDecal() {
   g.clearRect(0, 0, Z, Z);
   const css = getComputedStyle($('page')), ink = css.getPropertyValue('--ink'), red = css.getPropertyValue('--stylus');
   if (opt.discs) {
+    // Where hundreds of discs are in sight their rims give way to the map
+    let n = 0; for (let c = 0; c < atlas.count; c++) if (seen(atlas.cx[c], atlas.cy[c], 0)) n++;
+    if (sheetly()) g.globalAlpha = clamp(60 / n, 0.16, 1);
     g.lineWidth = Z / 1300; g.strokeStyle = sheetly() ? ink : 'rgba(255,255,255,0.55)'; g.fillStyle = sheetly() ? ink : 'rgba(255,255,255,0.9)';
     for (let c = 0; c < atlas.count; c++) {
       const x = atlas.cx[c], y = atlas.cy[c], r = atlas.radius[c];
@@ -506,6 +516,7 @@ function buildDecal() {
       g.beginPath(); g.arc(X(x), Y(y), Z / 800, 0, 2 * Math.PI); g.fill();
     }
   }
+  g.globalAlpha = 1;
   if (opt.poles) for (const p of meta.poles) {
     if (!seen(p[0], p[1], 0)) continue;
     const dark = p[5] !== null && p[5] < 0;   // a simple pole of residue −1
@@ -610,7 +621,7 @@ function zoom(f, at) {
 const places = () => clamp(Math.ceil(-Math.log10(win.half / 20000)), 2, 15);
 function describeWindow() {
   const d = Math.max(1, places() - 2), f = x => minus(x.toFixed(d)), z = home.half / win.half;
-  $('window').textContent = z < 1.0005 ? '' : `Re z ∈ [${f(win.cx - win.half)}, ${f(win.cx + win.half)}]   Im z ∈ [${f(win.cy - win.half)}, ${f(win.cy + win.half)}]   × ${z < 100 ? z.toPrecision(2) : Math.round(z)}` +
+  $('window').textContent = z < 1.0005 ? '' : `Re z ∈ [${f(win.cx - win.half)}, ${f(win.cx + win.half)}]${sheetly() ? '\n' : '   '}Im z ∈ [${f(win.cy - win.half)}, ${f(win.cy + win.half)}]   × ${z < 100 ? z.toPrecision(2) : Math.round(z)}` +
     (fit[1] > 1.05 ? `, heights × ${fit[1] < 100 ? fit[1].toPrecision(2) : Math.round(fit[1])}` : '') + (finer && opt.contours ? `, contours × ${2 ** finer}` : '');
 }
 // The address of this view
@@ -624,7 +635,7 @@ function link() {
 const FOV = 30 * Math.PI / 180, BASE = -0.45;
 const cam = {};
 // On a wide sheet the words stand at the left, and the block is moved to the right of them
-const shift = () => sheetly() && stage.clientWidth > 1000 ? [0.21, 0.02] : sheetly() && stage.clientWidth <= 720 ? [0, 0.16] : [0, 0];
+const shift = () => sheetly() && stage.clientWidth > 1000 ? [0.21, 0.02] : sheetly() && stage.clientWidth <= 720 ? [0, 0.24] : [0, 0];
 // Far enough for the whole slab, whatever the shape of the frame
 const fitDistance = () => Math.max(42, 17.2 / (Math.tan(FOV / 2) * Math.max(0.3, stage.clientWidth / Math.max(1, stage.clientHeight)))) * (sheetly() && stage.clientWidth > 1000 ? 1.04 : 1);
 function setCamera(o) { cam.az = o.az * Math.PI / 180; cam.el = o.el * Math.PI / 180; cam.dist = fitDistance(); cam.tz = sheetly() ? 1.2 : 0.1; }
@@ -690,7 +701,7 @@ function drawSheet(vp, e, a, lo, span) {
       gl.uniform1f(u.uGrid, step); gl.uniform1f(u.uFan, px * K > 70 ? 1 : 0); gl.uniform4fv(u.uHi, hi);
       gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_INT, 0);
     } else {
-      gl.uniform1f(u.uBase, BASE); gl.uniform3fv(u.uEye, e);
+      gl.uniform1f(u.uBase, BASE); gl.uniform3fv(u.uEye, e); gl.uniform1i(u.uBare, opt.color ? 1 : 0);
       for (let s = 0; s < 4; s++) { gl.uniform1i(u.uSide, s); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 2 * grid.N); }
     }
   }
@@ -813,6 +824,7 @@ function dress() {
   if (standalone) document.body.style.cssText = sheetly() ? 'margin:0;background:var(--ground)' : 'margin:0;padding:12px;background:#0a0c12';
   for (const id of ['mode', 'color', 'relief']) $(id).value = String(opt[id]);
   $('up').checked = !!opt.up; hint();
+  (sheetly() ? $('legendText') : $('sub')).after($('window'));
 }
 $('look').addEventListener('change', ev => {
   look = ev.target.value; Object.assign(opt, sheetly() ? SHEET : CLASSIC); Object.assign(defaults, sheetly() ? SHEET : CLASSIC);

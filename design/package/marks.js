@@ -4,7 +4,7 @@
 // plane of z, y up, and the caller applies its own view. The second half assembles SVG. No colour is written here: the
 // classes take their inks from tokens.css. Rule numbers are those of DESIGN.md.
 //
-//     <script src="/web/atlas.js"></script><script src="marks.js"></script>
+//     load /web/atlas.js and marks.js, then
 //     const D = await marks.load('/web/data/tritronquee')    // charts, poles, error maps
 //     const F = marks.field(D.atlas, x0, x1, y0, y1, 1000)   // reads over a window
 //     svg = `<style>${sheet.css}</style>` + sheet.ground(F) + sheet.real(F) + sheet.poles(D)
