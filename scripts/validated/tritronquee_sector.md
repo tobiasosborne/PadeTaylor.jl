@@ -186,4 +186,3 @@ The strict improvement closes the bootstrap. Boundedness excludes a
 pole at a first stopped point, including an endpoint of a segment.
 This proves regularity throughout the compact part conditional only on
 the checked integer computations and the origin enclosure.
-
