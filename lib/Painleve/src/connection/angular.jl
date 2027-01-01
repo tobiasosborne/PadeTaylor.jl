@@ -53,7 +53,6 @@ function _angular_step(c,x,y,v,h,order,bounds)
             G = α*X+β*Y+γ*mul(X,X)+δ*mul(Y,Y)
         elseif c.equation isa Equation{5}
             u = 1+X
-            Nemo.contains_zero(u) && return nothing
             reciprocal!(Q,u)
             G = mul(mul(X,Q),mul(w,w))*K(1//2)+mul(X,α*u+β*Q)+γ*mul(Y,u)+δ*mul(mul(Y,Y),mul(u,u+1))
         else

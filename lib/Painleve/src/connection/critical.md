@@ -128,3 +128,24 @@ tiny. The dyadic step fractions sum to the requested winding
 exactly. Only the initial power chart and these analytic tubes
 enter the proof. A passage through a singular coordinate can fail
 the tube test even at a regular point of the solution.
+
+For III and V an independent angular check uses the limiting
+first integral on both boundary lines. Let ℓ=log t and write
+a dot for d/dℓ. At ρ=1+λ set v=q/t in III or (q−1)/t in V.
+Deleting positive powers of t gives
+
+    v v̈−v̇²=b v+d,    (b,d)=(β,δ) or (γ,2δ).
+
+Thus v=A exp(λℓ)+B+C exp(−λℓ), B=b/λ²,
+4AC=B²+d/λ². At the lower edge of III invert q and replace
+(b,d) by (−α,−γ). At the lower edge of V put v=1/(q−1)
+and ρ=−λ. Dividing the limiting equation for v̇² by v(v+1)
+and integrating with respect to v gives
+
+    v̇²=λ²v(v+1)+2α(v+1)+2βv.
+
+The same three terms work with B=−(λ²+2α+2β)/(2λ²) and
+4AC=B²−2α/λ². The example compares the finite reads with
+these explicit waves at t=10⁻⁸⁰. The bounds on the differences
+come directly from the two ball evaluations and do not assume
+a numerical size for the deleted terms.

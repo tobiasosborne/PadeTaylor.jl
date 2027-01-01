@@ -290,3 +290,13 @@ end
         @test p.residue==residue && p.multiplicity==1
     end
 end
+
+@testset "PV angular transfer from a spiral" begin
+    e = PV(1//8,-1//8,1//3,-1//2)
+    c = CriticalChart(e,1-im//4,32)
+    t = big(1)//big(10)^40
+    a = critical_angular_state(c,t;from=2,turns=1,steps=48)
+    b = critical_state(c,t;turns=1)
+    @test contains_zero(a.offset-b.offset)
+    @test contains_zero(a.derivative-b.derivative)
+end
