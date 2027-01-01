@@ -12,7 +12,7 @@ It does so with an **atlas of charts**. A chart is one local approximant that ow
 error, and can be evaluated at any `z`. Solving is growing an atlas until it covers what was asked. Evaluating is reading the
 chart a point sits deepest inside. Trust comes from charts agreeing where they overlap.
 
-**[Turn and zoom six solutions in the atlas viewer.](https://tobiasosborne.github.io/PadeTaylor.jl/)** It reads the charts in your browser.
+**[Turn and zoom eleven solutions in the atlas viewer.](https://tobiasosborne.github.io/PadeTaylor.jl/)** It reads the charts in your browser.
 
 ## From an equation and one condition
 
@@ -112,7 +112,7 @@ Each row is a script that prints the comparison. [PLAN.md](PLAN.md) has every ta
   <img src="docs/readme/gallery.png" alt="Six solutions as blocks cut out of a sea, height as modulus: Painlevé I tritronquée, Painlevé II Airy and rational, Painlevé IV Okamoto and Hermite, and Weierstrass ℘.">
 </picture>
 
-These six are in the [viewer](https://tobiasosborne.github.io/PadeTaylor.jl/).
+These six are in the [viewer](https://tobiasosborne.github.io/PadeTaylor.jl/), and beside them five solutions with many branches, on their Riemann surfaces.
 
 The engine is general: differential equations in the complex plane, through and around their poles, multivalued solutions and
 their Riemann surfaces. A numerical method is a way of making a chart, and the atlas does not care which one was used. Padé
@@ -120,16 +120,80 @@ approximation of a Taylor jet was the first, and gives the package its name.
 
 ## Install
 
-It is not registered. With Julia 1.10 or later:
+It is not registered. With Julia 1.11 or later, in this order:
 
 ```julia
 using Pkg
-Pkg.add(url = "https://github.com/tobiasosborne/PadeTaylor.jl")
+Pkg.add(url = "https://github.com/tobiasosborne/PadeTaylor.jl")                            # the engine
+Pkg.add(url = "https://github.com/tobiasosborne/PadeTaylor.jl", subdir = "lib/Painleve")  # the Painlevé transcendents
 ```
 
 **Status: under construction.** The package was rebuilt from nothing in December 2026, and names still change. The stated
 errors are estimates. [PLAN.md](PLAN.md) lists the known cases where one falls short, and making them theorems is under way. The six Painlevé equations
 and their special solutions live in [lib/Painleve](lib/Painleve/), which is not finished.
+
+## Start from a clone
+
+This is for whoever arrives knowing nothing about the repository, person or agent. The commands were run on 1 January 2027 in
+a fresh clone, with an empty Julia depot and an empty Lean cache, on Linux with Julia 1.13.3 and 12 threads, and the times are
+from that run. Four were not: the two installers, and the two full test runs, which the test lanes make on every commit.
+
+You need `git` and Julia 1.11 or later. The proofs in `lean/` also need `elan` and `python3`; elan fetches the version of Lean
+that `lean/lean-toolchain` names.
+
+```sh
+curl -fsSL https://install.julialang.org | sh                    # Julia, if there is none
+curl -sSf https://elan.lean-lang.org/elan-init.sh | sh           # Lean, for lean/ only
+
+git clone https://github.com/tobiasosborne/PadeTaylor.jl         # 210 MB, 90 s
+cd PadeTaylor.jl
+julia --project=. -e 'using Pkg; Pkg.instantiate()'              # the engine: 80 s
+julia --project=lib/Painleve -e 'using Pkg; Pkg.instantiate()'   # the Painlevé library: 4 min
+scripts/lean-setup                                               # Mathlib, already built: 5 min, 8 GB under ~/.cache
+```
+
+**See it work.** The two blocks of Julia at the top of this page run as they stand, the first in `julia --project=.` and the
+second in `julia --project=lib/Painleve`, and print the numbers shown there. The first takes 25 s and the second 4 s. Then a
+target, against its closed form:
+
+```sh
+julia --project=. -t 12 examples/weierstrass_atlas.jl 8          # 30 s
+```
+
+```
+  poles in the box: 39 of 39, 5.3 charts per pole
+  pole position: largest error 4.2e-16, median 1.9e-16; true/stated at most 0.30
+```
+
+Every script in `examples/` says in its first lines what it computes, what it is checked against and how to run it.
+
+**Test it.**
+
+```sh
+julia --project=. -e 'using Pkg; Pkg.test()'                          # the engine, all eight groups
+julia --project=. -e 'using Pkg; Pkg.test(; test_args = ["core"])'    # one group: 65 s
+julia --project=lib/Painleve -e 'using Pkg; Pkg.test()'               # the Painlevé library: 13 min
+(cd lean && lake build)                                               # every proof: 65 s after scripts/lean-setup
+scripts/validated/prove-tritronquee                                   # Julia writes a certificate, Lean's kernel checks it: 4 min, 15 GB
+```
+
+The groups are `approximants`, `atlas`, `core`, `curves`, `geometry`, `makers`, `surfaces` and `validated`; in the lanes each
+takes between half a minute and two and a half, and the library's tests 13. `main` may be red: [AGENTS.md](AGENTS.md) says why, and what to do about it.
+
+**`scripts/cap`.** Many commands in this repository begin with `scripts/cap`. It keeps a run on the owner's share of one
+machine, CPUs 3 to 31 and 35 to 63 with 100 GB, and gives Julia 12 threads. On a machine without those CPUs it runs the command
+as it is and says so. `PT_CAP=off` does the same without the note, and `PT_CAP_CPUS=0-7` names another share. So a command
+can be copied as written, or `scripts/cap` can be left out. On the owner's machine it also turns off the work a package does
+while it precompiles (`PADETAYLOR_WORKLOAD=0`): installing the library then takes 2 min, and the second block 108 s the first
+time and 20 s after that.
+
+**Then read** [AGENTS.md](AGENTS.md): three rules, and below them how the work is organised at the moment and who is doing what.
+[PRD.md](PRD.md) has the goal. [PLAN.md](PLAN.md) has every target, what it measured and what is open.
+
+**Not in a clone**, because they are made from it: the viewer's data (`web/export.jl` and `web/export_surface.jl` write
+`web/data/`; the published copy is the `gh-pages` branch), the film ([film/README.md](film/README.md); it needs Node, Chrome,
+`ffmpeg` and a renderer of frames that lives outside the repository, which `RENDER` names), and the documentation site
+(`docs/make.jl` writes `docs/build/`; it is not published).
 
 ## Read
 

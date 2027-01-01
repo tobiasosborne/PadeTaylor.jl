@@ -5,9 +5,18 @@
 # project owns the other CPUs, so the list names them and is not a count.
 # Every call sets the memory limit again, so a worktree with an older copy of
 # this script puts the older limit back: merge `main` when the share changes.
+#
+# On another machine the share means nothing. `PT_CAP=off` runs the command as
+# it is, and so does a CPU list that names a CPU this machine does not have.
 set -euo pipefail
 
+[[ ${PT_CAP:-} == off ]] && exec "$@"
 IFS=, read -ra ranges <<< "${PT_CAP_CPUS:-3-31,35-63}"
+for range in "${ranges[@]}"; do
+    [[ -d /sys/devices/system/cpu/cpu${range#*-} ]] && continue
+    echo "scripts/cap: no CPU ${range#*-} here, so this is not the machine the share was written for. Running the command as it is (PT_CAP=off says so without this note; PT_CAP_CPUS names another share)." >&2
+    exec "$@"
+done
 cores=()
 for range in "${ranges[@]}"; do
     for ((cpu = ${range%-*}; cpu <= ${range#*-}; cpu++)); do
