@@ -129,3 +129,46 @@ function pii_wave_state(e::Equation{2},x,waves;order=48,bits=256)
     ω = exp(2K(im)*_pi(u)*waves.ray/3)
     return (;z=-ω*X,value=W/(root*ω),derivative=ω*(W/(4X*root)-root*V))
 end
+
+export pii_wave_atlas
+
+"""
+    pii_wave_atlas(e, data, z; ray=0, radius=48, order=48, bits=256, ...)
+
+Start from the three Stokes multipliers, certify the wave state near
+−ω radius, then cover the segment to z with a pole-bearing atlas.
+Choose a ray whose wave logarithm avoids its cut. The atlas has the
+usual continuation estimates. For a certified local inverse in the
+bulk use `inverse_monodromy(e,z,data;ray)` on all three multipliers.
+"""
+function pii_wave_atlas(e::Equation{2},data,z;ray=0,radius=48,order=48,bits=256,
+        tol=big"1e-24",germ_tol=tol*big"1e-10",kernel=PadeKernel(30,30),maxcharts=10000)
+    length(data)==3 || throw(DimensionMismatch("Supply three multipliers"))
+    K = Nemo.AcbField(bits)
+    w = pii_waves(K.(data);ray)
+    ω = exp(2K(im)*_pi(w.plus)*w.ray/3)
+    start = _ordinary(-K(radius)*ω)
+    # Evaluate at the represented centre, including the small rotation
+    # error in the high precision germ.
+    f = pii_wave_state(e,-K(start)/ω,w;order,bits)
+    g = _enclosed_germ(start,f)
+    A = Atlas(ODE(e),g;tol,germ_tol,kernel,scale=one(BigFloat))
+    if z!=start
+        r = cover!(A,Segment(start,Complex{BigFloat}(z));maxcharts,tasks=1)
+        iscovered(r) || error("Wave continuation stalled at $(length(A)) charts: $r")
+    end
+    return A
+end
+
+function inverse_monodromy(e::Equation{2},z,data::Tuple{Any,Any,Any};
+        ray=0,radius=48,order=48,bits=256,indices=_indices(e),kwargs...)
+    K = Nemo.AcbField(bits)
+    s = K.(data)
+    # A full set supplies both a starting solution and two local
+    # coordinates. Reject triples that cannot lie on this cubic.
+    Nemo.contains_zero(sum(s)+prod(s)-2K(im)*sinpi(K(only(parameters(e))))) ||
+        throw(ArgumentError("Stokes data violate the PII cubic"))
+    A = pii_wave_atlas(e,s,z;ray,radius,order,bits)
+    seed = germ_at(A,Complex{BigFloat}(z)).state
+    return inverse_monodromy(e,z,monodromy_coordinates(e,s;indices);seed,bits,indices,kwargs...)
+end
