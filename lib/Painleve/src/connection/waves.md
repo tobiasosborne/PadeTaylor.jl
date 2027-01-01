@@ -180,3 +180,19 @@ equation. Replacing λ by $λ/ω$ in the spectral system shifts ray
 indices by $-2m$. Undo the rotation for both the value and derivative.
 These charts give three rays and their local continuations. They do
 not assert a pole-free sector of fixed positive opening.
+
+## Off-axis reads
+
+For complex T with $S=\Re T>0$, start at s=S and use
+$ζ(s)=s+i\Im T+b\log(s/S)$. Replace T by S in the real
+weights, keeping $φ(T)$ and the evaluation point unchanged.
+The ratio $ζ(s)S/(sT)$ differs from one by at most
+$δ=(|\Im T|+|b|)/|T|$. Require $δ<1$ and use
+$κ=-|b|\log(1-δ)$. The kernel estimate is unchanged. For the
+identification of the data, the bounded imaginary translation can
+be viewed as a complex translation parameter in the contour.
+On compact translation sets the same sufficiently distant starting
+point gives uniform convergence and holomorphic dependence.
+Continue the identity from real translations. A fixed positive
+angular aperture is still subject to the residual test, since
+one of the two exponentials can be very large.

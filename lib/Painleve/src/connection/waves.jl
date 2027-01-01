@@ -70,11 +70,13 @@ function _wave_tail(P,b,T,step)
     K = parent(b)
     i,N = K(im),length(P)-1
     φ = T-b*log(3T/2)
-    τ = T-abs(b)
-    τ>0 || throw(DomainError(T))
-    κ = abs(b)*log(T/τ)
+    S = real(T)
+    τ = S-abs(b)
+    δ = (abs(imag(T))+abs(b))/abs(T)
+    τ>0 && δ<1 || throw(DomainError(T,"Too close to the edge of the wave chart"))
+    κ = -abs(b)*log1p(-δ)
     W,V = zero(b),zero(b)
-    A = [zero(T) for _ in 0:N]
+    A = [zero(S) for _ in 0:N]
     h = 2÷step
     E = [exp(i*k*φ) for k in -h*N-1:h*N+1]
     F = [abs(E[k+h*N+2])*exp(abs(k)*κ) for k in -h*N-1:h*N+1]
@@ -93,7 +95,7 @@ function _wave_tail(P,b,T,step)
     M(n) = n//step+(h*n+1)*abs(b)
     B = sum(2*(h*n+1)*M(n)*A[n+1] for n in N+1-step:N)
     for n in max(0,N+1-2step):N
-        B += (M(n)*M(n+step)+one(T)*5/36)*A[n+1]/τ
+        B += (M(n)*M(n+step)+one(S)*5/36)*A[n+1]/τ
     end
     suffix = reverse(cumsum(reverse(A)))
     for j in 0:N, k in 0:N
@@ -101,7 +103,7 @@ function _wave_tail(P,b,T,step)
     end
     λ = (N+1-step)//step
     λ>abs(imag(b)) || throw(DomainError(b,"Insufficient decay order"))
-    weight = (T+abs(b))/(τ*(λ-abs(imag(b))))
+    weight = (S+abs(b))/(τ*(λ-abs(imag(b))))
     B *= weight
     2weight*(4*(sum(A)+2B)^2+5/(36τ)) < 1 ||
         throw(DomainError(T,"Increase |z| or change the asymptotic order"))
@@ -111,13 +113,13 @@ end
 """
     pii_wave_state(e, x, waves; order=48, bits=256)
 
-Enclosed q and dq/dz at z = −ω x, x>0, with the two complex Fourier
+Enclosed q and dq/dz at z = −ω x, |arg x| < π/3, with the two complex Fourier
 coefficients of `pii_waves`. The tail includes the inhomogeneous term.
 """
 function pii_wave_state(e::Equation{2},x,waves;order=48,bits=256)
-    K,R = Nemo.AcbField(bits),Nemo.ArbField(bits)
-    X = R(x)
-    X>0 && order>=1 || throw(DomainError((x,order)))
+    K = Nemo.AcbField(bits)
+    X = K(x)
+    real(X)>0 && real(X*sqrt(X))>0 && order>=1 || throw(DomainError((x,order)))
     u,v = K(waves.plus),K(waves.minus)
     α = K(only(parameters(e)))
     step = iszero(α) ? 1 : 2

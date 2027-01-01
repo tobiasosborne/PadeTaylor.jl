@@ -61,3 +61,18 @@ end
     @test contains_zero(1600v^2-(y-80u+1)*(u^2-y+80u))
     @test radius(y)<1e-35
 end
+
+@testset "Independent complex PII waves" begin
+    K = AcbField(256)
+    s = (K(-3//4),K(3//4),K(0))
+    p = pii_waves(s)
+    r = pii_wave_state(PII(0),48,p;order=36)
+    a = ablowitz_segur(3//4)
+    f = pii_oscillatory(-48,a.d,a.phase;order=40)
+    @test contains_zero(r.value-f.value) && contains_zero(r.derivative-f.derivative)
+    @test radius(real(r.value)) < 1e-32
+    @test_throws DomainError pii_waves((K(-1),K(1),K(0)))
+    # Exact inhomogeneous rational solution. Both waves vanish.
+    q = pii_wave_state(PII(1),48+im/32,pii_waves((K(0),K(0),K(0)));order=12)
+    @test contains_zero(q.value+1/q.z) && contains_zero(q.derivative-1/q.z^2)
+end

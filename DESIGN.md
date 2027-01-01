@@ -351,6 +351,11 @@ plane without them. There they are meromorphic, so the atlas needs no new kind o
   poles accumulate without end and `z` runs through all magnitudes. Every box of ground beyond the cut is
   paid for: with a few left in, one sheet needed over 1,500 charts and stalled, and without them 500. Close to a fixed
   singularity the critical expansions of §8 take over.
+- **Joining the ends.** `connect_surface` reads the powers from the enclosed spectral data. In P VI the
+  character first moves by the word of the sheet, with separate markings above and below the cuts at infinity.
+  An atlas of the ratio to the leading power in log time bridges each inner series to its sheet. Physical
+  values, germs and chordal errors use the same local changes of variable. `seams` checks the switch circles
+  (`examples/connection_surface.jl`, the bounds in `lib/Painleve/src/connection/bridge.md`).
 - **Germs reach less far than reads.** A sheet can cover its edge for reads while no germ disc meets the edge.
   Then the next sheet starts from a germ deeper in the old one, and growth connects it.
 - **Seams.** `seams(S)` reads both sheets along every common side. Rounding the turned point moves the argument, and the
