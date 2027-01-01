@@ -23,40 +23,41 @@ function _piii_bound(A,C,L,y,g,d,k,N,τ,H)
     return E*ρ
 end
 
-function _piii_parameters(e,K,branch)
+function _piii_parameters(e,K,branch,orientation)
     α,β,γ,δ = K.(parameters(e))
     Nemo.contains_zero(γ*δ) && throw(DomainError(e,"Need nonzero γ and δ"))
     c = K(im)^mod(branch,4)*sqrt(sqrt(-δ/γ))
-    ω = 2sqrt(-γ*c^2)
+    orientation in (-1,1) || throw(DomainError(orientation))
+    ω = 2orientation*sqrt(-γ*c^2)
     A,B = α*c/ω,β/(c*ω)
     return c,ω,A+B,3A+B,A
 end
 
 """
-    piii_wave_state(e,t,plus,minus; branch=0, order=36, bits=256)
+    piii_wave_state(e,t,plus,minus; branch=0, orientation=1, order=36, bits=256)
 
-At z=t/ω, Re(t)>0, ω=2√(−γc²), around c=i^branch (−δ/γ)^(1/4),
+At z=t/ω, Re(t)>0, ω=orientation·2√(−γc²), around c=i^branch (−δ/γ)^(1/4),
 enclose q and dq/dz. The coefficients multiply exp(±iφ) in
 √t (q/c−1). See piii_waves.md for the logarithmic phase.
 """
-function piii_wave_state(e::Equation{3},t,plus,minus;branch=0,order=36,bits=256)
+function piii_wave_state(e::Equation{3},t,plus,minus;branch=0,orientation=1,order=36,bits=256)
     K = Nemo.AcbField(bits)
-    w = _prepare_irregular(e,K(plus),K(minus),order,branch)
+    w = _prepare_irregular(e,K(plus),K(minus),order,branch,orientation)
     return _irregular_state(w,K(t))
 end
 
 piii_wave_state(e::Equation{3},t,w;kwargs...) =
-    piii_wave_state(e,t,w.plus,w.minus;branch=w.branch,kwargs...)
+    piii_wave_state(e,t,w.plus,w.minus;branch=w.branch,orientation=w.orientation,kwargs...)
 
 """
-    piii_waves(e,germ; branch=0,order=32,bits=256,tol=1e-30)
+    piii_waves(e,germ; branch=0,orientation=1,order=32,bits=256,tol=1e-30)
 
 Read the two asymptotic parameters at a PIII germ near the positive
 t ray. Includes inherited germ error.
 """
-function piii_waves(e::Equation{3},germ::Germ;branch=0,order=32,bits=256,tol=big"1e-30")
+function piii_waves(e::Equation{3},germ::Germ;branch=0,orientation=1,order=32,bits=256,tol=big"1e-30")
     K = Nemo.AcbField(bits)
-    c,ω,g,d,k = _piii_parameters(e,K,branch)
+    c,ω,g,d,k = _piii_parameters(e,K,branch,orientation)
     T = ω*K(germ.z)
     real(T)>0 || throw(DomainError(T,"Use a germ near the positive t ray"))
     q,v = _germ_boxes(K,germ)
@@ -73,5 +74,5 @@ function piii_waves(e::Equation{3},germ::Germ;branch=0,order=32,bits=256,tol=big
     U,V = _invert_waves(residual,goal,order,bits,tol)
     b = d/2-g-U*V
     phase = i*(T-b*log(T))
-    return (;plus=U*exp(-phase),minus=V*exp(phase),b,branch)
+    return (;plus=U*exp(-phase),minus=V*exp(phase),b,branch,orientation)
 end

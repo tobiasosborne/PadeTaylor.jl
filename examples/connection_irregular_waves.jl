@@ -40,3 +40,13 @@ end
 off_axis(iii,piii_wave_state,256)
 off_axis(PIV(1//16,-1//4),piv_wave_state,24)
 off_axis(e,pv_wave_state,256)
+
+# Reverse ω. PIII gains a sign on α and β under z ↦ −z, PV on γ.
+# The wave coefficients themselves are unchanged.
+for (e1,e2,f) in ((iii,PIII(-1//10,1//12,-1//4,1//4),piii_wave_state),
+                  (e,PV(1//8,-1//8,-1//3,-1//2),pv_wave_state))
+    a = f(e1,256,1//8,1//9;orientation=-1,order=16)
+    b = f(e2,256,1//8,1//9;order=16)
+    @assert Nemo.contains_zero(a.z+b.z) && Nemo.contains_zero(a.value-b.value)
+    @assert Nemo.contains_zero(a.derivative+b.derivative)
+end
