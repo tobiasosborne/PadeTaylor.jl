@@ -67,6 +67,34 @@ function _wave_rows(u,v,α,N,step)
     return P
 end
 
+# Inside `@with ESTIMATED => true` the sums below carry the size of the first neglected rows as their error, and no certified remainder. The certified bound
+# needs an order near 50, for which the rows take half a minute; its callers need it, and a function that is read on the real line does not.
+const ESTIMATED = ScopedValue(false)
+
+# Σ T^(-hn/2) Σₖ p[n,k] exp(ikφ), φ = T − b log(cT), with its derivative in T, for the rows of each P, up to the smallest row
+function _formal_waves(Ps,b,c,T,h,centered)
+    i = parent(b)(im)
+    φ = centered ? zero(b) : T-b*log(c*T)
+    N = length(first(Ps))-1
+    e,ē,r = exp(i*φ),exp(-i*φ),inv(sqrt(T))
+    sums = [(zero(b),zero(b)) for _ in Ps]
+    size(n) = sum(P->sum(k->Float64(abs(Nemo.coeff(P[n+1],k))),0:2*(h*n+1)),Ps)*Float64(abs(r))^(h*n)
+    sizes = [n<=N ? max(size(n),size(max(n-1,0))) : 0.0 for n in 0:N]
+    last = argmin(@view sizes[2:end])
+    for n in 0:last, (j,P) in pairs(Ps)
+        W,V = sums[j]
+        for k in -h*n-1:2:h*n+1
+            a = Nemo.coeff(P[n+1],k+h*n+1)
+            iszero(a) && continue
+            term = a*(k>=0 ? e^k : ē^(-k))*r^(h*n)
+            W += term
+            V += term*(i*k-(h*n//2+i*k*b)/T)
+        end
+        sums[j] = (W,V)
+    end
+    return sums,parent(real(b))(4sizes[last+1])
+end
+
 # Common translated contour of all five oscillators.
 function _wave_contour(T,b,λ)
     S = real(T)
@@ -179,6 +207,10 @@ function _wave_transfer(compute,T,b,c,centered,balance)
 end
 
 function _wave_tail(P,b,T,step;quadratic=false,centered=false,balance=:auto)
+    if ESTIMATED[]
+        ((W,V),),e = _formal_waves((P,),b,quadratic ? 1 : 3//2,T,2÷step,centered)
+        return _widen(W,e),_widen(V,e)
+    end
     return _wave_transfer(T,b,quadratic ? 1 : 3//2,centered,balance) do t,u
         raw = _wave_raw(P,b,t,step,quadratic,centered,u)
         (;W,V,a,B,τ) = raw

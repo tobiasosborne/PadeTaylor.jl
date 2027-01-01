@@ -43,6 +43,10 @@ function _piv_wave_rows(u,v,c,d,N)
 end
 
 function _piv_wave_sum(P,b,c,d,T;centered=false,balance=:auto)
+    if ESTIMATED[]
+        ((u,_),(v,_)),e = _formal_waves(P,b,6,T,1,centered)
+        return _widen(u,e),_widen(v,e)
+    end
     return _wave_transfer(T,b,6,centered,balance) do t,u
         _piv_raw(P,b,c,d,t,centered,u)
     end

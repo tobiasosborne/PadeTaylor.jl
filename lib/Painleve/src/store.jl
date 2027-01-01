@@ -30,10 +30,10 @@ _pack!(out, ::LawTail) = push!(out, 1)
 _pack!(out, t::AlgebraicTail) = append!(out, (2, t.from, t.side, t.root, t.lead, t.step, t.error, length(t.c)), t.c)
 _pack!(out, t::AiryTail) = append!(out, (3, t.from, t.k, t.error, length(t.a)), t.a, t.b)
 const _PIECE_SIZE = sizeof(Piece{Float64}) ÷ 8
-function _pack(l::RealLine{Float64})
+function _pack(l::RealLine{Float64}, ends)
     out = Float64[length(l.pieces)]
-    _pack!(out, l.left)
-    _pack!(out, l.right)
+    _pack!(out, _plain_tail(l.left, ends.left))
+    _pack!(out, _plain_tail(l.right, ends.right))
     append!(out, l.edges, reinterpret(Float64, l.pieces))
     return out
 end
@@ -65,11 +65,13 @@ function _stored_line(make, u::Transcendent{T}) where {T}
     isnothing(d) && (d = _load(u.key))
     isnothing(d) || return _unpack(d, u)
     l = make()
-    isempty(l) || _save(u.key, _pack(l))
+    isempty(l) || _save(u.key, _pack(l, u.ends))
     return l
 end
 _store_line(u::Transcendent) = nothing
-_store_line(u::Transcendent{Float64}) = (isempty(u.key) || _save(u.key, _pack(u.line)); nothing)
+# Waves that were found on the way are found again.
+_plain_tail(t, e) = t isa LawTail && isnothing(e) ? NoTail{Float64}() : t
+_store_line(u::Transcendent{Float64}) = (isempty(u.key) || _save(u.key, _pack(u.line, u.ends)); nothing)
 
 function _load(key)
     f = _file(key)

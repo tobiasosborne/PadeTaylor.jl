@@ -9,6 +9,7 @@ and classical solutions (`classical.jl`).
 """
 module Painleve
 
+using Base.ScopedValues: ScopedValue, @with
 using PadeTaylor
 using PadeTaylor: Series, ODE
 

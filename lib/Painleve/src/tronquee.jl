@@ -205,25 +205,24 @@ function _pii_wave_tail(α, s, ::Type{T}) where {T}
     real(1 + s[1] * s[2]) > 1e-3 || return nothing
     isreal(α) || return nothing
     m = setprecision(() -> WaveTail(PII(_exact(α)), map(x -> Nemo.AcbField(320)(x), s); order = 48, bits = 320), BigFloat, 320)
-    return _wave_law(m, -1, T)
+    return _wave_law(z -> germ_at(m, z), -1, T)
 end
 _exact(x::Rational) = x
 _exact(x::Integer) = x
 _exact(x::Number) = big(x)
 # The tail by a maker of waves, from where its error is below the rounding of T
-function _wave_law(m, side, ::Type{T}, limit = zero(T)) where {T}
+function _wave_law(m, side, ::Type{T}, limit = zero(T); from = 8.0) where {T}
     function states(x)
         return setprecision(BigFloat, 320) do
-            g = germ_at(m, big(x))
+            g = m(big(x))
             u, v = real.(g.state)
             (u, v, g.error, g.error)
         end
     end
-    from = 8.0
     while true
         good = try
             s = states(side * from)
-            s[3] < eps(T) / 8 * abs(s[1]) + eps(T) / 1000
+            s[3] < 2eps(T) * abs(s[1]) + eps(T) / 1000
         catch e
             e isa DomainError || rethrow()
             false

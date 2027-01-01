@@ -107,6 +107,10 @@ function _irregular_vertical(a,v,B,g,d,k,τ,third)
 end
 
 function _irregular_wave_sum(P,b,g,d,k,T;centered=false,third=false,balance=:auto)
+    if ESTIMATED[]
+        ((W,V),),e = _formal_waves((P,),b,1,T,1,centered)
+        return _widen(W,e),_widen(V,e)
+    end
     return _wave_transfer(T,b,1,centered,balance) do t,u
         _irregular_raw(P,b,g,d,k,t,centered,third,u)
     end

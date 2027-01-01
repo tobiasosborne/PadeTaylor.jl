@@ -12,7 +12,7 @@ function _workload()
     for make in (hastings_mcleod, pi_tritronquee)
         u = use(make())
         u(10.0), u(1e3)
-        _SHIPPED[u.key] = _pack(u.line)
+        _SHIPPED[u.key] = _pack(u.line, u.ends)
     end
     u = use(hastings_mcleod())
     cover!(u, Box(-4.0, 1.0, -4.0, 4.0))

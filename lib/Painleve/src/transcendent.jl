@@ -391,6 +391,19 @@ function _tails(u::Transcendent{T}) where {T}
         return isnothing(t) ? NoTail{T}() : t
     end
 end
+# The state at a real point, wide where the atlas or a law gives it wide
+function _wide_read(u::Transcendent, x)
+    u(x) # the table may have to grow
+    l = u.line
+    for t in (l.left, l.right)
+        x in t && return t isa LawTail ? t.states(x) : (_state(t, x)..., _errors(t, x)...)
+    end
+    for (a, b, states, _) in _better(u)
+        a <= x <= b && return states(x)
+    end
+    cover!(u, Point(complex(_narrow(_wide_place(u.coordinate, x)))))
+    return _states(atlas(u), u.coordinate)(x)
+end
 "Extend the table to `x`. `false` if `x` is where the solution is not real."
 function _extend!(u::Transcendent{T}, x::T) where {T}
     lock(u.lock) do
@@ -404,6 +417,12 @@ function _extend!(u::Transcendent{T}, x::T) where {T}
         end
         lo, hi = _interval(u, T)
         lo < x < hi || isinf(x) && (x == lo || x == hi) || return false
+        side = x > last(l.edges) ? 1 : -1
+        if (side > 0 ? l.right : l.left) isa NoTail
+            _find_waves!(u, x, side)
+            l = u.line
+            known(l) && return true
+        end
         isinf(x) && throw(OutOfReach(u.name, x, "no limit of the solution is known there."))
         a, b = first(l.edges), last(l.edges)
         edges, pieces = copy(l.edges), copy(l.pieces)
@@ -427,6 +446,79 @@ function _extend!(u::Transcendent{T}, x::T) where {T}
         return true
     end
 end
+const WAVE_ORDER = 12
+# Where the waves of an oscillatory end are read off: the phase is about 50 there, and 120 for P V, whose
+# series needs more, so that the series reach the last digit of a Float64.
+_contact(e::Equation{1}, side) = side < 0 ? 24.0 : Inf
+_contact(e::Equation{2}, side) = side < 0 ? 18.0 : Inf
+function _contact(e::Equation{3}, side)
+    _, _, γ, δ = parameters(e)
+    return γ < 0 < δ ? max(2.0, 25 / Float64(sqrt(sqrt(big(-γ) * δ)))) : Inf
+end
+_contact(e::Equation{4}, side) = 10.0
+_contact(e::Equation{5}, side) = (δ = parameters(e)[4]; δ < 0 ? max(2.0, 120 / sqrt(-Float64(δ) / 2)) : Inf)
+_contact(e, side) = Inf
+"""
+If a real solution without a known law at an end of the line oscillates there, its two amplitudes are read from the state at one point, or from its Stokes multipliers, and the line
+gets the waves as its tail (`src/connection/waves.md`). This is tried once, when a point beyond is asked for.
+"""
+function _find_waves!(u::Transcendent{T}, x, side) where {T}
+    tried = side > 0 ? :right_waves : :left_waves
+    haskey(u.memo, tried) && return
+    A = atlas(u)
+    f = A.problem isa ODE && hasproperty(A.problem.rhs, :f) ? A.problem.rhs.f : nothing
+    f isa Union{Equation{1}, Equation{2}, Equation{3}, Equation{4}, Equation{5}} && !(coordinate(f) isa Reflected) || return
+    u.coordinate isa Exponential && (get(u.memo, :at, 1.0) > 0) != (side > 0) && return # towards zero
+    e = Equation{_number(f)}(parameters(f))
+    far = _contact(e, side)
+    side * x > far || return
+    u.memo[tried] = true
+    tail = nothing
+    # Larger waves take their law farther out. At an end with poles on the line there are no waves.
+    for k in (1.0, 1.6, 2.5, 4.5, 8.0)
+        y = side * T(k * far)
+        side * x > k * far || (k > 1 && delete!(u.memo, tried); return)
+        tail = try
+            u(y)
+            isempty(_line_poles(atlas(u), u.coordinate, minmax(y, T(0.6) * y)..., Float64(_shift(u)))) || return
+            _waves(e, u, y, side)
+        catch err
+            err isa Union{DomainError, OutOfReach, ArgumentError, ErrorException, PadeTaylor.KernelFailure, PadeTaylor.NotCoveredError} || rethrow()
+            nothing
+        end
+        isnothing(tail) || break
+    end
+    isnothing(tail) && return
+    l = u.line
+    @atomic u.line = side > 0 ? RealLine(l.edges, l.pieces, l.left, tail) : RealLine(l.edges, l.pieces, tail, l.right)
+    return
+end
+# A state of the line as a germ in z
+function _real_germ_at(u::Transcendent{T}, x) where {T}
+    u(x) # the atlas may have to grow
+    c = u.coordinate
+    cover!(u, Point(Complex{T}(_narrow(_wide_place(c, x)))))
+    a, b, δa, δb = _states(atlas(u), c)(x)
+    return Germ(Complex{BigFloat}(big(x)), (Complex{BigFloat}(big(a)), Complex{BigFloat}(big(b))); error = (big(δa), big(δb)))
+end
+_line_waves(e::Equation{1}, g, side) = wave_stokes(e, g; order = WAVE_ORDER), NaN
+_line_waves(e::Equation{2}, g, side) = wave_stokes(e, g; order = WAVE_ORDER), 0.0
+function _line_waves(e::Equation{3}, g, side)
+    γ, δ = parameters(e)[3:4]
+    branch = real(g.state[1]) > 0 ? 0 : 2
+    return piii_waves(e, g; branch, orientation = side, order = WAVE_ORDER), (1 - branch) * sqrt(sqrt(-δ / γ))
+end
+_line_waves(e::Equation{4}, g, side) = piv_waves(e, g; ray = side < 0 ? 0 : 2, order = WAVE_ORDER), NaN
+_line_waves(e::Equation{5}, g, side) = pv_waves(e, g; orientation = side, order = WAVE_ORDER), -1.0
+function _waves(e, u, x::T, side) where {T}
+    g = _real_germ_at(u, x)
+    m, limit = @with ESTIMATED => true begin
+        w, limit = _line_waves(e, g, side)
+        WaveTail(e, w; order = WAVE_ORDER), limit
+    end
+    return _wave_law(z -> (@with ESTIMATED => true germ_at(m, z)), side, T, T(limit); from = abs(Float64(x)))
+end
+
 # Where the table ends next. Towards a singular point it goes on in steps of a ratio.
 function _beyond(edge::T, x::T, limit, side) where {T}
     isinf(limit) && return side * max(side * x + T(LINE_STEP), side * edge + (side * x - side * edge) * T(5 // 4))

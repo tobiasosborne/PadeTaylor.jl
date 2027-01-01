@@ -3,6 +3,23 @@
 function _invert_waves(residual,goal,order,bits,tol)
     R = Nemo.ArbField(bits)
     u = _mid.(goal)
+    if ESTIMATED[]
+        # Newton with the slopes of a low order, which are right to T^(-order/2)
+        δ = R(exp2(BigFloat(-40)))
+        centre(u,n) = _mid.(residual(u,n))
+        slopes(u,n) = (v0 = centre(u,n); _mid.(_inv2(_frame((centre((u[1]+δ,u[2]),n) .- v0)./δ,(centre((u[1],u[2]+δ),n) .- v0)./δ))))
+        for _ in 1:3
+            u = _mid.(u .- _act(slopes(u,3),centre(u,3)))
+        end
+        J,before = slopes(u,4),Inf
+        for _ in 1:30
+            step = _act(J,residual(u,order))
+            left = maximum(z->Float64(abs(_mid(z))),step)
+            left<before || return _widen.(u,2 .* abs.(step))
+            u,before = _mid.(u .- step),left
+        end
+        error("The waves do not settle. Increase |z|")
+    end
     for n in (6,8,12,16,order,order,order)
         # Only the centre needs the final accuracy. The secants and
         # the Cauchy majorant include truncation at their own order.
