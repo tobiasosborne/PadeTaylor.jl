@@ -402,6 +402,13 @@ port.
 | Validated enclosures | error profile is an interface; ball arithmetic is a number type |
 | Equation libraries | `lib/`, depending on the core only through public API |
 
-Not goals: solving from monodromy data, connection formulae, and competing with
-Riemann–Hilbert methods for uniform accuracy at very large `|z|`. Those methods
-are welcome as oracle charts.
+## 8. Connection maps
+
+A germ determines a second atlas, in the spectral variable of its linear
+system. A sector at an irregular singularity supplies one column, the one
+that decays there. Two adjacent columns supply a basis. Transport **inward**
+and compare bases at an ordinary point. The entries of those changes of
+basis are the Stokes data. This needs no overlap between inward and
+outward approximations at the tolerance of §3. The exterior chart has
+an integrated residual bound, derived in
+[the spectral chart notes](lib/Painleve/src/connection/bounds.md).
