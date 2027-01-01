@@ -110,12 +110,20 @@ function _decaying(m::Asymptotic, eq, z)
     root = sqrt(fu.c[1])
     zr = W(z)^(inv(big(q)))
     real(root * zr^(-fu.v ÷ 2) * z) < 0 && (root = -root) # so that exp(-∫ root) decays along the ray
-    lead = series(fu.v ÷ 2, 1, [-root])
-    λ = lead
-    for _ in 1:N
-        y = λ - lead
-        λ = lead + (fu - lead * lead + fv * λ - PadeTaylor._ddz(λ, q) - y * y) / (2 * lead)
+    # λ² = fu + fv λ - λ′, one coefficient after the other: each holds the earlier ones, and itself in 2λ₁ and in the first term of fv.
+    L = fu.v ÷ 2
+    sv, sd = Int((fv.v - L) // b), Int((q - L) // b)
+    l, g = zeros(W, N), iszero(sv) ? fv.c[1] : zero(W)
+    w = sqrt(fu.c[1] + g * g / 4)
+    l[1] = g / 2 + (real(w * conj(root)) > 0 ? -w : w)
+    for n in 2:N
+        y = fu.c[n]
+        n > 2 && (y -= PadeTaylor.conv(l, 2, l, n - 1, n - 2))
+        n > sv && (y += iszero(sv) ? PadeTaylor.conv(fv.c, 2, l, n - 1, n - 1) : PadeTaylor.conv(fv.c, 1, l, n - sv, n - sv))
+        n > sd && (y += l[n - sd] * (L + b * (n - sd - 1)) / q)
+        l[n] = y / (2l[1] - g)
     end
+    λ = Formal(L, b, l)
     # The sums up to their least terms
     s = inv(zr)
     parts = [λ.c[j] * s^(λ.v + b * (j - 1)) for j in 1:N]

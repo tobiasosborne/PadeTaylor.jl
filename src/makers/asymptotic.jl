@@ -26,11 +26,10 @@ Base.:-(x::Formal) = Formal(x.v, x.b, -x.c)
 Base.:-(x::Formal, y::Formal) = x + (-y)
 function Base.:*(x::Formal{T}, y::Formal{T}) where {T}
     c = zeros(T, length(x.c))
-    for i in eachindex(c)
-        iszero(x.c[i]) && continue
-        for j in 1:(length(c) + 1 - i)
-            c[i + j - 1] += x.c[i] * y.c[j]
-        end
+    m, n = something(findlast(!iszero, x.c), 0), something(findlast(!iszero, y.c), 0)
+    for k in 1:min(length(c), m + n - 1)
+        i, j = max(1, k + 1 - n), min(k, m)
+        i <= j && (c[k] = conv(x.c, i, y.c, k + 1 - i, j - i + 1))
     end
     return Formal(x.v + y.v, x.b, c)
 end
@@ -39,9 +38,9 @@ function Base.inv(x::Formal{T}) where {T}
     isnothing(k) && throw(DivideError())
     a = [x.c[k:end]; zeros(T, k - 1)]
     c = zeros(T, length(a))
-    c[1] = inv(a[1])
+    h = c[1] = inv(a[1])
     for j in 2:length(a)
-        c[j] = -c[1] * sum(a[i] * c[j - i + 1] for i in 2:j)
+        c[j] = -h * conv(a, 2, c, j - 1, j - 1)
     end
     return Formal(-(x.v + x.b * (k - 1)), x.b, c)
 end
@@ -89,12 +88,12 @@ Base.:+(x::OnlineSeries, y::OnlineSeries) = _sum_online(x, y, 1)
 Base.:-(x::OnlineSeries, y::OnlineSeries) = _sum_online(x, y, -1)
 Base.:-(x::OnlineSeries) = -1 * x
 Base.:+(x::OnlineSeries) = x
-Base.:*(x::OnlineSeries, y::OnlineSeries) = _online(n -> sum(i -> x.c[i] * y.c[n + 1 - i], 1:n), x, x.v + y.v)
+Base.:*(x::OnlineSeries, y::OnlineSeries) = _online(x === y ? n -> sqrcoeff(x.c, n - 1) : n -> conv(x.c, 1, y.c, n, n), x, x.v + y.v)
 function Base.inv(x::OnlineSeries)
     iszero(x.c[1]) && throw(DivideError()) # the leading terms cancel, see `_formal_solution`
     h = inv(x.c[1])
     c = [h]
-    return _online(n -> (n == 1 && return h; resize!(c, n); c[n] = -h * sum(i -> x.c[i] * c[n + 1 - i], 2:n)), x, -x.v)
+    return _online(n -> (n == 1 && return h; resize!(c, n); c[n] = -h * conv(x.c, 2, c, n - 1, n - 1)), x, -x.v)
 end
 Base.:/(x::OnlineSeries, y::OnlineSeries) = x * inv(y)
 Base.:*(a::Number, x::OnlineSeries{T}) where {T} = (k = T(a); _online(n -> k * x.c[n], x, x.v))
@@ -253,7 +252,8 @@ function Asymptotic(eq::ODE{2}, c::Number, α::Union{Integer,Rational}; directio
         iszero(c) && return Asymptotic(eq, q, a, 1, ω, [x], C, β, [-Inf], [1.0], Float64(amplitude))
         # The smallest term is exp(-|t|) at |t| = p.
         N = ceil(Int, 1.3 * digits * log(10) * Float64(β) * q / b) + 2
-        cs = _formal_solution(f, x, a, q, b, N, v, g)
+        # The difference quotients above lose digits, and the recursion does not.
+        cs = setprecision(() -> _formal_solution(f, x, a, q, b, N, v, g), BigFloat, ceil(Int, 2 * digits * log2(10)) + 64)
         powers = [(n + 1) * b / (q * Float64(β)) for n in 0:(N - 2)]
         logs = map(0:(N - 2)) do n
             p, y = powers[n + 1], abs(cs[n + 2] / cs[1])

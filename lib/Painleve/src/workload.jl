@@ -27,12 +27,15 @@ function _workload()
     for p in ((0.1, 0.2, 0.3, -0.4), (1 // 10, 1 // 5, 3 // 10, -2 // 5))
         for (e, x) in ((PI(), 0), (PII(p[1]), 0), (PIII(p...), 1), (PIV(p[1], -p[2]), 0), (PV(p...), 1), (PVI(p...), 0.5))
             e isa Equation{1} && p[1] isa Rational && continue
-            use(painleve(e, x, (0.7, -0.1)); x = 0.6)
+            u = use(painleve(e, x, (0.7, -0.1)); x = 0.6)
+            u(e isa Equation{6} ? 0.9 : 3.0) # so far that the atlas grows
         end
     end
     return
 end
 if get(ENV, "PADETAYLOR_WORKLOAD", "1") != "0" && ccall(:jl_generating_output, Cint, ()) != 0
-    # The macro also keeps the methods of PadeTaylor that are reached by dynamic dispatch.
-    @compile_workload withenv(_workload, "PAINLEVE_STORE" => "off")
+    # The macro also keeps the methods of PadeTaylor that are reached by dynamic dispatch. A store of its own, as writing to it has to be compiled too.
+    mktempdir() do dir
+        @compile_workload withenv(_workload, "PAINLEVE_STORE" => dir)
+    end
 end
