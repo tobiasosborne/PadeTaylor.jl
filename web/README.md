@@ -21,6 +21,7 @@ Solutions with many branches are drawn over the coordinate in which they are sin
     scripts/cap julia -t 28 --project=. web/export.jl tritronquee           # ten minutes: its oracle is slow
     PT_CAP_THREADS=24 scripts/cap julia --project=lib/Painleve web/export_surface.jl pvi_disc   # also piii_turns, pv_turns, pvi_octahedral, pvi_klein
     node web/check.js                       # the reads of atlas.js against those of Julia
+    node web/drive.js                       # changes the solution 300 times in Chrome, slowly and fast, and asks whether the surface is there
     python3 -m http.server -d web           # then open http://localhost:8000
     python3 web/bundle.py                   # or: one file, web/atlas.html, that opens from disk
     web/publish                             # push the page and the data as the gh-pages branch

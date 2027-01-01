@@ -56,6 +56,9 @@
 .sheet .about a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .18em; }
 @media (min-width: 901px) { .sheet.long .hud.tl { width: 560px; } .sheet.long .hud.tr { left: auto; right: 48px; top: 34px; width: 430px; } .sheet.long #window { width: auto; } .sheet.long #key { width: 350px; } }
 .sheet.short .hud.tl { top: 20px; } .sheet.short .hud.tl h1 { font-size: 30px; margin-bottom: 8px; } .sheet.short #caps { font-size: 15px; } .sheet.short #half { margin-bottom: 0; }
+/* A low window has no room for the hint beside the drawing: it stands in the left column, and gives way to a read */
+.sheet.short .hud.br { left: 48px; right: auto; max-width: 264px; } .sheet.short .hud.br::before { content: 'Point at the surface to read the atlas.'; display: block; }
+.sheet.short #probe.idle, .sheet.short #probe:not(.idle) ~ #hint { display: none; }
 @media (max-width: 720px) {
   .sheet .hud.tl { left: 20px; right: 20px; top: 18px; width: auto; } .sheet .hud.tl h1 { font-size: 30px; margin-bottom: 8px; }
   .sheet #caps { font-size: 14px; } .sheet #half { font-size: 13px; }
@@ -566,23 +569,38 @@ function texture(unit, filter, wrap) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
   return t;
 }
-// Unit 0: the reads. 1: the error maps. 2: the colour ramp. 3: discs and poles, drawn flat.
-gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-texture(0, gl.NEAREST, gl.CLAMP_TO_EDGE);
-texture(1, gl.LINEAR, gl.CLAMP_TO_EDGE);
-gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, 1, 1, 0, gl.RG, gl.UNSIGNED_BYTE, new Uint8Array(2));
-texture(4, gl.LINEAR, gl.CLAMP_TO_EDGE);
-gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, 1, 1, 0, gl.RG, gl.UNSIGNED_BYTE, new Uint8Array(2));
-texture(2, gl.LINEAR, gl.CLAMP_TO_EDGE);
-{ const r = new Uint8Array(4 * 256); for (let i = 0; i < 256; i++) { const c = ramp(i / 255); r[4 * i] = c[0]; r[4 * i + 1] = c[1]; r[4 * i + 2] = c[2]; r[4 * i + 3] = 255; }
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, r); }
-texture(3, gl.LINEAR_MIPMAP_LINEAR, gl.CLAMP_TO_EDGE);
-{ const ext = gl.getExtension('EXT_texture_filter_anisotropic');
-  if (ext) gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT))); }
+// Everything that the context holds and that does not belong to one solution. It is made again when the browser gives back a lost context.
+// Unit 0: the reads. 1 and 4: the error maps, as they are and smoothed. 2: the colour ramp. 3: discs and poles, drawn flat. 5: the tree of the sheets.
+let gridArray, cutArray, cutBuffer, pileArray, pileBuffer, pileIndex, planeArray, planeBuffer;
+function outfit() {
+  for (const k in kits) delete kits[k];
+  meshes.clear(); mesh = null;
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  texture(0, gl.NEAREST, gl.CLAMP_TO_EDGE); texture(1, gl.LINEAR, gl.CLAMP_TO_EDGE); texture(4, gl.LINEAR, gl.CLAMP_TO_EDGE); texture(5, gl.NEAREST, gl.CLAMP_TO_EDGE);
+  errorMaps(null);
+  texture(2, gl.LINEAR, gl.CLAMP_TO_EDGE);
+  const r = new Uint8Array(4 * 256); for (let i = 0; i < 256; i++) { const c = ramp(i / 255); r[4 * i] = c[0]; r[4 * i + 1] = c[1]; r[4 * i + 2] = c[2]; r[4 * i + 3] = 255; }
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, r);
+  texture(3, gl.LINEAR_MIPMAP_LINEAR, gl.CLAMP_TO_EDGE);
+  const ext = gl.getExtension('EXT_texture_filter_anisotropic');
+  if (ext) gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  // The cut faces of the disc, the grid of a stack and the plane under it have arrays of their own
+  [gridArray, cutArray, pileArray, planeArray] = [0, 0, 0, 0].map(() => gl.createVertexArray()); [cutBuffer, pileBuffer, pileIndex, planeBuffer] = [0, 0, 0, 0].map(() => gl.createBuffer());
+  gl.bindVertexArray(gridArray); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+}
+function errorMaps(maps) {
+  [[gl.TEXTURE1, 0], [gl.TEXTURE4, 1]].forEach(([unit, k]) => { gl.activeTexture(unit); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, maps ? maps.M : 1, maps ? maps.M : 1, 0, gl.RG, gl.UNSIGNED_BYTE, maps ? maps.pictures[k] : new Uint8Array(2)); });
+}
+function treeOfSheets() {
+  gl.activeTexture(gl.TEXTURE5); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32I, meta.words.length, 1, 0, gl.RGBA_INTEGER, gl.INT, atlas.next);
+}
+canvas.addEventListener('webglcontextlost', ev => { ev.preventDefault(); $('hint').textContent = 'The browser took the drawing away. It comes back by itself, or reload the page.'; });
+canvas.addEventListener('webglcontextrestored', () => { outfit(); hint(); if (!meta) return; if (kind === 'disc') treeOfSheets(); if (errors) errorMaps(errors); refresh(false); });
 
 // Chart discs and poles, draped on the surface
 const decal = document.createElement('canvas');
 function buildDecal() {
+  if (!grid || gl.isContextLost()) return;
   const size = Math.min(kind === 'plane' ? 2048 : 4096, gl.getParameter(gl.MAX_TEXTURE_SIZE)); decal.height = size; decal.width = Math.round(size * ratio);
   const g = decal.getContext('2d'), Z = size, k = Z / (2 * RL), X = x => ((x - win.cx) * K + RL * ratio) * k, Y = y => (RL - (y - win.cy) * K) * k;
   const seen = (x, y, r) => Math.abs(x - win.cx) < win.half * ratio + r && Math.abs(y - win.cy) < win.half + r;
@@ -623,8 +641,6 @@ function buildDecal() {
 }
 
 // One list of triangles for each grid size in use
-const gridArray = gl.createVertexArray();
-gl.bindVertexArray(gridArray);
 const meshes = new Map();
 let mesh = null;
 function useMesh(N, M) {
@@ -642,7 +658,7 @@ function useMesh(N, M) {
   mesh = meshes.get(key);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.buffer);
 }
-gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+outfit();
 
 // ---- reading the atlas over the window
 function sample(size) {
@@ -698,8 +714,6 @@ function show(g) {
   if (win.half !== scaledAt) rescale();
   sync(); buildDecal(); describeWindow();
 }
-// The cut faces of the disc, and the grid of a stack, each with its own arrays
-const cutArray = gl.createVertexArray(), cutBuffer = gl.createBuffer(), pileArray = gl.createVertexArray(), pileBuffer = gl.createBuffer(), pileIndex = gl.createBuffer(), planeArray = gl.createVertexArray(), planeBuffer = gl.createBuffer();
 let cuts = [];
 const layout = (array, buffer, data, sizes) => {
   gl.bindVertexArray(array); gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
@@ -726,6 +740,7 @@ function setWindow(cx, cy, half) {
 }
 // Zoom by the factor f, keeping the point of the drawing `at` in place
 function zoom(f, at) {
+  if (!meta) return;
   if (kind === 'stack') { zoomed = clamp(zoomed * f, 0.25, 1.3); cam.dist = fitDistance() * zoomed; dirty = true; return; }
   const h0 = win.half, h1 = clamp(h0 * f, home.half / deepest(), home.half);
   const zx = at ? at[0] / K + win.cx : win.cx, zy = at ? at[1] / K + win.cy : win.cy;
@@ -735,6 +750,7 @@ function zoom(f, at) {
 const coordinate = () => kind === 'strip' ? 'log z' : kind === 'disc' ? 'w' : 'z';
 const places = () => clamp(Math.ceil(-Math.log10(win.half / 20000)), 2, 15);
 function describeWindow() {
+  if (!win) return;
   const had = !!$('window').textContent;
   if (kind === 'stack') { $('window').textContent = ''; return; }
   const d = Math.max(1, places() - 2), f = x => minus(x.toFixed(d)), z = home.half / win.half;
@@ -744,7 +760,7 @@ function describeWindow() {
 }
 // The address of this view
 function link() {
-  if (!standalone) return;
+  if (!standalone || !meta) return;
   const f = firstWindow(), whole = kind === 'stack' || win.half === f[2] && win.cx === f[0] && win.cy === f[1], p = places() + 2;
   try { history.replaceState(null, '', '#set=' + meta.id + (sheetly() ? '' : '&look=classic') + (sheetly() && !opt.up ? '&up=0' : '') + (whole ? '' : `&x=${+win.cx.toFixed(p)}&y=${+win.cy.toFixed(p)}&half=${+win.half.toPrecision(4)}`)); } catch (err) { /* a page without an address */ }
 }
@@ -779,6 +795,7 @@ let dirty = true, hi = [0, 0, -1, -1];
 function draw() {
   const pr = Math.min(window.devicePixelRatio || 1, 2), W = Math.max(1, Math.round(canvas.clientWidth * pr)), Hh = Math.max(1, Math.round(canvas.clientHeight * pr));
   if (canvas.width !== W || canvas.height !== Hh) { canvas.width = W; canvas.height = Hh; }
+  if (gl.isContextLost()) return;
   gl.viewport(0, 0, W, Hh); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   if (!grid && !pile) return;
   const vp = viewProjection(W / Hh), e = eye(), la = cam.az + 0.95, le = 0.80, N = grid ? grid.N : 0;
@@ -841,13 +858,13 @@ function drawFloor(vp) {
 }
 const PLANE = -2.4, rod = () => { const [x0, x1] = [-.5 * K, .5 * K], c = -Math.sin(cam.az) * .035, d = Math.cos(cam.az) * .035, top = opt.relief; return [x0, x1].flatMap(x => [[x - c, -d, PLANE], [x + c, d, PLANE], [x - c, -d, top], [x - c, -d, top], [x + c, d, PLANE], [x + c, d, top]].flatMap(p => [...p, 1])); };
 function drawPile(vp) {
-  kits.pile = kits.pile || program('#version 300 es\nprecision highp float; precision highp int;\n' + riemann.stack.vs, '#version 300 es\nprecision highp float; precision highp int;\n' + riemann.stack.fs);
-  kits.plane = kits.plane || program('#version 300 es\nprecision highp float;\n' + riemann.plane.vs, '#version 300 es\nprecision highp float;\n' + riemann.plane.fs);
-  const { range } = SETS[opt.set]; let { p, u } = kits.plane; gl.useProgram(p); sea.inks(gl, u, $('page')); if (!sheetly()) night(u);
+  kits.stacked = kits.stacked || program('#version 300 es\nprecision highp float; precision highp int;\n' + riemann.stack.vs, '#version 300 es\nprecision highp float; precision highp int;\n' + riemann.stack.fs);
+  kits.under = kits.under || program('#version 300 es\nprecision highp float;\n' + riemann.plane.vs, '#version 300 es\nprecision highp float;\n' + riemann.plane.fs);
+  const { range } = SETS[opt.set]; let { p, u } = kits.under; gl.useProgram(p); sea.inks(gl, u, $('page')); if (!sheetly()) night(u);
   const L = RL, flat = [[-L, -L], [L, -L], [-L, L], [-L, L], [L, -L], [L, L]].flatMap(([x, y]) => [x, y, PLANE, 0]);
   layout(planeArray, planeBuffer, new Float32Array([...flat, ...rod()]), [4]);
   gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform2f(u.uCentre, win.cx, win.cy); gl.uniform1f(u.uK, K); gl.uniform2fv(u.uRim, pile.rim); gl.drawArrays(gl.TRIANGLES, 0, 18);
-  ({ p, u } = kits.pile); gl.useProgram(p); sea.inks(gl, u, $('page')); gl.bindVertexArray(pileArray);
+  ({ p, u } = kits.stacked); gl.useProgram(p); sea.inks(gl, u, $('page')); gl.bindVertexArray(pileArray);
   gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform2f(u.uCentre, win.cx, win.cy); gl.uniform1f(u.uK, K); gl.uniform3fv(u.uRange, range); gl.uniform1f(u.uRelief, opt.relief);
   gl.uniform1f(u.uStep, 0.25); gl.uniform1f(u.uLines, opt.contours); gl.uniform1i(u.uColor, opt.color === 1 ? 1 : 0); gl.uniform1i(u.uNight, sheetly() ? 0 : 1);
   for (let b = 0; b < pile.branches; b++) { layoutBranch(b); gl.drawElements(gl.TRIANGLES, pile.index.length, gl.UNSIGNED_INT, 0); }
@@ -888,12 +905,13 @@ function frame(t) {
     cam.az += dt * 0.10; spun += dt; dirty = true;
     if (!standalone && spun > 45) setAuto(0);   // do not spin for ever inside a thread
   }
+  requestAnimationFrame(frame);   // first, so that an error in one frame does not end the drawing for good
   if (dirty) { dirty = false; draw(); }
-  requestAnimationFrame(frame);
 }
 
 // ---- the point of the surface under the pointer, in the units of the drawing
 const probe = $('probe'), IDLE = 'Point at the surface to read the atlas.';
+const rest = () => { probe.textContent = IDLE; probe.classList.add('idle'); };
 function pick(cx, cy) {
   const rect = canvas.getBoundingClientRect(), [mx, my] = shift(), nx = 2 * (cx - rect.left) / rect.width - 1 - mx, ny = 1 - 2 * (cy - rect.top) / rect.height - my;
   const { e, f, r, u } = basis(), th = Math.tan(FOV / 2), a = rect.width / rect.height;
@@ -929,7 +947,8 @@ function pickPile(e, d) {
 const e10 = b => { const x = meta.errors.lo + b / 255 * (meta.errors.hi - meta.errors.lo); return b === 0 ? 'below 10' + sup(meta.errors.lo) : (10 ** (x - Math.floor(x))).toFixed(0) + ' × 10' + sup(Math.floor(x)); };
 function hover(ev) {
   const hit = pick(ev.clientX, ev.clientY);
-  if (!hit) { if (hi[2] > 0) { hi = [0, 0, -1, -1]; dirty = true; } probe.textContent = IDLE; return; }
+  if (!hit) { if (hi[2] > 0) { hi = [0, 0, -1, -1]; dirty = true; } rest(); return; }
+  probe.classList.remove('idle');
   // A read of the atlas at this point, in the numbers of the atlas
   const x = hit[0] / K + win.cx, y = hit[1] / K + win.cy, k = atlas.read(x, y, pairOut, hit[2]), d = kind === 'stack' ? 3 : places();
   let text = `z = ${cplx(x, y, d)}`;
@@ -958,6 +977,7 @@ function hover(ev) {
 // ---- pointer
 const ptrs = new Map(); let active = false;
 function move(dx, dy) {   // the plane follows the pointer
+  if (!meta) return;
   if (kind === 'stack') { cam.az -= dx * 0.006; return; }
   const s = 2 * cam.dist * Math.tan(FOV / 2) / canvas.clientHeight, ca = Math.cos(cam.az), sa = Math.sin(cam.az), g = s / Math.max(Math.sin(cam.el), 0.3);
   setWindow(win.cx + (sa * dx * s - ca * dy * g) / K, win.cy + (-ca * dx * s - sa * dy * g) / K, win.half);
@@ -984,7 +1004,7 @@ canvas.addEventListener('pointermove', ev => {
 });
 const release = ev => { ptrs.delete(ev.pointerId); if (!ptrs.size) canvas.classList.remove('drag'); };
 canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
-canvas.addEventListener('pointerleave', () => { if (!ptrs.size) { active = false; hi = [0, 0, -1, -1]; probe.textContent = IDLE; dirty = true; } });
+canvas.addEventListener('pointerleave', () => { if (!ptrs.size) { active = false; hi = [0, 0, -1, -1]; rest(); dirty = true; } });
 canvas.addEventListener('wheel', ev => {
   if (!standalone && !active) return;
   ev.preventDefault(); setAuto(0);
@@ -1006,7 +1026,7 @@ function sync() {
 for (const id of ['mode', 'color']) { $(id).value = String(opt[id]); $(id).addEventListener('change', ev => { opt[id] = +ev.target.value; drawLegend(); sync(); }); }
 $('relief').value = String(opt.relief);
 $('relief').addEventListener('input', ev => { opt.relief = +ev.target.value; sync(); });
-$('logs').addEventListener('input', ev => { opt.logs = +ev.target.value; const t = typical(grid); if (isFinite(t)) sRel = 10 ** opt.logs / t; sync(); });
+$('logs').addEventListener('input', ev => { opt.logs = +ev.target.value; const t = grid ? typical(grid) : NaN; if (isFinite(t)) sRel = 10 ** opt.logs / t; sync(); });
 for (const id of ['contours', 'discs', 'cells', 'poles', 'up', 'auto']) {
   $(id).checked = !!opt[id];
   $(id).addEventListener('change', ev => { opt[id] = ev.target.checked ? 1 : 0; if (id === 'discs' || id === 'poles') buildDecal(); if (id === 'up') { drawLegend(); link(); } describeWindow(); spun = 0; dirty = true; });
@@ -1029,31 +1049,35 @@ function dress() {
 }
 $('look').addEventListener('change', ev => {
   look = ev.target.value; firstView();
-  dress(); describe(); drawLegend(); fitStage(); setCamera(opt); buildDecal(); sync(); probe.textContent = IDLE; link();
+  dress(); if (meta) describe(); drawLegend(); fitStage(); setCamera(opt); buildDecal(); sync(); rest(); link();
 });
 dress();
 const firstWindow = () => sheetly() && SETS[opt.set].first || [home.cx, home.cy, home.half];
-function reset() { setCamera(defaults); setWindow(...firstWindow()); refresh(false); link(); }
+function reset() { if (!meta) return; setCamera(defaults); setWindow(...firstWindow()); refresh(false); link(); }
 $('reset').addEventListener('click', reset);
 window.addEventListener('resize', () => { fitStage(); if (meta) fitKey(); cam.dist = fitDistance() * zoomed; dirty = true; });
 if (window.ResizeObserver) new ResizeObserver(() => { cam.dist = fitDistance() * zoomed; dirty = true; }).observe(stage);
 
 // ---- a solution: its charts, then its error maps
-const treeTexture = gl.createTexture();
+// Until the files of a solution are here the page goes on with the last one: opt.set is what is drawn. Then everything changes at once,
+// without a pause in which a frame could be drawn from parts of both. Of several that were asked for only the last is shown.
+let asked = 0;
 async function load(k, view) {
-  const id = SETS[k].id;
-  const [m, buffer] = await Promise.all([fileJSON(id + '.json'), fileBytes(id + '.atlas.bin')]);
+  const id = SETS[k].id, turn = ++asked; let m, buffer, read;
+  try {
+    [m, buffer] = await Promise.all([fileJSON(id + '.json'), fileBytes(id + '.atlas.bin')]);
+    read = m.kind ? readSurface(buffer, m) : readAtlas(buffer);
+  } catch (err) { if (turn === asked) throw err; }
+  if (turn !== asked) return false;
+  if (!view) { opt.set = k; firstView(); for (const id of ['mode', 'relief']) $(id).value = String(opt[id]); }
   meta = m; kind = m.kind || 'plane'; ratio = kind === 'strip' ? (m.x1 - m.x0) / (2 * m.half) : 1; grid = pile = null; marked = []; $('marks').replaceChildren();
   if (kind !== 'plane' && opt.color > 1) { opt.color = 0; $('color').value = '0'; }
-  offer(); atlas = kind === 'plane' ? readAtlas(buffer) : readSurface(buffer, meta); size = buffer.byteLength; check = checkAtlas(atlas, meta); errors = null;
+  offer(); atlas = read; size = buffer.byteLength; check = checkAtlas(atlas, meta); errors = null; errorMaps(null);
   holds = new Int32Array(atlas.count);
   if (kind !== 'stack') for (let c = 0; c < atlas.count; c++) for (const p of meta.poles) if (Math.hypot(p[0] - atlas.cx[c], p[1] - atlas.cy[c]) < atlas.radius[c]) holds[c]++;
   home = { cx: meta.cx, cy: meta.cy, half: kind === 'disc' ? 1.02 : meta.half };
-  if (kind === 'stack') { probe.textContent = IDLE; describe(); drawLegend(); refresh(false); return; }
-  if (kind === 'disc') {   // the tree of the sheets, for the shader
-    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, treeTexture); for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, q, gl.NEAREST);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32I, meta.words.length, 1, 0, gl.RGBA_INTEGER, gl.INT, atlas.next);
-  }
+  if (kind === 'stack') { rest(); describe(); drawLegend(); refresh(false); return true; }
+  if (kind === 'disc') treeOfSheets();
   // The scale of the sphere: that of the atlas, or the typical modulus where the solution is larger throughout
   setWindow(home.cx, home.cy, home.half);
   const t = typical(sample(200));
@@ -1063,34 +1087,36 @@ async function load(k, view) {
   sRel = (t > 2 * meta.scale ? t : meta.scale) / t; scaledAt = NaN;
   setWindow(...firstWindow());
   if (view && isFinite(+view.half)) setWindow(isFinite(+view.x) ? +view.x : home.cx, isFinite(+view.y) ? +view.y : home.cy, +view.half);
-  probe.textContent = IDLE;
+  rest();
   describe(); drawLegend(); refresh(false);
-  if (kind !== 'plane') return;
+  if (kind !== 'plane') return true;
   fileBytes(id + '.err.bin').then(b => {
-    if (meta.id !== id) return;
+    if (meta !== m) return;
     const M = meta.errors.size, bytes = new Uint8Array(b), rg = new Uint8Array(2 * M * M);
     for (let i = 0; i < M * M; i++) { rg[2 * i] = bytes[i]; rg[2 * i + 1] = bytes[M * M + i]; }
-    gl.activeTexture(gl.TEXTURE1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, M, M, 0, gl.RG, gl.UNSIGNED_BYTE, rg);
     // For the sheet, whose steps have edges: the median of 3 × 3 cells
     const md = new Uint8Array(2 * M * M);
     for (let part = 0; part < 2; part++) for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
       const v = []; for (let b2 = -1; b2 < 2; b2++) for (let a2 = -1; a2 < 2; a2++) v.push(bytes[part * M * M + clamp(j + b2, 0, M - 1) * M + clamp(i + a2, 0, M - 1)]);
       md[2 * (j * M + i) + part] = v.sort((p, q) => p - q)[4];
     }
-    gl.activeTexture(gl.TEXTURE4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, M, M, 0, gl.RG, gl.UNSIGNED_BYTE, md);
-    errors = { M, bytes }; dirty = true;
+    errors = { M, bytes, pictures: [rg, md] }; errorMaps(errors); dirty = true;
   }).catch(err => console.warn(String(err)));
+  return true;
 }
-setSel.addEventListener('change', async () => { opt.set = +setSel.value; firstView(); for (const id of ['mode', 'relief']) $(id).value = String(opt[id]); await load(opt.set); setCamera(defaults); link(); });
-try { await load(opt.set, given); }
-catch (err) {
-  $('title').textContent = 'The charts did not arrive';
-  $('sub').textContent = String(err) + (location.protocol === 'file:' ? '. A browser does not fetch files next to a page on disk: serve the folder (python3 -m http.server -d web) or open the bundled page.' : '');
-  return;
-}
-fitStage(); setCamera(opt); sync();
-if (opt.px >= 0) { const r = canvas.getBoundingClientRect(); hover({ clientX: r.left + opt.px, clientY: r.top + opt.py }); }
+const late = err => String(err) + (location.protocol === 'file:' ? '. A browser does not fetch files next to a page on disk: serve the folder (python3 -m http.server -d web) or open the bundled page.' : '');
+setSel.addEventListener('change', async () => {
+  const k = +setSel.value; $('hint').textContent = `Fetching ${SETS[k].name} …`;
+  try { if (await load(k)) { setCamera(defaults); link(); } }
+  catch (err) { console.warn(err); if (meta) { setSel.value = String(opt.set); $('hint').textContent = `${SETS[k].name} did not arrive. ${late(err)}`; } else { $('title').textContent = 'The charts did not arrive'; $('sub').textContent = late(err); } }
+});
 requestAnimationFrame(frame);
+try {
+  if (await load(opt.set, given)) {
+    fitStage(); setCamera(opt); sync();
+    if (opt.px >= 0) { const r = canvas.getBoundingClientRect(); hover({ clientX: r.left + opt.px, clientY: r.top + opt.py }); }
+  }
+} catch (err) { console.warn(err); $('title').textContent = 'The charts did not arrive'; $('sub').textContent = late(err); }
 
 // Without WebGL 2: the numbers alone
 async function withoutWebGL() {
