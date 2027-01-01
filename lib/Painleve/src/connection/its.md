@@ -86,6 +86,6 @@ backwards from Y=1 at infinity. On |Y|≤2 the derivative is bounded
 by 4r+4r²/x, integrating the Gaussian powers. The displacement is
 bounded by (4r+4r²/x)/(2x), and the Lipschitz bound is
 (6r+10r²/x)/(2x). If both are below one this is a contraction.
-The comparison uses the uncorrected seed at X=12 where the relative
-errors are below 1e-62. Its nonlinear transport is an independent
+The comparison uses the uncorrected seed at X=15 where the relative
+errors are below 1e-96. Its nonlinear transport is an independent
 numerical check, without a claim of interval propagation.
