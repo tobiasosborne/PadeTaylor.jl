@@ -1,6 +1,6 @@
 # Le point
 
-## The ten-second trial
+## The ten-second trial for the original cut
 
 The Sound plugin offered AudioGen (`generate_audio`). It disclosed no model
 version. Seed 95627, with three timed sections for the repeated D and trill,
@@ -39,47 +39,55 @@ No downloaded instrument code runs.
 Edit `score.py` for the music, `mix.py` for the room and balance. Render writes
 `score.mid` here and `film/build/score.wav` for the picture. The MIDI is
 a performance map in concert pitch. Its General MIDI patches are suggestions.
-The WAV uses eight velocity layers of the Yamaha C5, damper pedal, pitch-dependent
-key damping, bowed and tremolo strings, harp, glockenspiel and timpani.
-The sampled attacks are aligned before transposition. The hall combines
-early reflections and a diffuse stereo tail with longer bass decay. At 4
-and 56 seconds the cut includes the hall, with a 3 ms de-click on the
-outgoing side. At 60 the last note's residual room sound wraps under the
-first hammer. There is no master fade. The last cached run took 17 seconds.
-Two successive renders produced byte-identical WAV and MIDI files.
+The sampler chooses among eight velocity layers of the Yamaha C5. The
+pianist can use a softer hammer colour for a line without losing its place
+in the mix. The damper pedal varies continuously in the sampler. Partial
+pedal lets the strings decay before the dampers come down. The grand sits
+in front of harp, glockenspiel, timpani and a few sustained string lines
+with slow bow attacks. The room combines early reflections and a diffuse
+stereo tail. The treble decays in about 1.3 seconds and the bass in 2.9.
+
+At 2 and 56 seconds the cut includes the hall, with a 3 ms de-click on
+the outgoing side. At 60 the last note's residual room sound wraps under
+the first hammer. There is no master fade.
 
 ## The writing
 
-The cell is **D D E♭ A F♯ E**. The first repeated pitch gives the solver
-its tread. The semitone tips it into the trill. The tritone opens out and
-the two descending intervals fold back towards D. The meter is 3/4 at
-90 quarter notes per minute. Between picture cues a small variation of
-tempo within the bar is written into the attacks.
+The cell is **D D E♭ A F♯ E**. Its repeated pitch gives the solver its tread,
+the semitone leads into the trill, the tritone opens out and the two
+descending intervals fold towards D. The meter is 3/4 at 90 quarter notes
+per minute. Away from the picture attacks, the hands lean into a phrase
+and give back the time before the barline.
 
 | Bars | Development |
 | --- | --- |
-| 1–3 | D5, then D5/E♭5 at the solver times. All 281 steps are in the MIDI. The cue sheet rounds 192 of them to 4.0000 s. These have zero sounding time before the cut. Only the low D2 rings there. |
-| 4–7 | Two hands close on D5 from either side. C♯ and E♭ leave it missing until the disc appears. The six tints build D major with a seventh and ninth. The red line adds a high D. |
-| 8–9 | One attack per chart. A second statement starts a major third higher, inflecting its last two notes down a semitone. |
-| 10–15 | The cell in semiquavers over the same contour in quarters, with the bass sequence descending by whole tones. Open fifths and octaves accumulate against descending strings. A low A, D above it and ringing upper notes make the bell. |
-| 16–17 | Just the six notes, down an octave and twice as long, without pedal. |
-| 18–20 | The cell in bass octaves on D, C and B♭. The right hand opens wider over each pass, with harp between its attacks. |
-| 21–23 | D, F♯, B♭, then D an octave higher at the next cut. The bass falls by minor sixths while the harp reverses the order of the cell. |
-| 24–25 | Seven entries a quaver apart, direct and inverted. The lines hold different endings together over D. |
-| 26–28 | One, three, nine, 27 and 81 attacks per beat. The last two generations split the nine pulses between players. The lower voice answers three pulses late in inversion on A♭ against D. The hands pull apart in major thirds until the cut. |
+| 1–2 | A low octave under the first D5. D5 and E♭5 crowd together at the solver times. All 281 steps are in the MIDI. The cue sheet rounds 198 to 2.0000 s. These have zero sounding time before the cut. Only D2 rings there. |
+| 3 | Two hands close in from either side in 24 demisemiquavers. C♯ and E♭ frame the missing D5. |
+| 4–5 | D5 arrives, the six tints build D major with a seventh and ninth and the red line adds a high D. The pedal lifts before the cut. |
+| 6–7 | The middle D starts a new phrase, one attack per chart. A second statement begins a major sixth higher. |
+| 8–11 | Eight statements in semiquavers over two in quarters. Open fifths and octaves accumulate against a slow descent in the strings. |
+| 12–13 | The red plate climbs in octaves. Three bell strokes rise with it. A low A and the high D ring under the last bell for the still view. |
+| 14–15 | Just the six notes, down an octave and twice as long, without pedal. |
+| 16–18 | The bass takes the cell. Above it the right hand rises in D, descends in chromatic thirds over F, then crosses the harp in octatonic runs over B♭. |
+| 19–21 | Dotted rhythm against the harp in three. D, F♯, B♭ and D again at the next cut. The bass falls by minor sixths. |
+| 22–23 | A low D and timpani mark the change. Seven lines enter a quaver apart. The piano and harp move against two long bows. |
+| 24–25 | One, three, nine, 27 and 81 attacks per beat. The last two generations split the nine pulses between hands and harp. |
+| 26–28 | Against D the lower voice answers three pulses late in inversion on A♭. Four, five, then six pulses per beat. The registers pull apart and the bells enter for the last three beats. |
 | 29–30 | D2 again and the first D5, now very soft, leading into its repetition on the loop. |
 
 ## Listening and measurement
 
-I auditioned the whole score in consecutive excerpts, revisited the hard
-cuts and listened across the loop in a mono downmix. In the first pass
-the notes circling D were too detached, the cellos obscured the piano in
-the flood and the glockenspiel drew attention away from the last canon.
-I added short pedal changes and longer finger holds, let the trill build
-longer, reduced the cellos and last bells and staggered the string releases
-at the first crest. The final attack now leaves space for the low D.
-The exposed string entrances in the turns are where I hear the samples
-most clearly. I have not auditioned the stereo image on speakers.
+I used FFmpeg under `scripts/cap` to decode consecutive excerpts of
+`film/build/score.wav` as 24 kHz mono PCM WAV and returned the audio through
+the `audio()` input of `functions.exec`. I could hear those clips. This
+checks the mono downmix, without speaker playback or a stereo audition.
+
+In the first recut pass the rise levelled off too soon. The last three
+beats measured −8.7, −8.7 and −8.6 LUFS. I rewrote the canon to accelerate
+from four to six pulses per beat, saved the strongest octave doublings
+for the last bar and eased the bells at the earlier crest. I also moved
+the branch accent from glockenspiel to harp over the bass and softened
+the two exposed bows.
 
 The check uses the WAV for timing, levels and format. It measures positive
 spectral flux over ±80 ms, locating the abrupt level drop and subsequent
@@ -92,19 +100,22 @@ compares the solver, ring, plate and first chart times to the cue sheet.
 2880000 frames, 48000 Hz, 2 channels, PCM_24, 60.000 s
 MIDI solver steps 281, disc generations [1, 3, 9, 27, 81]
 cue (s)   attack (s)   error (ms)   section (s)     LUFS
-  0.000        0.001           +1     0– 4         -20.57
-  4.000        4.004           +4     4– 6         -26.09
-  6.000        6.001           +1     6–10         -22.23
- 10.000       10.003           +3    10–14         -21.50
- 14.000       14.002           +2    14–18         -22.21
- 18.000       18.002           +2    18–28         -13.87
- 28.000       28.002           +2    28–30         -11.92
- 30.000       30.002           +2    30–34         -37.84
- 34.000       34.000           +0    34–40         -11.43
- 40.000       40.002           +2    40–46         -17.00
- 46.000       46.004           +4    46–50         -14.84
- 50.000       50.004           +4    50–56          -9.90
- 56.000       56.003           +3    56–60         -29.69
- 60.000       60.001           +1    loop to 0
-Integrated -14.06 LUFS, true peak -1.28 dBTP, range 12.70 LU
+  0.000        0.000           +0     0– 2         -18.33
+  2.000        2.003           +3     2– 4         -26.08
+  4.000        4.002           +2     4– 6         -20.12
+  6.000        6.004           +4     6–10         -21.05
+ 10.000       10.001           +1    10–14         -22.03
+ 14.000       14.003           +3    14–22         -13.88
+ 22.000       22.003           +3    22–24         -11.15
+ 24.000       24.002           +2    24–26         -10.44
+ 26.000       26.004           +4    26–30         -38.10
+ 30.000       30.000           +0    30–36         -12.74
+ 36.000       36.002           +2    36–42         -16.02
+ 42.000       42.003           +3    42–46         -14.42
+ 46.000       46.003           +3    46–50         -15.40
+ 50.000       50.003           +3    50–56         -10.86
+ 56.000       56.003           +3    56–60         -29.46
+ 60.000       60.000           +0    loop to 0
+Relief, LUFS per beat -14.5 -14.0 -12.3 -11.7 -11.1 -10.7 -9.5 -9.1 -8.4
+Integrated -14.03 LUFS, true peak -1.24 dBTP, range 11.40 LU
 ```

@@ -10,7 +10,7 @@ import soundfile as sf
 
 film = Path(__file__).resolve().parents[1]
 cues = json.loads((film/"cues.json").read_text())
-cuts = cues["cuts"]
+cuts = sorted(cues["cuts"] + [cues["rise"],cues["poles"]["to"]])
 wav = film/"build/score.wav"
 info = sf.info(wav)
 print(f"{info.frames} frames, {info.samplerate} Hz, {info.channels} channels, {info.subtype}, "
@@ -28,7 +28,7 @@ def attack(cue):
     centers = np.arange(-84,81)
     index = cue*sr + centers[:,None]*ms + np.arange(-12*ms,12*ms)
     audio = y[index % len(y)]
-    if cue in (4,56):
+    if cue in (2,56):
         # The loudest transient here belongs to the *previous* shot.
         # Locate the dead cut by the sharpest 12 ms power drop, then
         # measure where the new bass emerges from its floor.
@@ -62,14 +62,14 @@ for event in midi:
     time += event.time
     if event.type == "note_on" and event.velocity:
         starts.append((time, event.note))
-steps = [t for t,key in starts if t < 4.0001 and key in (74,75)]
+steps = [t for t,key in starts if t < 2.0001 and key in (74,75)]
 ok = len(steps) == len(cues["solver_steps"]) and np.allclose(
     steps, cues["solver_steps"], rtol=0, atol=.00006)
-for key, start, end in [("taylor_rings",6,10), ("chart_plates",10,14), ("first_charts",14,18)]:
+for key, start, end in [("taylor_rings",4,6), ("chart_plates",6,10), ("first_charts",10,14)]:
     times = [t for t,_ in starts if start <= t < end]
     if len(times) != len(cues[key]) or not np.allclose(times, cues[key], rtol=0, atol=.00006):
         raise SystemExit(f"MIDI mismatch at {key}")
-edges = cues["generations"]+[round(50+5*cues["beat"],4)]
+edges = cues["generations"]+[round(cues["generations"][0]+5*cues["beat"],4)]
 counts = [sum(a<=t<b for t,_ in starts) for a,b in zip(edges,edges[1:])]
 ok &= counts == [1,3,9,27,81]
 print(f"MIDI solver steps {len(steps)}, disc generations {counts}")
@@ -84,6 +84,11 @@ for i, cue in enumerate(cuts):
         section = f"{cue:2d}–{end:2d}         {level:6.2f}"
     print(f"{cue:7.3f}   {cue+delay/1000:10.3f}   {delay:+10d}    {section}")
 
+rise = [round(sr*(cues["rise"]+i*cues["beat"])) for i in range(10)]
+levels = [meter.integrated_loudness(y[a:b]) for a,b in zip(rise,rise[1:])]
+print("Relief, LUFS per beat", " ".join(f"{level:.1f}" for level in levels))
+if not levels[-1] > max(levels[:-1]):
+    raise SystemExit("The relief must peak on its last beat")
 scan = subprocess.run(["ffmpeg","-hide_banner","-nostats","-i",str(wav),
                        "-af","loudnorm=print_format=json","-f","null","-"],
                       capture_output=True,text=True,check=True)

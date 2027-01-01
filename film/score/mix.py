@@ -15,14 +15,13 @@ WAV = score.HERE.parent/"build/score.wav"
 DESK = {          # dB, pan, release to -60 dB
     "piano":     (  0,     0, .32),
     "harp":      ( -6,  -.38, .81),
-    "violin":    ( -8,  -.39, .32),
-    "viola":     (-10,   .11, .33),
-    "cello":     ( -9,   .35, .37),
-    "tremolo":   (-11,  -.26, .27),
+    "violin":    (-14,  -.39, .62),
+    "viola":     (-15,   .11, .61),
+    "cello":     (-13,   .35, .71),
     "glock":     (-10,   .29, 1.4),
     "timpani":   ( -4,   .12, 1.25),
 }
-STRINGS = {"violin", "viola", "tremolo", "cello"}
+STRINGS = {"violin", "viola", "cello"}
 
 
 def db(value):
@@ -76,29 +75,35 @@ def sample(note, rng):
     gain, pan, release = DESK[part]
     layer = 0
     length = note.length
+    pedal_loss = 0
     if part == "piano":
-        layer = min(LAYERS, key=lambda x: abs(x-(v/8+.5)))
+        layer = min(LAYERS, key=lambda x: abs(x-((v+note.touch)/8+.5)))
         pan = np.clip((key-63)/110,-.25,.25)
         # Depress the damper pedal before key release. High strings ring
         # freely and the bass takes appreciably longer to stop.
-        for (down,_), (up,_) in zip(score.pedal[::2],score.pedal[1::2]):
+        for (down,depth), (up,_) in zip(score.pedal[::2],score.pedal[1::2]):
             if down <= note.time+length < up:
+                # At half pedal the felt brushes the strings. The sound
+                # dies more quickly under the pedal than at full lift.
+                pedal_loss = max(0, 105-depth)/46 * (3.9 if key < 60 else 5.3)
                 length = up-note.time
                 break
-        release = .24 + max(0,55-key)*.010 + max(0,key-79)*.049
-        if note.time < 4:
-            release = min(release, .11+length*.6)
+        release = .38 + max(0,55-key)*.014 + max(0,key-77)*.062
+        if note.time < 2 and key >= 74:
+            release = min(release, .137+length*.64)
         gain += np.clip((60-key)*.115,-4,2) - max(0,key-84)*.28
     a = shifted(part,key,layer)
     # Tiny differences between strikes keep repeated hammers out of phase.
     start = rng.integers(0,43)
     a = a[start:start+round((length+release)*SR)]
     t = np.arange(len(a))/SR
-    duration = .012 if part in STRINGS else .0012
+    duration = min(.29,length*.30) if part in STRINGS else .0012
     env = np.sin(np.minimum(1,t/duration)*(np.pi/2))**2
     env *= np.exp(-6.91*np.maximum(0,(t-length)/release))
+    if pedal_loss:
+        env *= np.exp(-pedal_loss*np.clip(t-note.length,0,length-note.length))
     if part in STRINGS:
-        env *= .82+.28*np.sin(np.minimum(1,t/length)*np.pi)
+        env *= .65+.45*np.sin(np.minimum(1,t/length)*np.pi)
     env *= db(gain)*(v/80)**1.68
     return a*env[:,None]*np.sqrt([1-pan,1+pan])
 
@@ -107,17 +112,17 @@ def room():
     # Image reflections, followed by a diffuse tail whose treble dies
     # sooner than the low mids. Independent left and right realizations.
     rng = np.random.default_rng(177)
-    t = np.arange(round(2.6*SR))/SR
+    t = np.arange(round(3.55*SR))/SR
     ir = np.zeros((len(t),2))
     for ch in range(2):
         white = rng.normal(size=len(t))
-        mid = signal.sosfilt(signal.butter(2,3400,fs=SR,output="sos"),white)
+        mid = signal.sosfilt(signal.butter(2,2650,fs=SR,output="sos"),white)
         bass = signal.sosfilt(signal.butter(2,650,fs=SR,output="sos"),white)
-        tail = (white*np.exp(-6.91*t/1.04) + 1.7*mid*np.exp(-6.91*t/1.78)
-                + 2.2*bass*np.exp(-6.91*t/2.28))
+        tail = (.58*white*np.exp(-6.91*t/1.34) + 1.9*mid*np.exp(-6.91*t/2.39)
+                + 1.46*bass*np.exp(-6.91*t/2.89))
         tail *= np.clip((t-.028)/.048,0,1)
-        ir[:,ch] = tail*(.32/np.linalg.norm(tail))
-        for ms, gain in [(16,.13),(24,-.11),(31,.09),(44,.08),(53,-.075),(67,.06),(83,.05)]:
+        ir[:,ch] = tail*(.39/np.linalg.norm(tail))
+        for ms, gain in [(13,.16),(19,-.13),(27,.12),(38,.10),(48,-.09),(57,.08),(72,.065),(93,-.046)]:
             ir[round((ms+rng.uniform(-2.2,2.2))*SR/1000),ch] += gain
     return ir
 
@@ -126,7 +131,7 @@ def perform():
     rng = np.random.default_rng(669432)
     ir = room()
     mix = np.zeros((60*SR,2))
-    for first,last in [(0,4),(4,56),(56,60)]:
+    for first,last in [(0,2),(2,56),(56,60)]:
         dry = np.zeros(((last-first)*SR,2))
         send = np.zeros_like(dry)
         for n in score.notes:
@@ -135,9 +140,11 @@ def perform():
             offset = round((n.time-first)*SR)
             a = sample(n,rng)[:len(dry)-offset]
             dry[offset:offset+len(a)] += a
-            send[offset:offset+len(a)] += a*(.96 if n.part=="piano" else 1.33)
+            send[offset:offset+len(a)] += a*(1.04 if n.part=="piano" else 1.34)
         wet = signal.oaconvolve(.74*send+.26*send[:,::-1], ir, axes=0)
-        dry += wet[:len(dry)]
+        # Temper close-mic hammer noise while keeping the piano forward.
+        warm = signal.sosfilt(signal.butter(1,4300,fs=SR,output="sos"),dry,axis=0)
+        dry = .64*dry+.36*warm+wet[:len(dry)]
         if last == 60:
             # Wrap the returning D's room tone under the next hammer.
             mix[:len(wet)-len(dry)] += wet[len(dry):]
