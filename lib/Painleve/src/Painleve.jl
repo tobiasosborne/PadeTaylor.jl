@@ -37,5 +37,6 @@ include("connection/kapaev.jl")
 include("connection/matching.jl")
 include("connection/blocks.jl")
 include("connection/pole_ray.jl")
+include("connection/bose.jl")
 
 end

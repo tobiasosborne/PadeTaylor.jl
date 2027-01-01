@@ -48,3 +48,11 @@ end
     @test 0 < g.error < 1e-45
     @test abs(g.state[1]-sqrt(g.z)/(1-2g.z*sqrt(g.z)/9)^2) <= g.error
 end
+
+@testset "McCoy–Tang Bose gas sigma form" begin
+    @test_throws DomainError mccoy_tang(1)
+    f = pv_bose_sigma(80,3)
+    y,u,v = f.value,f.derivative,f.second
+    @test contains_zero(1600v^2-(y-80u+1)*(u^2-y+80u))
+    @test radius(y)<1e-35
+end
