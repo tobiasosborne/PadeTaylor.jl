@@ -30,8 +30,20 @@ function compare_jimbo()
     q,v = complex(big"53.0",big"13.0")/64,complex(big"35.0",-big"11.0")/64
     τ = big"0.5"
     data = monodromy_data(e,τ,(q,v);theta=θ)
-    chart = jimbo_chart(data)
-    s = -big"48.0"
+    check_jimbo_end(data,0,:lower,θ,q,v)
+    check_jimbo_end(data,1,:lower,(c,b,a,d),1-q,v)
+    for side in (:lower,:upper)
+        via = complex(1,side === :lower ? -τ : τ)
+        Q,V = liftpath(ODE(e),[τ,via,2],(q,v);punctures=(0,1),order=128,tol=big"1e-70").state
+        check_jimbo_end(data,Inf,side,(a,c,b,d),Q/2,Q-2V)
+    end
+end
+function check_jimbo_end(data,at,side,(a,b,c,d),q,v)
+    α,β,γ,δ = (d-1)^2/2,-a^2/2,c^2/2,(1-b^2)/2
+    τ = big"0.5"
+    chart = jimbo_chart(data;at,side)
+    ρ = real(mid(chart.exponent))
+    s = at == 0 ? -big"48.0" : -22/min(ρ,1-ρ)
     f = critical_state(chart,exp(s);order=22)
     eq = System(2) do l,u
         h,w = u
@@ -43,7 +55,7 @@ function compare_jimbo()
     p = liftpath(eq,[log(τ),s],(log(q),τ*v/q);punctures=(0,),order=128,tol=big"1e-70")
     h,w = p.state
     lead = mid(chart.amplitude*exp(chart.exponent*K(s)))
-    println("PVI   leading relative error ",Float64(abs(lead/exp(h)-1)),
+    println("PVI at ",at," (",side,")   leading relative error ",Float64(abs(lead/exp(h)-1)),
         "   order ",f.order,"  ",Float64(abs(mid(f.value)/exp(h)-1)),
         "   relative radius ",width(f.value/K(exp(h))))
     @assert Nemo.contains_zero(f.value-K(exp(h)))
