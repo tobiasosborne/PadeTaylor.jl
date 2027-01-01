@@ -3,13 +3,14 @@
 
     scripts/quota-watch [minutes=110] [claude floor=0.3] [codex floor, when Codex is in use, or -] [claude room]
 
-With a claude room (used while a worker is paused) it waits for the weekly margin to reach it, and the floor is ignored.
+With a claude room it also ends when the weekly margin reaches it: room for another worker. To wait for room alone, give a floor of -99.
+The Codex reading is the fresher of T3's cache and the newest Codex session log.
 
 Reasons: CLAUDE_ROOM (the margin is back), CODEX_RESET (its weekly window is no longer spent), CLAUDE_LOW (weekly margin under the floor),
 CODEX_LOW (given a floor: the weekly margin is under it), CODEX_STALE (given a floor: no reading
 for 25 minutes), HEARTBEAT (the minutes are over).
 """
-import json, os, subprocess, sys, time
+import glob, json, os, re, subprocess, sys, time
 from datetime import datetime, timezone
 
 minutes = float(sys.argv[1]) if len(sys.argv) > 1 else 110
@@ -36,10 +37,29 @@ def weekly(name, prefix=None):
     return None
 
 LOG = os.path.expanduser("~/.cache/pt-quality/orchestrator/quota.log")
-show = lambda r: f'{r["used"]:.0f} used, margin {r["margin"]:+.1f}' if r else "no reading"
+show = lambda r: f'{r["used"]:.1f} used, margin {r["margin"]:+.1f}' if r else "no reading"
+def codex_live():
+    """Codex writes the account's window into every session log as it works: fresher than T3's cache, which can be 25 minutes old."""
+    try:
+        logs = glob.glob(os.path.expanduser("~/.codex/sessions/*/*/*/rollout-*.jsonl"))
+        newest = max(logs, key=os.path.getmtime)
+        with open(newest, "rb") as f:
+            f.seek(max(0, os.path.getsize(newest) - 400_000))
+            tail = f.read().decode("utf-8", "replace")
+        used, window, resets = re.findall(r'"primary":\{"used_percent":([0-9.]+),"window_minutes":(\d+),"resets_at":(\d+)', tail)[-1]
+    except (ValueError, IndexError, OSError):
+        return None
+    left = max(0.0, (float(resets) - time.time()) / 60)
+    pace = 100.0 * min(1.0, max(0.0, 1.0 - left / float(window)))
+    return {"used": float(used), "margin": pace - float(used), "age": (time.time() - os.path.getmtime(newest)) / 60}
+
+def freshest(*readings):
+    readings = [r for r in readings if r]
+    return min(readings, key=lambda r: r["age"]) if readings else None
+
 start, reason, last = time.time(), "HEARTBEAT", None
 while time.time() - start < 60 * minutes:
-    claude, codex = weekly("claudeAgent.json"), weekly("codex.json")
+    claude, codex = weekly("claudeAgent.json"), freshest(weekly("codex.json"), codex_live())
     seen = (claude and claude["used"], codex and codex["used"])
     if seen != last:  # one line for every change of a reading: the burn rate is read off this file
         last = seen
@@ -57,7 +77,7 @@ while time.time() - start < 60 * minutes:
         reason = "CODEX_STALE"; break
     if claude and claude_room is not None and claude["margin"] >= claude_room and claude["age"] < 30:
         reason = "CLAUDE_ROOM"; break
-    if claude and claude_room is None and claude["margin"] < claude_floor and claude["age"] < 30:
+    if claude and claude["margin"] < claude_floor and claude["age"] < 30:
         reason = "CLAUDE_LOW"; break
     time.sleep(30)
 print(reason, datetime.now().strftime("%a %H:%M"))
