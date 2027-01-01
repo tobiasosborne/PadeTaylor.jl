@@ -47,6 +47,7 @@ PadeTaylor.cover!(F::TracyWidom, args...; kwargs...) = cover!(atlas(F), args...;
 
 @inline function _with_log(f, F::TracyWidom, x::Float64)
     l = F.line
+    x >= _TW_RIGHT && return f(l.right, x)
     i = _piece(l, x)
     i == 0 || return f(@inbounds(l.pieces[i]), x)
     return f(x < 0 ? l.left : l.right, x)
@@ -63,13 +64,15 @@ end
 Base.adjoint(F::TracyWidom) = Density(F)
 Base.show(io::IO, d::Density) = print(io, d.of, "'")
 Base.broadcastable(d::Density) = Ref(d)
-@inline (d::Density)(x::Real) = ((l, e) = _with_log(_state, d.of, Float64(x)); iszero(e) ? 0.0 : e * exp(l))
+@inline (d::Density)(x::Real) = ((l, e) = _with_log(_state, d.of, Float64(x)); l == -Inf ? 0.0 : e * exp(l))
 PadeTaylor.derivatives(F::TracyWidom{Float64}, x::Real, ::Val{2}) = (F(x), F'(x))
 PadeTaylor.error_at(F::TracyWidom, z::Number) = PadeTaylor.error_at(atlas(F), z)
 function PadeTaylor.error_at(F::TracyWidom{Float64}, x::Real)
     δ = _with_log((p, x) -> _errors(p, x)[1], F, Float64(x))
     v = F(x)
-    return v * (δ + eps())
+    isfinite(x) || return v * eps()
+    iszero(v) && return nextfloat(0.0)
+    return max(nextfloat(0.0), v * (δ + eps()))
 end
 value_and_error(F::TracyWidom{Float64}, x::Real) = (F(x), PadeTaylor.error_at(F, x))
 
@@ -165,7 +168,10 @@ _tw_ai(f, x::BigFloat) = BigFloat(f(Nemo.ArbField(precision(BigFloat))(x)))
 function _tw_airy(x)
     r = 2sqrt(x)
     l = e = i = zero(x)
-    for (a, b) in ((0, 4), (4, 12), (12, 28), (28, 60)), (t, w) in zip(_TW_GAUSS...)
+    # In y = 2√x s, the Ai² integrals decay at least as exp(-y), but
+    # the integral I of Ai only as exp(-y/2). At y=60 its relative
+    # tail can still be 9e-14, amplified by O(x^(3/2)) in log F₄.
+    for (a, b) in ((0, 4), (4, 12), (12, 28), (28, 60), (60, 120)), (t, w) in zip(_TW_GAUSS...)
         s = (a + b + (b - a) * t) / (2r)
         q, h = _tw_ai(Nemo.airy_ai, x + s), (b - a) * w / (2r)
         l -= h * s * q^2
@@ -271,7 +277,17 @@ end
 # The laws beyond the table
 function _tw_tails(β)
     series = _tw_series(Float64)
-    left(x) = (v = _tw_log(β, series(-x)...); (v..., 4eps() * abs(v[1]), 4eps() * abs(v[2])))
+    function left(x)
+        # Beyond 2^40 the O(|x|^(3/2)) correction is below one ulp.
+        # Divide first so log F survives as long as it fits in Float64.
+        if x < -0x1p40
+            a = x / (β == 2 ? 12 : 24)
+            l = (a * x) * x
+            return l, (3a) * x, 4eps() * abs(l), Inf
+        end
+        v = _tw_log(β, series(-x)...)
+        return (v..., 4eps() * abs(v[1]), 4eps() * abs(v[2]))
+    end
     right(x) = setprecision(BigFloat, 160) do
         v = Float64.(_tw_log(β, _tw_airy(big(x))...))
         (v..., eps() * abs(v[1]), eps() * abs(v[2]))
