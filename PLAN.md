@@ -85,6 +85,7 @@ makes them harder.
 | K8 | The two complex waves of PI and PII | recover both initial values | `examples/connection_waves.jl`, 256 bits. PI at radius 48 on five rays, state radius ≤ 1.36e-50 and return to zero within 8.7e-55. PII with three parameters α (zero, real and complex), each on the three rays. State radii below 6e-52 at distance 48, return to zero within 1.4e-55. |
 | K9 | Inverse to a germ without a supplied seed | Fredholm determinant and round trips | `examples/connection_unseeded.jl`, 256 bits. PI and PII from waves including Hastings–McLeod from a rotated ray, PIII, PV and PVI from the small-t chart, PIV by a finite circle solve (error 7.7e-56 within 1.54e-54). Largest certified local radius 1.53e-33. |
 | K10 | Distant two-wave inverses | independent outward transport and complex round trip | `examples/connection_wave_reads.jl`, 256 bits. PI and PII shears at −48 agree with the origin to 2.53e-46 and 6.31e-34 (radii 9.03e-40 and 7.31e-32). Two complex PIV parameters recovered at −28 to 5.37e-33 within 2.62e-31. |
+| K11 | The infinite end of PV around −1 | independent ODE continuation | `examples/connection_irregular_waves.jl`, two real and complex wave pairs at 512 and 500, state differences below 2.61e-61 at 256 bits. |
 
 ## S: the science the package is for
 

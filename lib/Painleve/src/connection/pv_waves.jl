@@ -1,0 +1,162 @@
+# The polynomial identity, delay and majorant are in pv_waves.md.
+export pv_wave_state
+
+function _pv_wave_rows(u,v,g,d,k,N)
+    K = parent(u)
+    R,Z = Nemo.polynomial_ring(K,"Z";cached=false)
+    b,i = u*v,K(im)
+    W,V,L,H,J,Y = ntuple(_->[zero(R) for n in 0:N],6)
+    W[1] = v+u*Z^2
+    coeff(n,j) = n<0 || abs(j)>n+1 ? zero(u) : Nemo.coeff(W[n+1],n+1+j)
+    function lower(n,j)
+        a = (n-2)//2+i*j*b
+        return -2i*j*a*coeff(n-2,j)+a*(a-1)*coeff(n-4,j)
+    end
+    function products!(n)
+        for j in -n-1:2:n+1
+            q = coeff(n,j)
+            f = i*j*q-((n-2)//2+i*j*b)*coeff(n-2,j)
+            Nemo.setcoeff!(V[n+1],n+1+j,f)
+            Nemo.setcoeff!(L[n+1],n+1+j,(1-j^2)*q+lower(n,j))
+        end
+        H[n+1] = _product_row(W,W,n)
+        J[n+1] = _product_row(H,H,n)
+        Y[n+1] = H[n+1]-_product_row(V,V,n)
+    end
+    function source(n)
+        f = n==1 ? g*Z^2 : n==3 ? d*Z^4 : zero(R)
+        if n>=2
+            f += _product_row(H,L,n-2)+_product_row(W,Y,n-2)
+        end
+        n>=3 && (f -= 2g*H[n-2]*Z^2)
+        if n>=4
+            f += _product_row(H,V,n-4)*Z^2-_product_row(W,J,n-4)+k*W[n-3]*Z^4
+        end
+        n>=5 && (f += g*J[n-4]*Z^2+d*H[n-4]*Z^4)
+        return f
+    end
+    products!(0)
+    for n in 1:N
+        F = source(n)
+        for j in -n-1:2:n+1
+            abs(j)==1 && continue
+            Nemo.setcoeff!(W[n+1],n+1+j,(Nemo.coeff(F,n+1+j)-lower(n,j))/(1-j^2))
+        end
+        if iseven(n)
+            products!(n)
+            G = source(n+2)
+            f = lower(n+2,1)-Nemo.coeff(G,n+4)
+            h = lower(n+2,-1)-Nemo.coeff(G,n+2)
+            Nemo.setcoeff!(W[n+1],n+2,((2b-i*n)*f-2u^2*h)/n^2)
+            Nemo.setcoeff!(W[n+1],n,((2b+i*n)*h-2v^2*f)/n^2)
+        end
+        products!(n)
+    end
+    return W
+end
+
+function _pv_bound(A,C,L,y,g,d,k,N,τ,H)
+    # A,C,L are positive polynomials in the half order, y=Z/√τ.
+    F = (1+y^2*A^2)*L+y*g+y^2*(A^3+A*C^2)+y^3*(d+2g*A^2)+
+        y^4*(A^2*C+A^5+k*A)+y^5*(g*A^4+d*A^2)
+    B = τ*sum((Nemo.coeff(F,j) for j in N+1:Nemo.degree(F));init=zero(τ))
+    a,v = Nemo.evaluate(A,one(τ)),Nemo.evaluate(C,one(τ))
+    a^2<τ || throw(DomainError(τ,"Singular PV wave denominator"))
+    ρ = 4H*B/(1-a^2/τ)
+    w,r,s = a+ρ,v+ρ,inv(sqrt(τ))
+    D = 1-w^2/τ
+    D>0 || throw(DomainError(τ,"Singular PV wave denominator"))
+    P = w^3+w*r^2+s*(d+g*w^2)+s^2*(w^2*r+w^5+k*w)+s^3*(g*w^4+d*w^2)
+    Q = 3w^2+r^2+2w*r+2s*g*w+s^2*(2w*r+w^2+5w^4+k)+s^3*(4g*w^3+2d*w)
+    4H*(Q/D+2w*P/(τ*D^2))<1 || throw(DomainError(τ,"Inconclusive PV wave tail"))
+    return ρ
+end
+
+function _pv_wave_sum(P,b,g,d,k,T;centered=false)
+    i,N = parent(b)(im),length(P)-1
+    τ = T-abs(b)
+    λ = (N-1)//2
+    τ>0 && λ>abs(imag(b)) || throw(DomainError(T))
+    φ = centered ? zero(b) : T-b*log(T)
+    κ = abs(b)*log(T/τ)
+    H = (T+abs(b))/(τ*(λ-abs(imag(b))))
+    E = [exp(i*j*φ) for j in -N-1:N+1]
+    F = [abs(E[j+N+2])*exp(abs(j)*κ) for j in -N-1:N+1]
+    R,Z = Nemo.polynomial_ring(parent(T),"Z";cached=false)
+    A,C,L = zero(R),zero(R),zero(R)
+    W,V = zero(b),zero(b)
+    for n in 0:N
+        r,rmin = sqrt(T)^n,sqrt(τ)^n
+        a = zero(T)
+        for j in -n-1:2:n+1
+            p = Nemo.coeff(P[n+1],n+1+j)
+            a += abs(p)*F[j+N+2]/rmin
+            z = p*E[j+N+2]/r
+            W += z
+            V += z*(i*j-(n//2+i*j*b)/T)
+        end
+        m = n//2+(n+1)*abs(b)
+        row = a*Z^n
+        A += row
+        C += row*((n+1)+Z^2*(m/τ))
+        L += row*((1+(n+1)^2)+Z^2*(2(n+1)*m/τ)+Z^4*(m*(m+1)/τ^2))
+    end
+    ρ = _pv_bound(A,C,L,Z*inv(sqrt(τ)),abs(g),abs(d),abs(k),N,τ,H)
+    return _widen(W,ρ),_widen(V,ρ)
+end
+
+"""
+    pv_wave_state(e, t, plus, minus; order=36, bits=256)
+
+At z=t/ω, ω=√(−δ/2), t>0, enclose q and dq/dz on the oscillatory
+PV end around −1. The two coefficients multiply exp(±iφ) in
+√t (q+1)/(q−1), with φ=t−plus·minus log t.
+"""
+function pv_wave_state(e::Equation{5},t,plus,minus;order=36,bits=256)
+    K,R = Nemo.AcbField(bits),Nemo.ArbField(bits)
+    T = R(t)
+    α,β,γ,δ = K.(parameters(e))
+    ω = sqrt(-δ/2)
+    T>0 && order>=1 && !Nemo.contains_zero(ω) || throw(DomainError((t,order,δ)))
+    g,d,k = γ/(2ω),2*(α+β),4*(α-β)-K(1//4)
+    u,v = K(plus),K(minus)
+    P = _pv_wave_rows(u,v,g,d,k,2order)
+    W,V = _pv_wave_sum(P,u*v,g,d,k,T)
+    y = W/sqrt(T)
+    return (;z=T/ω,value=(y+1)/(y-1),derivative=-2ω*(V-W/(2T))/(sqrt(T)*(y-1)^2))
+end
+
+export pv_waves
+
+pv_wave_state(e::Equation{5},t,w;kwargs...) = pv_wave_state(e,t,w.plus,w.minus;kwargs...)
+
+"""
+    pv_waves(e, germ; order=32, bits=256, tol=1e-30)
+
+Read both waves around q=−1 from a positive real PV germ with δ<0.
+The local inclusion uses the inherited germ error. See wave_read.md.
+"""
+function pv_waves(e::Equation{5},germ::Germ;order=32,bits=256,tol=big"1e-30")
+    K,R = Nemo.AcbField(bits),Nemo.ArbField(bits)
+    α,β,γ,δ = K.(parameters(e))
+    ω = sqrt(-δ/2)
+    iszero(imag(ω)) && real(ω)>0 && isreal(germ.z) && real(germ.z)>0 ||
+        throw(DomainError(germ.z,"Use a positive real germ and δ<0"))
+    T = real(ω)*R(real(germ.z))
+    g,d,k = γ/(2ω),2*(α+β),4*(α-β)-K(1//4)
+    q,v = _germ_boxes(K,germ)
+    W = sqrt(T)*(q+1)/(q-1)
+    V = W/(2T)-2sqrt(T)*v/(ω*(q-1)^2)
+    i = K(im)
+    amplitudes(y,z) = ((y-i*z)/2,(y+i*z)/2)
+    goal = amplitudes(W,V)
+    function residual((u,v),n)
+        P = _pv_wave_rows(u,v,g,d,k,2n)
+        y,z = _pv_wave_sum(P,u*v,g,d,k,T;centered=true)
+        return amplitudes(y,z) .- goal
+    end
+    U,V = _invert_waves(residual,goal,order,bits,tol)
+    b = U*V
+    phase = i*(T-b*log(T))
+    return (;plus=U*exp(-phase),minus=V*exp(phase),b)
+end
