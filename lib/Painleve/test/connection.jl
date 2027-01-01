@@ -22,3 +22,22 @@ end
     @test all(contains_zero,d.invariants .- g.invariants)
     @test maximum(x -> radius(real(x))+radius(imag(x)), g.invariants) < 1e-25
 end
+
+@testset "Critical powers, two sheets and oscillating infinity" begin
+    c = CriticalChart(PV(0,0,0,0),1//2,1)
+    K = AcbField(256)
+    t = big"1e-12"
+    for j in 0:1
+        a = (-1)^j*sqrt(K(t))/4
+        f = critical_state(c,t;turns=j,order=12)
+        @test contains_zero(f.value-((1+a)/(1-a))^2)
+        @test contains_zero(f.scaled_derivative-2a*(1+a)/(1-a)^3)
+    end
+    @test_throws DomainError critical_state(c,1)
+    @test_throws DomainError CriticalChart(PIII(1,2,3,4),0,1)
+    p = ablowitz_segur(3//4)
+    a = pii_oscillatory(-48,p.d,p.phase;order=24)
+    b = pii_oscillatory(-48,p.d,p.phase;order=32)
+    @test contains_zero(a.value-b.value) && radius(a.value) < 1e-30
+    @test contains_zero(a.derivative-b.derivative) && radius(a.derivative) < 1e-30
+end
