@@ -106,3 +106,87 @@ so the two increments of the homogeneous linear form must be
 Evaluate Z by the logarithmic derivative of theta one as in
 [elliptic.md](elliptic.md), adding the linear term −2J_a s/a.
 The derivation uses no numerical fit to the ordinary solution.
+
+## The finite remainder
+
+Use s=u−u₀−b/2+η with v=p(s), Y=β(s)+D and the local inverse
+through η=0. As in [boutroux.md](boutroux.md) the two right
+sides to first order in 1/u are f=Y/(2P)−p/(3r) and
+g=−Y/3−C f. This time set
+
+    V=3/(8A(λ²−4A)),   U=4V(λp³+(λ²−2A)p)/3,   W=4λ²V/9.
+
+At fixed D exact primitives are
+
+    Q_f=U Y/r+V Y²+W p²,       Q_g=pY/(3r).
+
+This follows by multiplication from
+P U̇−Ṗ U/2+2V C P=1/2, U C+2W p P=−p/3 and
+(P−p Ṗ/2)/3=−P/3−C/2 where the dot means d/dp.
+
+Use the same path argument and the same bounds on η,D in
+`_primitive_bounds` as in boutroux.md. Here the excluded discs
+have radius 0.44, the inner distance after a phase change is
+d=0.4 and the three excluded centres per cell are the pole and
+both turning points. The fourth half period, a zero of p, is
+regular since A≠0. To check the torus estimates consider each
+boundary in turn.
+
+* At a pole the local inverse q=±1/p with q′(0)=1 satisfies
+  q′²=1+λq²+Aq⁴. For |A|<0.26, |q|≤1/2 gives |q′−1|<0.15,
+  closing the test on the d-disc. On the boundary this gives
+  1/(1.15d)≤|p|≤1/(0.85d) and |r|≥0.85/(1.15d)².
+* At a turning point where p²=E, E²+λE+A=0, the half-period
+  addition theorem replaces p² by E+E(2E+λ)/(p²−E) and r²
+  by E(2E+λ)²p²/(p²−E)². This gives bounds there in terms
+  of the same two estimates for |p| above.
+* Use the harmonic argument for β with κ=2π/(3 Im(conj(a)b))
+  in place of its PI value. On the pole circle
+  |p²−1/s²|≤1/(2d²) by the bounds on q−s. Thus
+  |ζ−1/s|≤d(1/(2d²)+1/3) by integrating the regular part.
+  All expressions in the primitive argument at fixed Y are
+  periodic since the two signs cancel. This proves the claimed
+  bounds by the maximum principle.
+
+To read the state at a point use p″=2p³+λp on the phase disc.
+The second component is r times the root through one of
+1+Y/(ur²). Rotation rescales both components back to physical
+coordinates.
+
+## Through a pole
+
+At u*=u₀+b/2+n a+m b use σ=(−1)^(n+1), the residue of p.
+Use the entrance u*+0.445 and the disc |u−u*|≤0.45.
+Put q=1/v, S=−q² w, g=Y−2λσ/(3q). Then
+
+    S²=1+λq²+(A+g/u)q⁴+2λσq³/(3u),
+    q′=S+q/(3u),   g′=2λ(σS−1)/(3q²)−4A/3−g/(3u).
+
+Take the root through σ and rationalize σS−1. This gives
+regular equations across q=0. Set G=|g_entrance|+2 and
+T=Re(conj(λ)u*)−1/2. For T>100, G/T<1/10, |A|<0.26,
+|q|≤0.55 and |g|≤G one has |S²−1|<0.34 and
+|S−σ|<0.19. In particular |q′−σ|<1/5 and |g′|<1.
+
+Let S₀ be the root omitting both terms in 1/u and let
+q₀=1/p be the limiting solution through zero. Then
+|S₀−σ|<0.19 closes |q₀|<0.536 on the disc. Direct division
+by the square roots gives |S₀′(q)|≤0.8 and
+|S−S₀|+|q/(3u)|≤(1+G/16)/T. Every segment from the entrance
+in the disc has length less than one. Thus Gronwall gives
+
+    |q−q₀| ≤ exp(0.8)(|q−q₀|_entrance+(1+G/16)/T).
+
+Require a bound below 0.01 to prevent a first exit in q.
+The bound on g′ does the same for g. Apply the contraction
+u↦u−σq(u) at u* using 5/4 times the last bound. The derivative
+estimate gives injectivity on the full disc. Consequently the
+pole is simple and unique there. As q′=σ at the zero, the
+residue in the physical variable is exactly σ.
+
+For the opposite sector use the solution conjugate to y at the
+conjugate argument. Its spectral variable is the negative conjugate
+of the original, so ray j maps to 4−j and the orientation reverses.
+Its data are (−conj(s[2]),−conj(s[1]),−conj(s[3])). Reflect the
+rotation index and conjugate the entire state or pole enclosure
+back. This and the cubic rotations cover all six open sectors.

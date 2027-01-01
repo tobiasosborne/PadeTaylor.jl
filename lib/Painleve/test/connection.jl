@@ -232,3 +232,17 @@ end
     @test p.multiplicity==2 && p.shift_error<1//big(10)^31
     @test_throws DomainError pi_boutroux(s,1)
 end
+
+@testset "Homogeneous PII in an elliptic sector" begin
+    s = (-1//2,1//2,0)
+    φ = 5*Painleve._pi(AcbField(256)(0))/6
+    L = pii_boutroux(s,φ)
+    a = pii_boutroux_state(big(10)^39,L)
+    b = pii_boutroux_state(big(10)^39,pii_boutroux(s,-φ))
+    @test radius(real(a.slope))+radius(imag(a.slope))<1//big(10)^30
+    @test contains_zero(a.value-conj(b.value))
+    p = pii_boutroux_pole(L,big(10)^37)
+    @test p.multiplicity==1 && p.residue == -1
+    @test radius(real(p.position))+radius(imag(p.position))<1//big(10)^40
+    @test_throws DomainError pii_boutroux((-1,1,0),φ)
+end

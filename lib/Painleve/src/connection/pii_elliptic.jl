@@ -1,6 +1,10 @@
 # The generic elliptic end of homogeneous PII. See pii_elliptic.md.
 export pii_boutroux
 
+struct _ReflectedJacobi{L}
+    canonical::L
+end
+
 function _jacobi_actions(λ,m)
     K = parent(m)
     i = K(im)
@@ -42,15 +46,20 @@ end
 """
     pii_boutroux(s,φ; ray=0,bits=256)
 
-Elliptic connection parameters of PII(0) for 2π/3 < φ < π,
+Elliptic connection parameters of PII(0) for 2π/3 < |φ| < π,
 relative to the rotation ω=exp(2πi ray/3). The rotated solution is
 ω y(ωx). Requires nonzero s₃ and 1−s₁s₃ in the σ₂ gauge of
-Its and Kapaev. The input is in the gauge of `stokes`.
+Its and Kapaev. The input is in the gauge of `stokes`. For φ<0 the
+result wraps the reflected parameters in its field `canonical`.
 """
 function pii_boutroux(s,φ;ray::Integer=0,bits=256)
     K,R = Nemo.AcbField(bits),Nemo.ArbField(bits)
     i,π₁ = K(im),Nemo.const_pi(R)
     φ = R(φ)
+    if φ<0
+        r = (-conj(s[2]),-conj(s[1]),-conj(s[3]))
+        return _ReflectedJacobi(pii_boutroux(r,-φ;ray=-ray,bits))
+    end
     2π₁/3<φ<π₁ || throw(DomainError(φ,"Use an interior direction"))
     λ = exp(i*φ)
     L = _jacobi_lattice(λ)
@@ -76,3 +85,108 @@ end
 function _jacobi_beta(L,s,n,m)
     return L.offset+2L.λ*_theta_derivative(L,s)/3-2L.J*s/L.a-2(n*L.J+m*L.Jb)
 end
+
+function _jacobi_bounds(L,t,s)
+    R = parent(real(L.Ω))
+    A,T = abs(L.A),real(t)
+    T>100 && A<13//50 || throw(DomainError(t,"Unresolved time or lattice"))
+    h = _elliptic_clearance(L,s,11//25;zero_regular=true)
+    d = R(2//5)
+    κ = 2*_pi(L.λ)/(3abs(L.Ω)*h)
+    B = 1+abs(L.offset)+2/(3d)+(4A/3+2//9)*d+2d/3*(1/(2d^2)+1//3)+
+        2κ*(d+abs(imag(t-conj(L.λ)*L.shift))+R(26//25))
+    V = 3/(8A*abs(L.λ^2-4L.A))
+    pmax,pmin = inv(17d/20),inv(23d/20)
+    function norms(p,m)
+        C = (2p^2+4A)/3
+        U = V*(4p^3+4abs(L.λ^2-2L.A)*p)/3
+        f = B/(2m^2)+p/(3m)
+        g = B/3+C*f
+        Q = U*B/m+V*B^2+4V*p^2/9
+        return (C,inv(m^2),f,g,Q,U/m+2V*B,p/(3m))
+    end
+    M = norms(pmax,17pmin^2/20)
+    maxbound(x,y) = R(max(BigFloat(x,RoundUp),BigFloat(y,RoundUp)))
+    for E in (-L.λ/(1+L.m),-L.λ*L.m/(1+L.m))
+        D = abs(2*E+L.λ)
+        abs(E)<pmin^2 && D>0 || throw(DomainError(E,"Unresolved turning point"))
+        p = sqrt(abs(E)+abs(E)*D/(pmin^2-abs(E)))
+        m = sqrt(abs(E))*D*pmin/(pmax^2+abs(E))
+        M = map(maxbound,M,norms(p,m))
+    end
+    return _primitive_bounds(M,B,T)
+end
+
+export pii_boutroux_state
+"""
+    pii_boutroux_state(t,L)
+
+Enclose (y,y′) from `L=pii_boutroux(s,φ)` at
+x=ω exp(iφ)(3t/2)^(2/3). Use a large t in a horizontal strip,
+at elliptic distance above 0.44 from every pole and turning point.
+The scaled state and Hamiltonian correction have separate enclosures.
+"""
+function pii_boutroux_state(t,L)
+    K = parent(L.Ω)
+    t = K(t)
+    s,n,m = _boutroux_cell(L,t)
+    (;Dh,Db,C) = _jacobi_bounds(L,t,s)
+    p,w = _jacobi_point(L,_mid(s),n)
+    δ = Dh+abs(s-_mid(s))
+    M = 2*(abs(p)+1)^3+abs(p)+1
+    W = abs(w)+δ*M
+    δ*W<1 || throw(DomainError(t,"Local elliptic enclosure is too wide"))
+    scaled,r = _widen(p,δ*W),_widen(w,δ*M)
+    correction = _widen(_jacobi_beta(L,s,n,m),Db+C*Dh)
+    slope = r*sqrt(1+correction/(L.λ*t*r^2))
+    ω = exp(2K(im)*_pi(t)*L.ray/3)
+    x = exp(log(3t/2)/3)
+    value = x*scaled/ω
+    derivative = x^2*slope/ω^2
+    all(isfinite,(value,derivative)) || throw(DomainError(t,"Unresolved elliptic read"))
+    return (;z=ω*L.λ*x^2,value,derivative,scaled,slope,correction,phase_error=Dh,correction_error=Db)
+end
+
+export pii_boutroux_pole
+"""
+    pii_boutroux_pole(L,n,m)
+    pii_boutroux_pole(L,t)
+
+Prove one simple pole and its residue in the disc of radius 0.45
+about (shift+n a+m b)/λ in time. The second form selects a cell
+near t. Indices label the asymptotic lattice.
+"""
+function pii_boutroux_pole(L,n::Integer,m::Integer)
+    K,R = parent(L.Ω),parent(real(L.Ω))
+    t = conj(L.λ)*(L.shift+n*L.a+m*L.b)
+    T = real(t)-1//2
+    T>100 && abs(L.A)<13//50 || throw(DomainError(n,"Use a more distant cell"))
+    h = K(89//200)
+    a = pii_boutroux_state(t+conj(L.λ)*h,L)
+    p,_ = _jacobi_point(L,h,n)
+    q,q₀ = inv(a.scaled),inv(p)
+    σ = isodd(n) ? 1 : -1
+    real(-σ*q^2*a.slope)>0 || throw(DomainError(n,"Unresolved entrance sign"))
+    G = abs(a.correction-2L.λ*σ/(3q))+2
+    G/T<1//10 || throw(DomainError(n,"Unresolved regular coordinate"))
+    err = exp(R(4//5))*(abs(q-q₀)+(1+G/16)/T)
+    err<1//100 || throw(DomainError(n,"Failed pole tube test"))
+    time = _widen(t,5*err/4)
+    ω = exp(2K(im)*_pi(t)*L.ray/3)
+    position = ω*L.λ*exp(2log(3time/2)/3)
+    return (;position,time,n,m,multiplicity=1,residue=σ,shift_error=5*err/4)
+end
+function pii_boutroux_pole(L,t)
+    _,n,m = _boutroux_cell(L,parent(L.Ω)(t))
+    return pii_boutroux_pole(L,n,m)
+end
+
+function pii_boutroux_state(t,L::_ReflectedJacobi)
+    y = pii_boutroux_state(conj(t),L.canonical)
+    return (;y...,z=conj(y.z),value=conj(y.value),derivative=conj(y.derivative),
+        scaled=conj(y.scaled),slope=conj(y.slope),correction=conj(y.correction))
+end
+_reflect_pole(p) = (;p...,time=conj(p.time),position=conj(p.position))
+pii_boutroux_pole(L::_ReflectedJacobi,t) = _reflect_pole(pii_boutroux_pole(L.canonical,conj(t)))
+pii_boutroux_pole(L::_ReflectedJacobi,n::Integer,m::Integer) =
+    _reflect_pole(pii_boutroux_pole(L.canonical,n,m))

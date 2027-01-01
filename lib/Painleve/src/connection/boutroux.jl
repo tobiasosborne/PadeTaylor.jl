@@ -141,20 +141,27 @@ end
 
 # Global bounds on the torus with discs about the four half periods
 # removed. Only the values at the three finite branch points are needed.
-function _boutroux_bounds(L,t,s)
-    K,R = parent(L.Ω),parent(real(L.Ω))
+function _elliptic_clearance(L,s,r;zero_regular=false)
     Ω,c,τ,λ = L.Ω,L.c,L.τ,L.λ
-    A = abs(L.A)
     h = abs(Ω)*imag(τ)
-    T = real(t)
-    T>100 && A<3//5 && h>1 && abs(real(τ))<1 &&
+    h>1 && abs(real(τ))<1 &&
         all(z->abs(z)>2,(Ω,c,c-Ω,c+Ω)) ||
-        throw(DomainError(t,"Unresolved time or lattice separation"))
+        throw(DomainError(s,"Unresolved lattice separation"))
     abs(imag(s/Ω))<imag(τ) && abs(real(s/Ω))<2 ||
         throw(DomainError(s,"Unresolved lattice reduction"))
     for j in -2:2, k in -7:7
-        abs(2s-j*c-k*Ω)>49//50 || throw(DomainError(t,"Move away from the pole or turning point"))
+        zero_regular && isodd(j) && iseven(k) && continue
+        abs(2s-j*c-k*Ω)>2r || throw(DomainError(s,"Move away from the pole or turning point"))
     end
+    return h
+end
+
+function _boutroux_bounds(L,t,s)
+    R = parent(real(L.Ω))
+    Ω,c,λ = L.Ω,L.c,L.λ
+    A,T = abs(L.A),real(t)
+    T>100 && A<3//5 || throw(DomainError(t,"Unresolved time or lattice"))
+    h = _elliptic_clearance(L,s,49//100)
     d = R(9//20)
     κ = 8*_pi(λ)/(5abs(Ω)*h)
     B = 1+abs(L.offset)+8/(5d)+6A*d/5+8/(30d)+
@@ -182,13 +189,17 @@ function _boutroux_bounds(L,t,s)
         m = D*rmin/(pmax+abs(e))^2
         M = map(maxbound,M,norms(p,m))
     end
+    return _primitive_bounds(M,B,T)
+end
+
+function _primitive_bounds(M,B,T)
     C,Z,F,G,Q,Q₁,Q₂ = M
-    B*Z/(T-1)<1//2 || throw(DomainError(t,"Increase the Boutroux time"))
+    B*Z/(T-1)<1//2 || throw(DomainError(T,"Increase the Boutroux time"))
     E = (B*Z)^2/2
     H,J = F+E/(T-1),G+C*E/(T-1)
     Dh = (3Q+2*(F*H+Q₁*J+E))/T
     Db = (3B*Q₂+2*(G*H+Q₂*J+C*E))/T
-    Dh<1//25 && Db<1 || throw(DomainError(t,"The oblique tube did not close"))
+    Dh<1//25 && Db<1 || throw(DomainError(T,"The oblique tube did not close"))
     return (;Dh,Db,C)
 end
 
