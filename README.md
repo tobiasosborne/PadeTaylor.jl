@@ -83,7 +83,7 @@ Each row is a script that prints the comparison. [PLAN.md](PLAN.md) has every ta
 | | Computed | Checked against |
 |---|---|---|
 | [Weierstrass ℘](examples/weierstrass_atlas.jl) | 100,425 of 100,425 poles on 804 × 804, in under a minute on 32 threads | the closed form: positions to 6.6 × 10<sup>−14</sup> |
-| [Painlevé I, tritronquée](examples/tritronquee_atlas.jl) | 95,627 poles on 600 × 600, 90 s of growth | a reference for &#124;z&#124; < 8, published poles, and proved bounds in the sector without poles |
+| [Painlevé I, tritronquée](examples/tritronquee_atlas.jl) | 95,627 poles on 600 × 600 | a reference for &#124;z&#124; < 8, published poles, and proved bounds in the sector without poles |
 | [The Airy edge](examples/airy_edge.jl) | 1000 poles of a family of Painlevé II as curves, in 256 bits | zeros of a Fredholm determinant: 7.1 × 10<sup>−36</sup> at all 1000, for E = 1 |
 | [Painlevé VI on its Riemann surface](examples/pvi_surface.jl) | 177 sheets, 14,949 double poles, none spurious | Picard's closed form: positions to 1.9 × 10<sup>−15</sup> |
 | [Painlevé III, generic](examples/piii_pv_surface.jl) | four turns about the origin, 16,509 poles | a contour integral that counts them: 16509.000000000 |
