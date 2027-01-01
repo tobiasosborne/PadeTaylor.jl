@@ -137,12 +137,12 @@ function _local_pair(P, poles, c, ℓ)
     V = [ntuple(i -> N[i,j],4) for j in axes(N,2)]
     D = [one(c)]
     for (a,B,C) in poles
-        for U in (isnothing(C) ? (B,) : (B,C))
+        for (i,U) in enumerate(isnothing(C) ? (B,) : (B,C))
             s = c-a
             V = [((k<=length(V) ? s .* V[k] : zero.(B)) .+
                   (k>1 ? ℓ .* V[k-1] : zero.(B)) .+
                   (k<=length(D) ? (ℓ*D[k]) .* U : zero.(B))) for k in 1:length(V)+1]
-            if U === B && !isnothing(C)
+            if i == 1 && !isnothing(C)
                 # The second multiplication must use the original denominator.
                 continue
             end
@@ -173,8 +173,17 @@ function _transfer(P, poles, start, stop; degree=112)
         dt = min(h, degree/(10max(size,1)), 1.0)/L
         t1 = min(1.0,t+dt)
         t1 > t || throw(DomainError(c, "Singular spectral path"))
-        dest = t1 == 1 ? stop : start+(stop-start)*t1
-        N,D = _local_pair(P,poles,c,dest-c)
+        # A long final step towards the origin can have huge Taylor
+        # coefficients even though its transfer is small.
+        local N,D
+        while true
+            dest = t1 == 1 ? stop : start+(stop-start)*t1
+            N,D = _local_pair(P,poles,c,dest-c)
+            d = Float64(abs(D[1])) - sum(x->Float64(abs(x)),D[2:end];init=0.0)
+            d > 0 && Float64(sum(_size1,N)) < d*degree/9 && break
+            t1 = (t+t1)/2
+            t1 > t || throw(DomainError(c, "Unresolved spectral step"))
+        end
         M = _mul(_step(N,D,degree),M)
         t1 == 1 && return M
         t = t1

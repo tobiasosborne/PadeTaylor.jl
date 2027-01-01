@@ -24,5 +24,7 @@ include("named.jl")
 include("airy_edge.jl")
 include("rational.jl")
 include("classical.jl")
+include("connection/spectral.jl")
+include("connection/stokes.jl")
 
 end
