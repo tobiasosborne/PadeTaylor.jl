@@ -67,5 +67,6 @@ include("connection/pole_array.jl")
 include("connection/certified.jl")
 include("connection/angular.jl")
 include("connection/elliptic.jl")
+include("connection/boutroux.jl")
 
 end

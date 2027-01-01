@@ -217,3 +217,14 @@ end
     @test contains_zero(a.slope) && abs(a.slope)<1//big(10)^30
     @test_throws DomainError pi_elliptic_parameters((im,0,0,im,im))
 end
+
+@testset "Transport the marked Boutroux cycles" begin
+    s = (im,im,0,0,im)
+    M = pi_boutroux(s,1//8)
+    @test 0.49500<real(M.A)<0.49501
+    @test -0.08368<imag(M.A)<-0.08367
+    K = parent(M.A)
+    @test contains_zero(M.Jc*M.Ω-M.JΩ*M.c-8K(im)*M.λ*Painleve._pi(M.Ω)/5)
+    @test contains_zero(real(M.JΩ)) && contains_zero(real(M.Jc))
+    @test_throws DomainError pi_boutroux(s,1)
+end

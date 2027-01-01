@@ -70,9 +70,8 @@ function _elliptic_point(L,s)
     return Nemo.weierstrass_p(u,L.τ)/L.Ω^2,Nemo.weierstrass_p_prime(u,L.τ)/L.Ω^3
 end
 
-function _elliptic_beta(L,s)
+function _theta_derivative(L,s)
     K = parent(L.τ)
-    R = parent(L.Ω)
     π₁ = _pi(L.τ)
     u = s/L.Ω
     # Reduce the logarithmic derivative of theta_1 by quasi-periodicity.
@@ -92,8 +91,9 @@ function _elliptic_beta(L,s)
         h -= 2K(im)*(v-w)*Q/(1-Q)
     end
     e = 4r^(n+1)/((1-abs(q))*(1-r))
-    return L.offset+8π₁*_widen(h,e)/(5L.Ω)
+    return π₁*_widen(h,e)/L.Ω
 end
+_elliptic_beta(L,s) = L.offset+8*_theta_derivative(L,s)/5
 
 function _reduce_real(L,s)
     return s-round(BigInt,BigFloat(real(s)/L.Ω))*L.Ω
