@@ -1,7 +1,7 @@
 # Named solutions, each from its equation and the condition that defines it.
 
-const _PI = ODE((z, u, p) -> 6u^2 - z; order = 2)
-const _PII = ODE((x, q, p) -> x * q + 2q^3; order = 2)
+const _PI = ODE(PI(; coordinate = Reflected()))
+const _PII = ODE(PII(0))
 
 """
     pi_tritronquee(; T=Float64, tol, kernel)

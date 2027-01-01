@@ -34,7 +34,8 @@ named_solutions() = NamedSolutions([
     ("pvi_picard(a, b)", "P VI(0, 0, 0, 1/2)", "℘(a + bτ) for the periods 1 and τ, z = λ(τ), with its sheets"),
     ("pvi_hitchin(a, b)", "P VI(1/8, -1/8, 1/8, 3/8)", "by ℘, ℘′ and ζ at a + bτ, z = λ(τ), with its sheets"),
     ("pvi_algebraic(name)", "P VI", "algebraic, by name, with all its branches: :root, :tetrahedral, :octahedral, :dubrovin_mazzocco, :klein"),
-    ("pvi_algebraic(group, n)", "P VI", "algebraic, with the monodromy group :tetrahedral (n ≤ 4), :octahedral (11) or :icosahedral (42): pvi_finite(group)")])
+    ("pvi_algebraic(group, n)", "P VI", "algebraic, with the monodromy group :tetrahedral (n ≤ 4), :octahedral (11) or :icosahedral (42): pvi_finite(group)"),
+    ("tracy_widom(β)", "(log F₂)′ = q′² - xq² - q⁴", "F → 1 as x → +∞: the distribution function of the largest eigenvalue, β = 1 or 2, a τ function of hastings_mcleod()")])
 
 struct NamedSolutions <: AbstractVector{NTuple{3, String}}
     rows::Vector{NTuple{3, String}}

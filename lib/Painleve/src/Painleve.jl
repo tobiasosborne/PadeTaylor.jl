@@ -17,10 +17,10 @@ export PVISurface, pvi_surface, seams
 export PVIBranches, pvi_branches, branching, pvi_picard, pvi_hitchin, pvi_algebraic, pvi_parametrisation, pvi_residual
 export PVIOrbit, pvi_orbit, pvi_finite
 export hastings_mcleod, ablowitz_segur, pii_airy_tail, pii_airy, pi_tritronquee, tronquee, pi_tronquee, pii_tronquee, pii_tronquee_left, piv_tronquee, airy_edge, airy_edge_poles, airy_edge_curves
-export named_solutions
+export named_solutions, tracy_widom
 export pii_rational, piii_rational, piv_hermite, piv_okamoto, pv_rational, pvi_rational
 export pii_classical, piii_classical, piv_classical, pv_classical, pvi_classical
-export Direct, Exponential, Logistic, Modular, modular_forms, turn, locate, speed_at, position, speed, transport, incoordinate, residual
+export Direct, Reflected, Exponential, Logistic, Modular, modular_forms, turn, locate, speed_at, position, speed, transport, incoordinate, residual
 
 include("equations.jl")
 include("tau.jl")
@@ -36,6 +36,7 @@ include("classical.jl")
 include("closed.jl")
 include("pvi.jl")
 include("pvi_finite.jl")
+include("tau_atlas.jl")
 include("catalogue.jl")
 include("connection/spectral.jl")
 include("connection/stokes.jl")

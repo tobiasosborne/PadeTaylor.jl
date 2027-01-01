@@ -9,6 +9,8 @@ abstract type Coordinate end
 
 "`z` itself."
 struct Direct <: Coordinate end
+"`z = -ζ`. In it Painlevé I is `u″ = 6u² - ζ`, the form in which its special solutions are usually given."
+struct Reflected <: Coordinate end
 "`z = exp(ζ)`: opens the fixed singularities `0` and `∞`."
 struct Exponential <: Coordinate end
 """
@@ -18,14 +20,17 @@ struct Exponential <: Coordinate end
 struct Logistic <: Coordinate end
 
 Base.position(::Direct, ζ) = ζ
+Base.position(::Reflected, ζ) = -ζ
 Base.position(::Exponential, ζ) = exp(ζ)
 Base.position(::Logistic, ζ) = inv(1 + exp(-ζ))
 speed(::Direct, z) = one(z)
+speed(::Reflected, z) = -one(z)
 speed(::Exponential, z) = z
 speed(::Logistic, z) = z * (1 - z)
 include("modular.jl")
 "The coordinate of a point `z`, on the principal sheet."
 locate(::Direct, z) = z
+locate(::Reflected, z) = -z
 locate(::Exponential, z) = log(z)
 locate(::Logistic, z) = log(z / (1 - z))
 
@@ -46,12 +51,13 @@ struct Equation{K, C <: Coordinate, P <: Tuple}
         return new{K, typeof(c), typeof(p)}(p, c)
     end
 end
-allowed(::Union{Val{1}, Val{2}, Val{4}}) = Direct
+allowed(::Union{Val{2}, Val{4}}) = Direct
+allowed(::Val{1}) = Union{Direct, Reflected}
 allowed(::Union{Val{3}, Val{5}}) = Union{Direct, Exponential}
 allowed(::Val{6}) = Union{Direct, Exponential, Logistic, Modular}
 
-"`PI()`: `u″ = 6u² + z`."
-PI() = Equation{1}(())
+"`PI()`: `u″ = 6u² + z`. With `coordinate = Reflected()`, `u″ = 6u² - z`."
+PI(; coordinate = Direct()) = Equation{1}((), coordinate)
 "`PII(α)`: `u″ = 2u³ + z u + α`."
 PII(α) = Equation{2}((α,))
 """

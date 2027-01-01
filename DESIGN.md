@@ -418,11 +418,24 @@ plane without them. There they are meromorphic, so the atlas needs no new kind o
 - **Seams.** `seams(S)` reads both sheets along every common side. Rounding the turned point moves the argument, and the
   error it states includes that.
 
+### τ functions
+
+`tau(A)` integrates Okamoto's Hamiltonian along the solution in an atlas `A`, `(log τ)′ = H`, and is an atlas again: one chart for every disc of `A`.
+
+- **A chart of τ.** `τ(z) = exp(c + g(s)) Σ cₖ sᵏ` with `s = (z - z₀)/r`. `τ` is entire (for P III, V and VI, in the coordinate that opens the fixed singularities), so the power series
+  has no pole to avoid, and a zero of `τ`, where `u` has a pole, is a zero of a polynomial. The constant `c` is a logarithm in twice the working precision: `|τ|` runs from `e^-769` to `e^158` over the tritronquée of P I
+  on 24 × 24, and two charts are compared through the difference of their logarithms. Among poles `g` is quadratic. Far from them it is long and the sum is a product over the few zeros about.
+- **How it is built.** The density is sampled on a circle in the wide pair of the chart, without its poles, whose residues are 1. Fourier coefficients give the regular part, one integration gives `log τ`, and the coefficients of
+  negative powers measure the noise. A pair's own error is as analytic as the solution, so no coefficient shows it: the pair's stated error at the edge is carried through the derivative of the density.
+- **Where τ vanishes.** At the poles of `u` with residue of one sign for P II and P IV, at all for P I, at zeros of `u` for P III, at `u = 1` for P V and at `u = z` for P VI.
+- **Constants.** They are joined from chart to chart, always onwards from the chart whose constant is known best. On P VI they are carried over the sides of the sheets, and a turn multiplies `τ` by a constant.
+- `hamiltonian(T)` is `(log τ)′` as a pair of entire functions, read on the sphere. `tracy_widom(β)` is the same construction on the solution of Hastings and McLeod.
+
 ## 5. Architecture
 
 Layers, lowest first. All are built. `charts`, `atlas` and `growth` date from
 2026-12-31 and are the thinnest. Padé charts contain poles (§3); tau quotients still
-carry the absolute profile and stop short of them. Above the table sit `makers` (spines, the Borel plane), `surfaces`
+carry the absolute profile and stop short of them, and `tau(A)` (§4) gives `τ` itself. Above the table sit `makers` (spines, the Borel plane), `surfaces`
 (lifting, monodromy), `curves` (implicit jets, Puiseux places, theta) and
 `validated` (balls, enclosures).
 

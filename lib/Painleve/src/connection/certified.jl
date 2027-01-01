@@ -220,9 +220,8 @@ struct _OrdinaryField{F}
 end
 (a::_OrdinaryField)(z,(u,v)) = (v,a.f(z,u,v))
 function _continuation_equation(eq)
-    eq === _PI && return nothing
-    eq === _PII && return PII(0)
-    return eq.rhs.f
+    f = eq.rhs.f
+    return f isa Equation{1,Reflected} ? nothing : f
 end
 _nominal(f::_FirstPole,e) = f
 _nominal(f::_SimplePole,e) = _SimplePole(e,f.A isa _CB ? midpoint(f.A) : f.A)
