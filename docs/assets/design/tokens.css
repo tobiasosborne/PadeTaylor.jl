@@ -1,0 +1,46 @@
+/* Every value of the design. Each names the rule of DESIGN.md it obeys. Nothing else may hold a colour or a face. */
+@font-face { font-family: "Work Sans"; src: url("fonts/WorkSans.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "League Gothic"; src: url("fonts/LeagueGothic.woff2") format("woff2"); font-stretch: 75% 100%; }
+@font-face { font-family: "Old Standard TT"; src: url("fonts/OldStandard-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Old Standard TT"; src: url("fonts/OldStandard-Italic.woff2") format("woff2"); font-style: italic; }
+@font-face { font-family: "Old Standard TT"; src: url("fonts/OldStandard-Bold.woff2") format("woff2"); font-weight: 700; }
+@font-face { font-family: "Old Standard Math"; src: url("fonts/OldStandard-Math.woff2") format("woff2"); }
+@font-face { font-family: "Besley"; src: url("fonts/Besley-Italic.woff2") format("woff2"); font-style: italic; font-weight: 400 900; }
+/* Xanh Mono draws ¹ ² ³ on the baseline, where they read as subscripts. They come from the next face, as ⁴ does. R14 */
+@font-face { font-family: "Xanh Mono"; src: url("fonts/XanhMono.woff2") format("woff2"); unicode-range: U+0000-00B1, U+00B4-00B8, U+00BA-10FFFF; }
+:root {
+  --ground: #f5cf9f;                                   /* R20  land, and the page */
+  --ink: #37322a;                                      /* R21 */
+  --ink-sea: #37322a;                                  /* R21  on the sea the ink stays dark at night */
+  --depth-0: #f4f1e2;                                  /* R22  |u| below 1/2 */
+  --depth-1: #d2e2cf;                                  /* R22  1/2 to 1 */
+  --depth-2: #9fc8bc;                                  /* R22  1 to 2 */
+  --depth-3: #63a5a0;                                  /* R22  2 to 4 */
+  --depth-4: #2f8583;                                  /* R22  4 to 8 */
+  --depth-5: #0f5f63;                                  /* R22  8 to 16 */
+  --depth-6: #043b42;                                  /* R22  above 16 */
+  --stylus: #d9302c;                                   /* R23 */
+  --stylus-text: #a8201d;                              /* R23  red numerals on land: 4.9 to 1 */
+  --error-0: #f1c8a4;                                  /* R24  least error */
+  --error-1: #e2a36e;                                  /* R24 */
+  --error-2: #ce8251;                                  /* R24 */
+  --error-3: #b9673f;                                  /* R24 */
+  --error-4: #ae5b3d;                                  /* R24 */
+  --error-5: #964c34;                                  /* R24 */
+  --error-6: #6f3428;                                  /* R24  most */
+  --unread: #8f8c85;                                   /* R25  no chart */
+  --soot: #1b1815;                                     /* R26  ground of the night scheme */
+  --soot-land: #37322a;                                /* R26  land at night */
+  --trace: #f4f1e2;                                    /* R26  the line and the text on soot */
+  --stylus-night: #ff4d42;                             /* R26 */
+  --font-title: "Work Sans", sans-serif;               /* R10 */
+  --font-tight: "League Gothic", sans-serif;           /* R11 */
+  --font-text: "Old Standard TT", serif;               /* R12 */
+  --font-math: "Old Standard Math", math;               /* R12 */
+  --font-sounding: "Besley", serif;                    /* R13 */
+  --font-code: "Xanh Mono", monospace;                 /* R14 */
+  --track: 0.085em;                                    /* R10 */
+  --spread: 0.7em;                                     /* R15 */
+}
+/* R26: the night scheme, for a dark page and for film bands */
+.night { --ground: var(--soot-land); --ink: var(--trace); --stylus: var(--stylus-night); --stylus-text: var(--stylus-night); background: var(--soot); color: var(--trace); } /* R26 */

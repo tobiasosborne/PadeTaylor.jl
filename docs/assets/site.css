@@ -1,0 +1,47 @@
+/* Documenter's page in the faces and colours of design/package. docs/make.jl copies them to assets/design. */
+@import url("design/tokens.css");
+
+html, html.theme--documenter-dark { --page: var(--ground); --text: var(--ink); --comment: var(--stylus-text); --rule: color-mix(in srgb, var(--text) 35%, transparent); } /* R20, R21 */
+html.theme--documenter-dark { --page: var(--soot); --text: var(--trace); --comment: var(--stylus-night); } /* R26 */
+
+html body, html #documenter .docs-main, html #documenter .docs-sidebar, html #documenter .docs-main header.docs-navbar {
+  background: var(--page); color: var(--text); }
+html body { font: 19px/28px var(--font-text); } /* R12 */
+html #documenter .docs-main { max-width: 62rem; }
+html .content h1, html .content h2, html .content h3, html .content h4, html .content strong { color: var(--text); }
+html .content h1, html .content h2, html .content h3 { font-family: var(--font-title); font-weight: 650; letter-spacing: 0; border: 0; } /* R10 */
+html .content h1 { font-size: 44px; line-height: 50px; }
+html .content h2 { font-size: 26px; line-height: 32px; margin-top: 2.2em; }
+html .content h3 { font-size: 20px; line-height: 28px; }
+html a, html .content a, html #documenter .docs-main header.docs-navbar a { color: var(--text); text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+html a:hover, html .content a:hover { color: var(--text); text-decoration-thickness: 2px; }
+
+/* R14: code on the bare ground between two hairlines, its comments in the red of text */
+html code, html .content pre, html pre code.hljs, html .content code { font-family: var(--font-code); background: none; color: var(--text); border: 0; }
+html .content code, html .content code a { font-size: 0.86em; }
+html .content pre { border-block: 1px solid var(--rule); border-radius: 0; padding: 0; }
+html .content pre code, html pre code.hljs { font-size: 15px; line-height: 23px; padding: 10px 0; }
+html .content pre.documenter-example-output { border-block: 0; margin-top: -0.6em; }
+html pre code.hljs * { color: inherit; font-weight: inherit; }
+html pre code.hljs .hljs-comment { color: var(--comment); }
+
+/* The side: labels, R16 */
+html #documenter .docs-sidebar { border-right: 1px solid var(--rule); box-shadow: none; font: 500 15px/22px var(--font-title); }
+html #documenter .docs-sidebar .docs-package-name, html #documenter .docs-sidebar .docs-package-name a { font-weight: 650; text-decoration: none; }
+html #documenter .docs-sidebar ul.docs-menu, html #documenter .docs-sidebar ul.docs-menu .tocitem, html #documenter .docs-sidebar ul.docs-menu > li.is-active,
+html #documenter .docs-sidebar ul.docs-menu li.is-active .tocitem, html #documenter .docs-sidebar ul.docs-menu ul.internal {
+  background: none; color: var(--text); border-color: var(--rule); text-decoration: none; }
+html #documenter .docs-sidebar ul.docs-menu a.tocitem:hover { background: none; text-decoration: underline; }
+html #documenter .docs-sidebar ul.docs-menu li.is-active > .tocitem { font-weight: 700; }
+html #documenter .docs-sidebar .docs-search-query { background: none; color: var(--text); border: 1px solid var(--rule); border-radius: 0; box-shadow: none; }
+html #documenter .docs-main header.docs-navbar, html #documenter .docs-main .docs-footer { border-color: var(--rule); font: 500 13px/20px var(--font-title); }
+
+/* The reference and the tables */
+html .content article.docstring, html article.docstring { background: none; border: 0; border-top: 1px solid var(--rule); border-radius: 0; box-shadow: none; }
+html article.docstring > summary, html article.docstring header { background: none; color: var(--text); border: 0; box-shadow: none; padding-left: 0; }
+html article.docstring > section, html article.docstring section > div { padding-left: 0; border: 0; }
+html .content table, html .content table td, html .content table th { background: none; color: var(--text); border-color: var(--rule); font-variant-numeric: tabular-nums; }
+html .content table { width: auto; }
+html .content table th { font: 600 15px/22px var(--font-title); }
+html .content table td { font: 15px/23px var(--font-code); white-space: nowrap; }
+html .admonition, html .content blockquote { background: none; border: 1px solid var(--rule); color: var(--text); border-radius: 0; }
