@@ -222,8 +222,8 @@ end
 _exact(x::Rational) = x
 _exact(x::Integer) = x
 _exact(x::Number) = big(x)
-# The tail by a maker of waves, from where its error is below the rounding of T
-function _wave_law(m, side, ::Type{T}, limit = zero(T); from = 8.0) where {T}
+# The tail by a maker of waves, from where its error is below the rounding of T, or below `enough`
+function _wave_law(m, side, ::Type{T}, limit = zero(T); from = 8.0, enough = 0) where {T}
     function states(x)
         return setprecision(BigFloat, 320) do
             g = m(big(x))
@@ -234,7 +234,7 @@ function _wave_law(m, side, ::Type{T}, limit = zero(T); from = 8.0) where {T}
     while true
         good = try
             s = states(side * from)
-            s[3] < 2eps(T) * abs(s[1]) + eps(T) / 1000
+            s[3] < max(enough, 2eps(T) * abs(s[1]) + eps(T) / 1000)
         catch e
             e isa DomainError || rethrow()
             false

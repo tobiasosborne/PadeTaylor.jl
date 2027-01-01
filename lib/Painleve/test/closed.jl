@@ -18,3 +18,11 @@ let q = (1, 0.6 + 0.8im), a = 0.37 + 0.21im, b = 0.52 - 0.33im
         @test all(z -> (u = exact(z); chordal(big.(homogeneous(A, z)), (u, one(u))) <= chordal_error_at(A, z) < 1e-9), zs)
     end
 end
+
+@testset "No pole that is not there, in 256 bits" begin
+    # The jet of a rational function has room for pairs of poles and zeros that cancel, and Newton's iteration does not settle at a cluster of them.
+    u = pii_rational(3; T = BigFloat)
+    cover!(u, Box(-big(5), 5, -big(5), 5))
+    @test length(poles(u)) == 9 && sum(f -> f.multiplicity, zeros(u)) == 8
+    @test all(p -> abs(abs(p.residue) - 1) < 1e-60 && p.error < 1e-60, poles(u))
+end

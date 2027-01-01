@@ -35,6 +35,7 @@ function first_use()
     load = "t0 = time_ns(); using Painleve; t1 = time_ns();"
     run_one("$load print((t1 - t0) / 1e9)")
     println("Seconds in a fresh process, `using Painleve` and then the first value\n")
+    get(ENV, "PADETAYLOR_WORKLOAD", "1") == "0" && println("PADETAYLOR_WORKLOAD=0: the packages are compiled without their workloads. These are not the times of a user, who waits for a fraction of this.\n")
     println("                                 first session      later session")
     println("solution             using     real    complex    real    complex   value")
     for (name, f, x) in SOLUTIONS
@@ -46,7 +47,7 @@ function first_use()
 end
 
 if !isempty(filter(!=("first"), ARGS)) || isempty(ARGS)
-    using Painleve
+    using Painleve, PadeTaylor
     # A dependency of PadeTaylor, and so in the manifest, but not one that this project may load by name
     const SF = Base.require(Base.PkgId(Base.UUID("276daf66-3868-5448-9aa4-cd146d93841b"), "SpecialFunctions"))
     const besselj, airyai, loggamma = SF.besselj, SF.airyai, SF.loggamma

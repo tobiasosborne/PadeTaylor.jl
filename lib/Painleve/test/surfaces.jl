@@ -75,3 +75,13 @@ end
         end
     end
 end
+
+@testset "Generic parameters at a loose tolerance" begin
+    # Next to the cusps at ±1 the germs of a disc that lead on may be deep inside it, with the others too close to a value at which the equation divides.
+    e = PVI(0.125 + 0.05im, -0.1 + 0.1im, 0.1 - 0.05im, 0.3 + 0.05im)
+    w = SheetWord([-1, -2, -1, -2, -1])
+    S = pvi_surface(e, 0.4 + 0.3im, (0.5 + 0.2im, 0.4 - 0.1im); words = [w], height = 4, tol = 1e-6, germ_tol = 1e-20, kernel = PadeKernel(16, 16))
+    F = pvi_surface(e, 0.4 + 0.3im, (0.5 + 0.2im, 0.4 - 0.1im); words = [w], height = 4)
+    zs = [complex(-2 + 4mod(k * 0.7548776662466927, 1), -2 + 4mod(k * 0.5698402909980532, 1)) for k in 1:60]
+    @test all(z -> chordal(homogeneous(S, z; sheet = w), homogeneous(F, z; sheet = w)) <= chordal_error_at(S, z; sheet = w) + chordal_error_at(F, z; sheet = w) + 1e-9, zs)
+end

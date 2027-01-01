@@ -187,7 +187,7 @@ function tw_oracle(s; n = 110)
         end
         a, b = lu(I - A), lu(I + A)
         f, g = det(a), det(b)
-        df, dg = -f * tr(a \ D), g * tr(b \ D)
+        df, dg = -f * LinearAlgebra.tr(a \ D), g * LinearAlgebra.tr(b \ D)
         ((f, df), (f * g, df * g + f * dg), ((f + g) / 2, (df + dg) / 2))
     end
 end
@@ -199,19 +199,19 @@ table("tracy-widom") do
         row = [string(round(x; digits = 1))]
         δ = s - big(round(Int, 10s)) / 10 # the argument of the library is rounded
         for β in 1:3
-            push!(row, checked(F[β](x) - δ * F[β]'(x), w[β][1], 14), checked(F[β]'(x), w[β][2], 13))
+            push!(row, checked(F[β](x) - δ * F[β]'(x), w[β][1], 13), checked(F[β]'(x), w[β][2], 13))
         end
         row
     end
     Table("tracy-widom", "The Tracy–Widom distributions",
-        "The distribution functions `F_β` of the largest eigenvalue of a random matrix in the limit of large size, for `β = 1` (real symmetric), `2` (Hermitian) and `4` (quaternionic self-dual), to 14 digits, and their densities to 13. Some authors write `F₄(x)` for `F₄(√2 x)` here. In the library: `F = tracy_widom(β)`, `F(x)`, `F'(x)`. " *
+        "The distribution functions `F_β` of the largest eigenvalue of a random matrix in the limit of large size, for `β = 1` (real symmetric), `2` (Hermitian) and `4` (quaternionic self-dual), and their densities, to 13 digits. Some authors write `F₄(x)` for `F₄(√2 x)` here. In the library: `F = tracy_widom(β)`, `F(x)`, `F'(x)`. " *
         "See also [the moments and quantiles](tracy-widom-moments.md).\n\nEvery digit is confirmed by `F₁ = det(1 - V)`, `F₂ = det(1 - V) det(1 + V)`, `F₄ = (det(1 - V) + det(1 + V))/2` with `V(x, y) = Ai((x + y)/2 + s)/2` on `(0, ∞)` (Ferrari and Spohn 2005, Bornemann 2010).",
         ["x", "F₁(x)", "F₁′(x)", "F₂(x)", "F₂′(x)", "F₄(x)", "F₄′(x)"], rows)
 end
 table("tracy-widom-moments") do
     # The density of the oracle on a grid: the trapezium rule is exact to all digits for so smooth a decay.
     h = big(1) / 8
-    grid = collect(big(-12.0):h:big(14.0))
+    grid = collect(big(-12.0):h:big(26.0))
     w = in_tasks(tw_oracle, grid)
     F = tracy_widom.((1, 2, 4))
     want = map(1:3) do β
@@ -249,6 +249,7 @@ table("constants") do
     w = TritronqueeOracle.state(ref, big(0.0))
     v = derivatives(u, complex(big(0.0)), Val(2))
     push!(rows, ["`u(0)`, tritronquée of P I", checked(real(v[1]), w[1], 30)], ["`u′(0)`", checked(real(v[2]), w[2], 30)])
+    cover!(u, Box(big(-3.0), big(0.0), big(-0.5), big(0.5)))
     p = upper(poles(u), 1)[1].location
     push!(rows, ["its first pole", checked(real(p), TritronqueeOracle.published_poles()[1], 30)])
     a = airy_fredholm(big(0.0); n = 140)

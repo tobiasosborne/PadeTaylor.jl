@@ -26,7 +26,7 @@ function row(c,p0,p1,N)
     end
     return p, sum(size1,p), worst
 end
-function compact(N)
+function compact(N; verbose=true)
     rows=Dict{Complex{Int},Vector{Gaussian}}()
     height=big(0)
     defect=big(0)
@@ -60,8 +60,8 @@ function compact(N)
         error=8*(error+1//big(10)^39)
     end
     @assert error < 1//big(10)^17
-    @show N steps Float64(height//D) Float64(defect//D^2) length(rows)
-    @show Float64(error)
+    verbose && @show N steps Float64(height//D) Float64(defect//D^2) length(rows)
+    verbose && @show Float64(error)
     return rows
 end
 abspath(PROGRAM_FILE) == @__FILE__() && compact(72)

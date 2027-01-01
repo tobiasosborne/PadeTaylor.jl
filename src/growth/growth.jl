@@ -96,6 +96,9 @@ _germ_disc(g) = nothing
 _germ_disc(g::Disc) = g
 _germ_disc(g::GermDomain) = g.disc
 const GERM_GRID = [(f, cispi(k * s / 16)) for f in (1.0, 0.92, 0.84, 0.76, 0.68, 0.6, 0.5, 0.4) for k in 0:8 for s in (k == 0 ? (1,) : (1, -1))]
+# When those have led nowhere, the whole germ disc. Next to a singular value of the equation its side towards w may be too close to a divisor, and a germ
+# from deeper inside gives a chart that reaches w.
+const WHOLE_GRID = [GERM_GRID; [(f, cispi(s * k / 16)) for f in (1.0, 0.8, 0.6, 0.4) for k in 9:16 for s in (k == 16 ? (1,) : (1, -1))]; [(f, cispi(k / 8)) for f in (0.3, 0.2, 0.1) for k in 0:15]]
 const AXIS_GRID = [(f, 1.0 + 0.0im) for f in 1.0:-0.02:0.1] # for germs on the real axis
 const CLEARANCES = (0.45, 0.3, 0.15, 0.05)
 # Which clearance a distance meets, one more than their number if none.
@@ -357,6 +360,8 @@ function _continued_towards(A, makers, w, step, divisors, effort, axis)
     R = maximum(k -> T(A.index.discs[k].radius), near(radius / 2))
     ids = near(R / 2)
     R = maximum(k -> T(A.index.discs[k].radius), ids)
+    # Towards a cusp discs shrink with the distance to it, and the largest one nearby asks for more room than there is. So give way where growth is stuck.
+    clear = R / T(sqrt(effort))
     # A germ next to an old one gives the same chart again.
     used = [Complex{T}(A.index.discs[k].center) for k in ids]
     others, built, spent = Tuple{T,Chart}[], 0, 0
@@ -367,7 +372,7 @@ function _continued_towards(A, makers, w, step, divisors, effort, axis)
     for within in (axis ? ((zero(T), T(Inf)),) : ((zero(T), near_by), (near_by, T(Inf))))
         places = Tuple{Int,T,Complex{T},Int}[]
         for k in ids
-            _germs_towards!(places, A, A.ids[k], w, step, divisors, R, effort > 1 || axis, axis ? AXIS_GRID : GERM_GRID, within)
+            _germs_towards!(places, A, A.ids[k], w, step, divisors, clear, effort > 1 || axis, axis ? AXIS_GRID : effort > 1 ? WHOLE_GRID : GERM_GRID, within)
         end
         sort!(places; by=x -> (x[1], x[2]))
         tried = zeros(Int, length(CLEARANCES))

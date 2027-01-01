@@ -104,7 +104,7 @@ function _airy_named(make, name, k; T::Type = Float64, left = nothing, isreal = 
         # k Ai(z) in the sector where it decays. The square of it does not count, and next to the sector's edge the atlas is as good.
         T === Float64 && abs(z) > 12 && abs(angle(z)) < 0.9 || return nothing
         w = ComplexF64(z)
-        real(2w * sqrt(w) / 3) > cutoff || return nothing
+        abs(w) > 1e8 || real(2w * sqrt(w) / 3) > cutoff || return nothing # the power may overflow
         return _airy_sector_state(right, w)
     end
     return _named(make, name; T, ends = Ends(; left, right, better = head, law), types = (typeof(k), k), kwargs...)

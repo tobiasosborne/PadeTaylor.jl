@@ -16,7 +16,8 @@ noncomputable section
 
 namespace PadeTaylor.Validated
 
-/-- Dubrovin's pole-free sector in the convention u″ = 6 u² − z. -/
+/-- Dubrovin's open pole-free sector |arg z| < 4π/5 about the positive
+real axis, including zero, for u″ = 6 u² − z and u ~ −√(z/6) at +∞. -/
 def TritronqueeSector : Prop :=
   ∀ u : ℂ → ℂ, Tritronquee u →
     ∀ z : ℂ, |z.arg| < 4 * Real.pi / 5 → AnalyticAt ℂ u z

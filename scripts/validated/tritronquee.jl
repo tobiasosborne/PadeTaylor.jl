@@ -22,6 +22,7 @@ function tail(io,n=40)
     Y,V = round.(BigInt,(y,v).*big(10)^54)
     println(io,"""
     import PadeTaylor.Validated.TritronqueeFirstPole
+    import PadeTaylor.Validated.TritronqueeCompactGrid
     namespace PadeTaylor.Validated.Tritronquee
     set_option maxRecDepth 8000
     set_option maxHeartbeats 0
@@ -45,5 +46,15 @@ end
 if abspath(PROGRAM_FILE) == @__FILE__
     include("tritronquee_steps.jl")
     include("tritronquee_pole.jl")
+    include("tritronquee_sector_lean.jl")
     printorigin(stdout,tail(stdout)...)
+    compact_proof(stdout)
+    println("""
+    namespace PadeTaylor.Validated.Tritronquee
+    theorem compactSector : ∀ u, Tritronquee u → ∀ z : ℂ, ‖z‖ ≤ 4 →
+        |z.arg| < 4 * Real.pi / 5 → AnalyticAt ℂ u z :=
+      Compact.compact (Compact.checked RealRow.origin)
+    #check compactSector
+    #print axioms compactSector
+    end PadeTaylor.Validated.Tritronquee""")
 end
