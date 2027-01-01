@@ -14,7 +14,7 @@ uniform int uUp;                     // 1: a pole is a peak. 0: a pole is a tren
 uniform float uUnit;                 // the steps of depth are at uUnit × 1/2, 1, 2, 4, 8, 16
 uniform vec2 uCentre; uniform float uK;   // z = uCentre + position / uK
 uniform int uLand;                   // 1 for the tritronquée: land where u is −√(z/6) to 1 part in 100 (R20)
-uniform vec3 uDepth[7], uInk, uGround, uRed, uPale, uUnread;
+uniform vec3 uDepth[7], uInk, uShore, uGround, uRed, uPale, uUnread;
 float level(float h) { return (uUp == 1 ? h : 1.0 - h) * uRelief; }`;
   const MARKS = `
 float cover(float d, float w) { return 1.0 - smoothstep(0.5 * w - 0.5, 0.5 * w + 0.5, d); }   // a line w pixels wide, d pixels away
@@ -78,8 +78,8 @@ void main() {
   // the graticule: every unit, each fifth heavier (R36)
   vec2 z = (uCentre + vPos.xy / uK) / uGrid, wz = max(vec2(length(vec2(dFdx(z.x), dFdy(z.x))), length(vec2(dFdx(z.y), dFdy(z.y)))), vec2(1e-6));
   vec2 g1 = abs(mod(z + 0.5, 1.0) - 0.5) / wz, g5 = abs(mod(z + 2.5, 5.0) - 2.5) / wz;
-  col = mix(col, uInk, max(0.26 * max(cover(g1.x, 0.9), cover(g1.y, 0.9)), 0.42 * max(cover(g5.x, 1.5), cover(g5.y, 1.5))));
-  if (uLand == 1 && sea) col = mix(col, uInk, cover(abs(f) / wf, 1.8));   // the coast (R31)
+  col = mix(col, mix(uShore, uInk, water), max(0.26 * max(cover(g1.x, 0.9), cover(g1.y, 0.9)), 0.42 * max(cover(g5.x, 1.5), cover(g5.y, 1.5))));
+  if (uLand == 1 && sea) col = mix(col, uShore, cover(abs(f) / wf, 1.8));   // the coast (R31)
   // where u is real: solid where it is positive, dashed where negative (R32). The dash is measured in log|u|.
   float clear = water * smoothstep(5.0, 12.0, 3.1415926536 / wp), dash = exp2(ceil(log2(13.0 * wl))), d = abs(s) / max(wp, 1e-6);
   float on = c > 0.0 ? 1.0 : clamp((0.29 - abs(fract(vLog / dash) - 0.5)) * dash / wl + 0.5, 0.0, 1.0);
@@ -102,7 +102,7 @@ void main() {
     col = mix(col, uInk, max(cover(abs(dd) / w, 2.2), 1.0 - smoothstep(0.05, 0.07, dd + uHi.z)));
   }
   vec2 rim = (uL - abs(vPos.xy)) / max(vec2(length(vec2(dFdx(vPos.x), dFdy(vPos.x))), wy), vec2(1e-6));
-  col = mix(col, uInk, cover(min(rim.x, rim.y), 2.6));
+  col = mix(col, uShore, cover(min(rim.x, rim.y), 2.6));
   frag = vec4(col, 1.0);
 }`
   });
@@ -144,7 +144,7 @@ void main() {
     }
   }
   float edge = min(deep, abs(vPos.z - vAlong.y)) / wz;
-  col = mix(col, uInk, max(cover(edge, 2.6), cover(min(s, 2.0 * uL - s) / ws, 2.6)));
+  col = mix(col, uShore, max(cover(edge, 2.6), cover(min(s, 2.0 * uL - s) / ws, 2.6)));
   frag = vec4(col, 1.0);
 }`
   });
@@ -152,7 +152,7 @@ void main() {
   function inks(gl, u, el = document.documentElement) {
     const css = getComputedStyle(el), rgb = name => { const h = css.getPropertyValue('--' + name).trim(); return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); };
     const set = (name, v) => { if (u[name] !== undefined) gl.uniform3fv(u[name], v); };
-    set('uInk', rgb('ink')); set('uGround', rgb('ground')); set('uRed', rgb('stylus')); set('uPale', rgb('depth-0')); set('uUnread', rgb('unread'));
+    set('uInk', rgb('ink-sea')); set('uShore', rgb('ink')); set('uGround', rgb('ground')); set('uRed', rgb('stylus')); set('uPale', rgb('depth-0')); set('uUnread', rgb('unread'));
     set('uDepth[0]', [0, 1, 2, 3, 4, 5, 6].flatMap(i => rgb('depth-' + i))); set('uError[0]', [0, 1, 2, 3, 4, 5, 6].flatMap(i => rgb('error-' + i)));
   }
   root.sea = { surface, wall, inks };

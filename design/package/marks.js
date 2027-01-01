@@ -150,7 +150,7 @@
   'use strict';
   const M = root.marks, PART = 0.01;                    // land: u is −√(z/6) to 1 part in 100 (R20)
   const css = `.d0{fill:var(--depth-0)}.d1{fill:var(--depth-1)}.d2{fill:var(--depth-2)}.d3{fill:var(--depth-3)}.d4{fill:var(--depth-4)}.d5{fill:var(--depth-5)}.d6{fill:var(--depth-6)}
-  .land{fill:var(--ground)}.red{stroke:var(--stylus);fill:none;stroke-linecap:round;stroke-linejoin:round}.dot{fill:var(--stylus)}.line{stroke:var(--ink);fill:none}.r2{stroke:var(--depth-3)}.r3{stroke:var(--depth-4)}.r4{stroke:var(--depth-5)}.r5{stroke:var(--depth-6)}.ruled{fill:none}
+  .wet{--ink:var(--ink-sea)}.land{fill:var(--ground)}.red{stroke:var(--stylus);fill:none;stroke-linecap:round;stroke-linejoin:round}.dot{fill:var(--stylus)}.line{stroke:var(--ink);fill:none}.r2{stroke:var(--depth-3)}.r3{stroke:var(--depth-4)}.r4{stroke:var(--depth-5)}.r5{stroke:var(--depth-6)}.ruled{fill:none}
   .e0{fill:var(--error-0)}.e1{fill:var(--error-1)}.e2{fill:var(--error-2)}.e3{fill:var(--error-3)}.e4{fill:var(--error-4)}.e5{fill:var(--error-5)}.e6{fill:var(--error-6)}.ink{fill:var(--ink)}.lens{fill:var(--depth-0);fill-opacity:.08}.trace{stroke:var(--trace);fill:none}
   .m{font-family:var(--font-title);font-weight:600;fill:var(--ink)}.n{font-family:var(--font-sounding);font-style:italic;font-weight:500;fill:var(--ink)}.name{font-family:var(--font-text);font-weight:700;fill:var(--ink)}.redn{fill:var(--stylus-text);font-weight:700}.halo{paint-order:stroke;stroke:var(--depth-1)}`;
   const evenodd = (cls, d) => `<path class="${cls}" fill-rule="evenodd" d="${d}"/>`;
@@ -159,7 +159,7 @@
     let g = `<path class="d0" d="M${F.x0} ${F.y0}h${(F.nx - 1) * F.h}v${(F.ny - 1) * F.h}h${-(F.nx - 1) * F.h}Z"/>`;
     M.STEPS.forEach((u, i) => { g += evenodd('d' + (i + 1), M.deeper(F, u)); });
     if (rule) [2, 3, 4, 5].forEach(i => { g += `<path class="ruled r${i}" stroke-width="${rule * (0.1 + 0.05 * i)}" d="${M.ruled(F, M.STEPS[i - 1], rule, land ? PART : 0)}"/>`; });
-    M.STEPS.forEach(u => { g += `<path class="line" stroke-width="${w}" stroke-opacity=".7" d="${M.contour(F, u)}"/>`; });
+    M.STEPS.forEach(u => { g += `<path class="line wet" stroke-width="${w}" stroke-opacity=".7" d="${M.contour(F, u)}"/>`; });
     if (land) g += evenodd('land', M.land(F, PART)) + `<path class="line" stroke-width="${2.2 * w}" d="${M.coast(F, PART)}"/>`;
     return g;
   }
@@ -208,7 +208,7 @@
       if (dx || dy) continue;
       dots += M.disc(x, y, dot); list.push({ k, x, y, r, digits: -D.stated(x, y) });
     }
-    return { rims, dots, list, svg: `<path class="line" stroke-width="${w}" d="${rims}"/><path fill="var(--ink)" d="${dots}"/>` };
+    return { rims, dots, list, svg: `<g class="wet"><path class="line" stroke-width="${w}" d="${rims}"/><path fill="var(--ink)" d="${dots}"/></g>` };
   }
 
   // All twelve phases (R33). Real u is heavy: solid at 0°, dashed at 180°. Between them the lines are thin: solid where

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Draw the figures of README.md, light and dark, with the renderer of the design-package skill.
+#
+#     docs/readme/make [figure ...]        # hero charts section errors gallery; needs the data of web/export.jl in web/data
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+render=${RENDER:-$HOME/.claude/skills/design-package/scripts/render.mjs}
+declare -A height=([hero]=460 [charts]=430 [section]=420 [errors]=520 [gallery]=524)
+block() {   # the six solutions as the viewer draws them, without its words
+    local bare='document.querySelectorAll(".hud, .controls, .words").forEach(e => e.style.display = "none");'
+    [[ -n $2 ]] && bare+='document.getElementById("page").classList.add("night"); document.getElementById("page").style.background = "none"; document.body.style.cssText = "margin:0;background:var(--soot-land)";'
+    bare+=' dispatchEvent(new Event("resize"));'
+    node "$render" shot web/index.html "docs/readme/blocks/$1$2.png" --w 900 --h 660 --dpr 1 --query "v#auto=0&set=$1" \
+        --do "const T = s => new Promise(r => setTimeout(r, s)); while (!document.getElementById('caps').textContent) await T(100); await T(900); $bare await T(500)"
+}
+draw() {
+    node "$render" shot docs/readme/figures.html "docs/readme/$1$2.png" --w 900 --h "${height[$1]}" --dpr 2 --query "f=$1${2:+&night}"
+}
+for f in "${@:-hero charts section errors gallery}"; do for g in $f; do
+    if [[ $g == gallery ]]; then
+        mkdir -p docs/readme/blocks
+        for s in tritronquee pii_airy pii_rational piv_okamoto piv_hermite weierstrass; do for n in "" -night; do block $s "$n" & done; done; wait
+    fi
+    for n in "" -night; do draw "$g" "$n" & done
+done; done
+wait

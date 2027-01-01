@@ -10,6 +10,7 @@
 :root {
   --ground: #f5cf9f;                                   /* R20  land, and the page */
   --ink: #37322a;                                      /* R21 */
+  --ink-sea: #37322a;                                  /* R21  on the sea the ink stays dark at night */
   --depth-0: #f4f1e2;                                  /* R22  |u| below 1/2 */
   --depth-1: #d2e2cf;                                  /* R22  1/2 to 1 */
   --depth-2: #9fc8bc;                                  /* R22  1 to 2 */

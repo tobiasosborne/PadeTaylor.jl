@@ -16,3 +16,6 @@ __pycache__/
 # The data of the atlas viewer: web/export.jl makes it, web/publish puts it on the gh-pages branch
 web/data/
 web/atlas.html
+
+# The parts of the gallery figure (docs/readme/make)
+docs/readme/blocks/
