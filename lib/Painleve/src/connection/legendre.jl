@@ -84,9 +84,9 @@ export piii_boutroux
 """
     piii_boutroux(e::Equation{3},data,φ;bits=256)
 
-Numerical elliptic connection of complete PIII for 0<|φ|<π/2 in the
+Elliptic connection of complete PIII for 0<|φ|<π/2 in the
 normalized coordinate X=8cz. Use the marking at positive cz.
-The spectral phase choice remains conjectural.
+Require finite nonzero P,g as defined in legendre_matching.md.
 """
 function piii_boutroux(e::Equation{3},data,φ;bits=256)
     L = _legendre_lattice(φ,bits)
@@ -199,8 +199,8 @@ export piii_boutroux_state, pv_boutroux_state
     pv_boutroux_state(t,L)
 
 Finite-distance enclosure at X=exp(iφ)t, conditional on the specified
-elliptic limits `L.shift` and `L.offset`. The III spectral identification
-is numerical. For V see the section calculation in legendre_matching.md. Require elliptic
+elliptic limits `L.shift` and `L.offset`. See legendre_matching.md for
+their derivation from generic monodromy data. Require elliptic
 distance above 0.44 from the limiting poles and turning points.
 """
 piii_boutroux_state(t,L) = _legendre_state(L,t,true)
@@ -211,8 +211,8 @@ export legendre_coordinates
     legendre_coordinates(L;shift=L.shift,offset=L.offset)
 
 Invert the two matching constants of a complete PIII or PV chart to
-the two spectral combinations in `L.coordinates`. See legendre.md for
-their definition and the open question on their phase conventions.
+the two spectral combinations in `L.coordinates`. See legendre_matching.md for
+their definitions and phase conventions.
 """
 function legendre_coordinates(L;shift=L.shift,offset=L.offset)
     K = parent(L.a)

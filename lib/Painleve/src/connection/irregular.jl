@@ -50,14 +50,31 @@ function _stokes(e::Equation{3}, z,u,v; bits,degree,kwargs...)
     d = (c^2-a^2)/b
     V = (2c*n-2m*a-d)/b
     R,T = _sl(m,one(z),V), _sl(a,b,d)
+    return _third_spectrum(z,p,c,m,n,R,T,(b,b,c-a,-c-a);bits,degree,kwargs...)
+end
+
+# U diagonalizes T in the order (c,-c). At a movable zero use the
+# triangular frame below, since the ordinary eigenvector formula vanishes.
+function _third_spectrum(z,p,c,m,n,R,T,U;bits,degree,kwargs...)
     C = [_diag(p*z),R,z .* T]
     s,F = _rank_one(C,[one(z)],[p*z,m],((zero(z),R,C[3]),),1;bits,degree,kwargs...)
-    U = (b,b,c-a,-c-a)
     D = [_diag(-c*z),.-_conjugate(U,R),.-_conjugate(U,C[1])]
     t,G = _rank_one(D,[one(z)],[-c*z,-n],((zero(z),D[2],D[3]),),1;bits,degree,reciprocal=true,kwargs...)
     M = _mul(_inv2(F),_mul(U,G))
     return (; infinity=s, zero=t, connection=M, exponents=(m,-n),
               invariants=(prod(s),prod(t),M[1]*M[4]/_det2(M)))
+end
+
+# Normalized complete PIII at q(x)=0, dq/dx=-2. The remaining free
+# coordinate is the 1/λ² coefficient C of the spectral determinant.
+function _third_zero(x,C,θ₀,θ∞;bits,degree=max(96,cld(bits,2)),kwargs...)
+    p = one(x)/2
+    m,n = -θ∞/2,-θ₀/2
+    d = (n-m)/x
+    R = _sl(m,x,x*(C/4-p)-m^2/x)
+    T = _sl(p,zero(x),d)
+    U = (one(x),zero(x),d,one(x))
+    return _third_spectrum(x,p,p,m,n,R,T,U;bits,degree,kwargs...)
 end
 
 function _stokes(e::Equation{5}, z,u,v; bits,degree,kwargs...)

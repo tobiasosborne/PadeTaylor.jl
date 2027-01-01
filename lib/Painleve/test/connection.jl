@@ -311,3 +311,20 @@ end
         @test 0.21184<real(L.A)<0.21185
     end
 end
+
+@testset "Matching on the zero section of complete PIII" begin
+    # The upper and lower graphs use opposite triangular factors.
+    # This compares direct spectral data to the scalar periods. The
+    # leading off-diagonal product differs by 1 from the diagonal one.
+    K = AcbField(256)
+    e = PIII(1//2,-1//3,4,-4)
+    for φ in (1//2,-1//2)
+        L = Painleve._legendre_lattice(φ,256)
+        X = 32L.λ
+        D = K(1//4,-1//8)
+        d = Painleve._third_zero(X/8,2-4L.A-4D/X,K(1//12),K(9//8);bits=256)
+        T = piii_boutroux(e,d,φ)
+        P,g = T.coordinates./legendre_coordinates(T;shift=X,offset=D)
+        @test abs(P-1)<1//200 && abs(g-1)<1//25
+    end
+end

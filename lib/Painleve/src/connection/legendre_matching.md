@@ -145,3 +145,264 @@ does not use a third-kind integral with a choice of logarithm lift.
 For PV(1/8,−1/8,1/3,−1/2), y(1)=−1, y′(1)=1/8 and φ=0.5 the two
 predictions differ enough to distinguish them by ordinary continuation.
 The discrepancies in p at t=200 are about 1.63 and 0.00876 respectively.
+
+## III on the section q = 0, dq/dx = −2
+
+Here we give the scalar connection calculation, including the Airy
+multiplications. Use [Shimomura, v3](https://arxiv.org/abs/2211.00886)
+for the normalized sectors (§2), the limiting graph (§4.1, Figures
+4.1 and 5.1–5.3) and the Boutroux branch (§8). The special section
+admits a scalar reduction **without a finite apparent singularity**.
+This also gives a way to distinguish the two products of entries of a
+connection matrix without matching a singular eigenframe at a cut.
+
+### Spectral and nonlinear coordinates
+
+In the variables x=X/8,q of legendre.md use the PIII pair of
+[bounds.md](bounds.md) with p=c=1/2 and spectral parameter iλ.
+For arbitrary γ,δ this amounts to substituting iλ√(R/P) for the
+original spectral parameter with the square root c/P in the notation
+of legendre.md. Put θ₀=−β/4, θ∞=1+α/4 for the rescaled parameters,
+m=−θ∞/2, n=−θ₀/2. Write
+
+    R₁ = [m,U;V,−m],   T = [a₀,b₀;d₀,−a₀],
+    Aλ = ix σ₃/2 + R₁/λ − ix T/λ²,
+    q = xb₀/U,   W = UV/x²,    a₀²+b₀d₀=1/4,   tr(R₁T)=n.
+
+This is (1.2) of the cited paper with y=1/q, z=x(a₀+1/2),
+−zv=qU. The λ⁻² coefficient of −det Aλ is x² C/4 with
+C=4(a₀+W+m²/x²). Define K by C=2−4A−4K/X. For differentiation
+in x the deformation equations give
+
+    q_x = (1+4m)q/x − 2q² − 4a₀,
+    (a₀)_x = 2(n−2ma₀)/x − 4qW,     (a₀+W)_x = −2W/x.
+
+Thus K_X=K/X+2W+2m²/x². This is a regular system for q,a₀,K
+on bounded translates of a large X. In particular at the section
+a₀=1/2, b₀=0 we may prescribe K freely, set U=x, d₀=(n−m)/x
+and V=xW, as in `_third_zero`. This is an ordinary point of the
+matrix deformation. Off the zero set, eliminating a₀,W gives exactly
+
+    K = D + 8h′ + 4q − 4/X,     h′ = q_X/q.
+
+In the limit the normalized solution out of the section satisfies
+q₀′²=((q₀²+1)²−4A q₀²)/16 and q₀′(0)=−1/4. It is the wave in
+legendre.md. Its energy K has derivative 1−2A+q₀²+4q₀′, which is
+also the derivative of B+8q₀′/q₀+4q₀. The singular terms at zero
+cancel and the regular part is exactly the offset of B. Thus at a
+predicted crossing X=Δ use **K=offset**.
+
+### Frames and uniqueness
+
+On the positive normalized lift let s,t be the two pairs of shears
+at infinity and zero and F the inverse of `connection`. Use L and U
+for lower and upper shears and J for interchange of columns. Up to
+common left and right diagonal factors the two matrices of §2.1 are
+
+    G = J L(−t₁) F L(s₁),    H = J F L(s₁) U(s₂).
+
+Indeed at infinity the rays of the ordered pair in the original
+spectral variable go from (−π,0) to (π,0) and then (π,2π).
+At zero the reciprocal construction starts at (2π,π) in the original
+variable. Replacing the first ray by 0 multiplies on the right by
+L(t₁). The positive eigenvalue of T has exponential +ix/(2λ)
+at zero, so interchange the columns to put −ix/(2λ) first.
+For a complex scaling centre these rays by subtracting arg(Pz)
+at infinity and adding arg(Rz) at zero. The rotations used here
+continue the frames from positive X without an extra turn.
+
+The invariants we require, writing σ=sign φ, are
+
+    P = G₁₂G₂₁/det G,
+    R₊ = G₁₁H₂₂/(G₂₁H₁₂),     R₋ = G₁₂H₂₁/(G₂₂H₁₁),
+    g = −exp(−πiθ₀) Rσ.
+
+For clarity fix determinant one at each end. Then H₂₁=G₂₁,
+H₁₂=exp(πi(θ∞−θ₀))G₁₂. These follow from
+H=U(−u) G U(v) and
+
+    L(t) exp(−πiθ₀σ₃) G = H L(s) exp(πiθ∞σ₃)
+
+for the four Stokes entries of §2.1. With P and R₊ finite and
+nonzero, fix G₁₁,G₁₂ by the two diagonal freedoms. Recover G₂₁
+and G₂₂ from P and the determinant, then H₂₂ from R₊ and H₁₁
+from the determinant. With R₋ fix G₂₂,G₁₂ and instead recover H₁₁
+first. The two displayed triangular relations now determine all
+four shears, since G₂₁ and G₁₂ are nonzero. This argument also
+works at P=−1 when the required ratios are defined. Equal full
+monodromy data give the same germ: the quotient of corresponding
+fundamental matrices is single valued, bounded at both irregular
+ends by the common formal factors and sectorial expansions, and
+constant by Liouville. The residual diagonal gauge leaves q invariant.
+
+### Scalar equation and WKB error
+
+At the trial point the upper off-diagonal entry is x/λ. Eliminate
+the second component and set f=√λ times the first. With
+a=ix(1−λ⁻²)/2+m/λ the scalar potential is
+
+    f″ = (−det Aλ + a′ + a/λ − 1/(4λ²)) f,
+
+where differentiation is now in λ. Put C₀=2−4A,
+w²=1−C₀λ²+λ⁴, w(0)=1, and ν=θ₀+1, μ=θ∞−1.
+To the first two orders the square root differential is
+
+    dS = (iX/16) w dλ/λ² + (iK/8) dλ/w
+          + (ν/λ − μλ) dλ/(2w).
+
+In particular the shifts by one arise from a′+a/λ. Squaring the
+coefficient gives exactly the potential through degree one in X.
+Take the determination w∼+λ² along the outgoing positive infinity
+edge, and w∼1 at zero. These lie on opposite sheets with the cuts
+in Figure 4.1. The positive exponent at the two ends of the path
+has phases iXλ/16−(μ/2)log λ and −iX/(16λ)+(ν/2)log λ.
+Multiplying by the common amplitude (w/λ²)⁻¹ᐟ² gives exactly the
+scalar formal powers in the chosen column order. In particular the
+first component of the positive-exponent column at zero starts one
+power of λ later than its second component. The constants relating
+these scalar formal normalizations to the vector columns are nonzero
+and the same on the two paths with logs continued through the upper
+half-plane. Common signs of the amplitude do not affect the ratios.
+
+Here are details justifying the leading transfer rule along the
+graph. Write X=e^{iφ}T+O(1) with T real positive and large, and
+dS=(T p+r)dλ, so p includes only the leading ray. Use the basis
+p⁻¹ᐟ² exp(±∫dS) and its derivatives, along each zero-real-action edge.
+Ends at turning points are cut off at distance ρ=T⁻¹ᐟ².
+The exponential ratios measured from the adjacent vertex are bounded
+on compact edges since r has only integrable square-root singularities.
+At distance d from a simple turn, p has size comparable to √d and
+r=O(d⁻¹ᐟ²). The scalar residual divided by the trial function is
+O(d⁻²), by differentiating twice (the T terms cancel). The Wronskian
+has size comparable to T. Variation of constants therefore costs
+O(∫ρ d⁻⁵ᐟ² dd/T)=O(T⁻¹ᐟ⁴) in coefficient norm. On the infinite
+tails use the same estimate with the **full** phase kept at constant
+real part from a fixed large circle to the end. Such a curve exists
+by the inverse function theorem in the phase coordinate, since in
+λ or 1/λ the phase is linear plus a logarithm and a convergent
+inverse-power series. It is asymptotic to the required direction,
+inside the canonical sector. In 1/λ use the scalar change of dependent
+variable f(λ)/λ to remove the first derivative. At either end p tends
+to a nonzero constant and the residual is O(distance⁻²), giving a
+convergent O(1/T) integral. The canonical normalizations on these
+curves follow from the formal expansions to arbitrary order for fixed
+T. This treatment avoids any restriction on the real parts of θ₀,θ∞.
+
+In a turning disc use the analytic coordinate ζ with
+(2/3)ζ³ᐟ²=∫p and the Liouville factor. The transformed scalar equation
+has potential T²ζ+O(T), uniformly on the disc. Use the exact Airy pair
+on the two radial edges where Re ζ³ᐟ²=0. In the coordinate T²ᐟ³ζ
+the perturbation is O(T⁻¹ᐟ³), the Wronskian constant and each solution
+O((1+|T²ᐟ³ζ|)⁻¹ᐟ⁴) on these rays. The integral of the coefficient
+perturbation is O(T⁻¹ᐟ³(1+T²ᐟ³ρ)¹ᐟ²)=O(T⁻¹ᐟ⁴).
+The ordinary Airy expansions at the matching radii have relative
+basis error O(1/(Tρ³ᐟ²)) and the omitted integral of r there is
+O(√ρ). Thus all the matrices below have o(1) errors after stripping
+the outer diagonal normalizations, uniformly on bounded windows.
+In particular one need not assume any WKB result uniform in a
+nonlinear variable approaching a movable zero.
+
+### Which product of entries?
+
+Use the two graph paths from infinity to zero through λ₂,λ₁ and
+−λ₂,−λ₁. Near φ=0 the inner root is
+λ₁=√(1−A)+σi√A and λ₂=1/λ₁. For φ>0 the outer turn is
+counterclockwise and the inner clockwise, taking the short rotation
+of the outgoing rays. For φ<0 the rotations reverse. These choices
+follow also by resolving the double turn near +1, where w² starts
+as 4((λ−1)²+A). They persist on the open quadrants: the real
+primitive of the leading differential on the double cover is single
+valued by Boutroux, its critical values all agree by the branch
+involution and the only critical points are distinct simple turns.
+Away from small discs about the vertices and the two ends its zero
+level varies by regular isotopy. The incident arcs inside each disc
+are fixed by the local normal form. The other path is the half-turn
+image, with leading phase reversed.
+
+Normalize the two scalar WKB columns by the same prefactor and order
+them +,−. If the outgoing phase is positive imaginary, the old basis
+equals the new basis times L(−i) on a clockwise short turn and U(i)
+on a counterclockwise short turn. For negative imaginary interchange
+L and U. For example on the rays arg ζ=±π/3 the minus solution is
+proportional to Ai(ζ), the two plus solutions to
+exp(∓πi/6) Ai(exp(∓2πi/3)ζ). Their difference is −i Ai(ζ)
+by the Airy identity. This proves the clockwise rule, and exchange
+of columns and inversion give the others.
+
+Write E(j)=diag(exp j,exp(−j)), j the integral of dS from λ₁ to λ₂
+on the intermediate edge. Let j₀ be the regularized integral from
+λ₁ to zero with the zero phase above subtracted. Use hats for the
+negative path. Up to scalar factors and diagonal factors on the
+right, multiplication **in the order acting on columns** gives
+
+    σ=+1:  G ∼ E(j₀) L(−i) E(−j) U( i),   H ∼ E(ĵ₀) U(−i) E(−ĵ) L( i),
+    σ=−1:  G ∼ E(j₀) U( i) E(−j) L(−i),   H ∼ E(ĵ₀) L( i) E(−ĵ) U(−i).
+
+The omitted common left diagonal cancels from the cross ratios.
+These are determinant-one inner products. In particular for σ=+1
+the two off-diagonals of the inner product in G are i exp(−j)
+and −i exp(−j). For both signs one obtains
+
+    P = exp(−2σj)(1+o(1)),   Rσ = −exp(2j₀−2ĵ₀)(1+o(1)).
+
+Using the diagonal product instead would add one to P. This is the
+point of departure from Proposition 5.1 of the cited paper. Keeping
+the scalar prefactor common on both columns avoids a permutation of
+eigenvectors in the middle of the Airy transfer.
+
+### Periods and the half-turn at zero
+
+For dλ/w and w dλ/λ² denote the two period pairs by (a₃,b₃)
+and (Jₐ,Jᵦ). The b cycle integrates −2σ times the intermediate
+edge from λ₁ to λ₂. The a cycle integrates twice the inner path
+from −λ₁ to λ₁ through zero, with the pole of the second kind
+understood by continuation. In the Legendre notation,
+
+    a₃=i(σa/2−b),   b₃=ia/2,
+    Jₐ=2i(σE_a−2E_b),    Jᵦ=2iE_a.
+
+For example ζ=i(λ−1/λ)/2 pulls the Legendre holomorphic and
+action differentials back to 2i dλ/w and (i/2)w dλ/λ².
+To fix the integer cycles, near A=0 the short period is iπ+o(1)
+by w²∼4((λ−1)²+A) with the edge oriented as above. The long
+period is 4λ₁ K(λ₁⁴)=log(16/A)+σiπ+o(1) by λ=λ₁ sin u.
+These fix both integer coefficients of each pullforward in the
+Legendre basis, one period finite and the other logarithmic.
+Continue with the marked edges to the entire open quadrant.
+
+On the b cycle both dλ/(λw) and λ dλ/w integrate to πi.
+Indeed primitives are −½ log(λ⁻²−C₀/2+w/λ²) and
+½ log(λ²−C₀/2+w). The half-path endpoint arguments differ
+by an odd multiple of π, fixed by the same short-period limit.
+For j₀−ĵ₀ continue from λ₁ to −λ₁ via the upper half-turn at
+zero. The terms in dS with even coefficients give minus half
+the a period. The odd coefficients cancel on the radial parts
+and give **+πiν/2** on the small half-circle. Equivalently this
+is the difference of the subtracted logarithms at the two ends.
+Omitting it would change a continuous parameter as well as a sign.
+Thus
+
+    log P = iX Jᵦ/16 + iK b₃/8 + πi(θ₀−θ∞+2)/2 + o(1),
+    log g = πi − iX Jₐ/16 − iK a₃/8 + o(1).
+
+Since Jₐ b₃−Jᵦ a₃=−8πi these are independent. Inverting gives
+
+    Δ = −4i((a₃ log P + b₃ log g)/(2πi) − a₃(θ₀−θ∞+2)/4 − b₃/2),
+    offset = 2(4πi−4 log g−i ΔJₐ/4)/(i a₃).
+
+The logarithm choices translate Δ by −4ia₃ and −4ib₃, generating
+exactly 2a,4b. These preserve both p₀ and χ₀. The offset increments
+under 2a,4b are −4E_a,−8E_b respectively, as required for B.
+
+## Numerical checks
+
+The section test in `examples/connection_sections.jl` solves the
+**direct linear** problems anew at the trial states, with no nonlinear
+continuation. It compares each pair of monodromy invariants with the
+exponentials of the two predicted periods. The discrepancy at finite
+time includes the omitted WKB terms. The separate ordinary-atlas tests
+in `examples/connection_piii_elliptic.jl` and
+`examples/connection_pv_elliptic.jl` start from a fixed germ and
+compare the oscillating values and first energies in both quadrants.
+Neither comparison is used to set a sign or a numerical error radius
+in the chart.
