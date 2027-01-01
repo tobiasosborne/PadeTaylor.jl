@@ -248,3 +248,11 @@ end
     @test radius(real(p.position))+radius(imag(p.position))<1//big(10)^40
     @test_throws DomainError pii_boutroux((-1,1,0),φ)
 end
+
+@testset "PIV action periods and marked third-period pole" begin
+    L = piv_boutroux_lattice(1//4)
+    @test 0.23292<real(L.A)<0.23293 && -0.10470<imag(L.A)<-0.10469
+    p,w = Painleve._elliptic_point(L,L.b/3)
+    @test contains_zero(p-L.λ^2/3) && contains_zero(w+L.λ^3*L.A)
+    @test contains_zero(L.a*L.Jb-L.b*L.J-4*parent(L.A)(im)*L.λ*Painleve._pi(L.A))
+end
