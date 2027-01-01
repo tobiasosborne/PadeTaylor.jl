@@ -116,3 +116,11 @@ end
     @test Painleve._regular_indices(PI(),K.(r)) == (1,2)
     @test contains_zero(pi_waves(r;ray=1).plus)
 end
+
+@testset "Hastings–McLeod barriers" begin
+    @test_throws DomainError hastings_mcleod(-1)
+    f = hastings_mcleod(-36)
+    g = hastings_mcleod(-36;order=26)
+    @test contains_zero(f.value-g.value) && contains_zero(f.derivative-g.derivative)
+    @test radius(f.derivative)<1e-45
+end
