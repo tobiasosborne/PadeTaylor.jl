@@ -389,6 +389,11 @@ plane without them. There they are meromorphic, so the atlas needs no new kind o
   (`examples/connection_surface.jl`, the bounds in `lib/Painleve/src/connection/bridge.md`).
 - **Germs reach less far than reads.** A sheet can cover its edge for reads while no germ disc meets the edge.
   Then the next sheet starts from a germ deeper in the old one, and growth connects it.
+- **Finitely many branches close the surface.** An algebraic solution comes back after finitely many turns. `pvi_branches` compares the value and
+  the derivative of each new germ with the sheets it has, and takes the one that agrees instead of growing another. What
+  comes out is two permutations of the branches, and with them the cycles and the genus. Nothing about the solution but its germ goes in.
+- **The rounding of τ is part of a read.** `S(z)` rounds `τ(z)` to the numbers of the atlas. With poles close by that moves the value by more than
+  all other errors, so the stated error includes it.
 - **Seams.** `seams(S)` reads both sheets along every common side. Rounding the turned point moves the argument, and the
   error it states includes that.
 

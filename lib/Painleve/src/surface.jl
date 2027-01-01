@@ -17,9 +17,25 @@ struct PVISurface{E,A}
 end
 Base.length(S::PVISurface) = length(S.sheets)
 Base.show(io::IO, S::PVISurface) = print(io, "PVISurface(", length(S), " sheets, ", sum(length, values(S.sheets)), " charts)")
-(S::PVISurface)(z::Number; sheet = SheetWord()) = S.sheets[sheet](locate(Modular(), z))
-PadeTaylor.homogeneous(S::PVISurface, z::Number; sheet = SheetWord()) = homogeneous(S.sheets[sheet], locate(Modular(), z))
-PadeTaylor.chordal_error_at(S::PVISurface, z::Number; sheet = SheetWord()) = chordal_error_at(S.sheets[sheet], locate(Modular(), z))
+# τ over z in the numbers of the sheets
+function _ground(S, z)
+    C = typeof(center(first(first(values(S.sheets)))))
+    return C(locate(Modular(), convert(promote_type(C, typeof(complex(float(z)))), z)))
+end
+# How far the solution moves on the sphere when τ moves by δ, which is of the size of its rounding
+function _moved(A, τ, δ)
+    h = 1e-6 * imag(τ)
+    τ + h in A || (h = -h)
+    return chordal(homogeneous(A, τ), homogeneous(A, τ + h)) / abs(h) * abs(δ)
+end
+(S::PVISurface)(z::Number; sheet = SheetWord()) = S.sheets[sheet](_ground(S, z))
+PadeTaylor.homogeneous(S::PVISurface, z::Number; sheet = SheetWord()) = homogeneous(S.sheets[sheet], _ground(S, z))
+# With the change of the solution over the distance by which τ was rounded
+function PadeTaylor.chordal_error_at(S::PVISurface, z::Number; sheet = SheetWord())
+    A, τ = S.sheets[sheet], _ground(S, z)
+    δ = setprecision(() -> typeof(τ)(locate(Modular(), big(complex(z))) - big(τ)), BigFloat, 2precision(real(τ)) + 64)
+    return chordal_error_at(A, τ) + _moved(A, τ, δ)
+end
 
 # Whether τ lies in the fundamental domain with the cusps cut off at the height Y
 _in_sheet(τ, Y, ε = 1e-12) = abs(real(τ)) <= 1 + ε && abs(τ - 0.5) >= 0.5 - ε && abs(τ + 0.5) >= 0.5 - ε && _below_cusps(τ, Y, ε)
@@ -164,10 +180,8 @@ function seams(S::PVISurface)
             exact = turn(Modular(), PadeTaylor._widen(τ), (k,))
             t = PadeTaylor._narrow(exact)
             t in A && τ in B || continue
-            h = 1e-6 * imag(t)
-            t + h in A || (h = -h)
-            t + h in A || continue
-            moved = chordal(homogeneous(A, t), homogeneous(A, t + h)) / abs(h) * abs(PadeTaylor._narrow(exact - t))
+            t + 1e-6imag(t) in A || t - 1e-6imag(t) in A || continue
+            moved = _moved(A, t, PadeTaylor._narrow(exact - t))
             d = chordal(homogeneous(A, t), homogeneous(B, τ))
             push!(out, (; sheet = w, side = k, defect = Float64(d), error = Float64(chordal_error_at(A, t) + chordal_error_at(B, τ) + moved)))
         end
