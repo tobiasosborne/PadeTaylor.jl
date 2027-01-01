@@ -232,3 +232,81 @@ For all five equations the independently supplied contact point
 can be off the central ray. The condition $\Re t>0$ specifies
 the local root, with the additional residual and normal form
 tests still required.
+
+## Reaching infinity with two genuinely complex amplitudes
+
+The first contraction test can fail eventually on a straight ray.
+For example, when Im b>0 the positive harmonic grows like a power
+of the radius and its absolute square enters the Lipschitz bound.
+Increasing the order with the radius is unnecessary.
+
+Here is a second enclosure for all five oscillators. Write
+φ(t)=t−b log(ct), where c is the positive normalization constant,
+S=Re T>|b|, and start at
+
+    U = S + i (Im b) log(cS).
+
+Use the translated Volterra contour at U. The modulus of either
+leading exponential there is bounded independently of S, since
+φ(U)=S−(Re b) log(cS)−b log(U/S). Moving the height to a computed
+midpoint is allowed. Only the bound tested there is used.
+
+Next consider the vertical segment from U to T. There |t|≥S and
+d Im φ/d Im t = Re(1−b/t)>0. Evaluate the same finite rows at T.
+For all row norms and the residual use τ=S, and replace the bound
+on each harmonic by the larger of its two endpoint moduli.
+This proves an absolute residual bound R everywhere on the segment
+by the same cancellations as on the Volterra contour. For I, II
+and IV take R=B₀/S. For III and V divide this by the lower bound
+D for the rational denominator on the tube below.
+
+Let M be one plus the largest approximate state component norm
+on this segment, including the derivative in the second-order
+oscillators. Use the unit tube and the sup vector norm. The free
+oscillator has matrix norm one. The remaining Lipschitz bounds L are
+
+* I: 2√(6/(5S)) M + 9/(100S²),
+* II: 4M²/S + 5/(36S²),
+* IV: 2c₄ M/√S, where c₄=3^(3/4)/2.
+
+For III and V bound the numerator in the polynomial identities
+of [III](piii_waves.md) and [V](pv_waves.md) by Y obtained
+by taking absolute coefficients, replacing both W,V by M and
+ε by s=1/√S. Every monomial has state degree at most five,
+so the row sum of the derivative is bounded by 5Y/M. For III
+take D=1−sM, J=s. For V take D=1−s²M², J=2s²M.
+Require D>0. The quotient rule gives L=Y(5/(MD)+J/D²).
+
+If the initial enclosure at U has truncation error e and
+d=|Im(T−U)|, require
+
+    E = (e+d R) exp(d(1+L)) < 1.
+
+Gronwall up to the first exit proves there is no exit, and gives
+E as an absolute error in each component at T. Only the analytic
+truncation error at U is propagated. The leading polynomials are
+reevaluated at T with outward rounding. This avoids amplifying
+a rounded starting value, particularly on very long segments.
+The public state functions use this test if the direct test fails,
+or unconditionally with `balance=true`.
+
+### Why one fixed expansion suffices on an unbounded region
+
+Fix a compact family in the open wave strip and a number μ<1/2.
+Consider T with S tending to infinity and
+|Im T−(Im b) log(cS)| ≤ μ log S + O(1). This includes the straight
+ray for μ≥|Im b|. At U the leading harmonics stay bounded, the
+translated distortion tends to zero, and every higher row tends to
+zero. Choose order first, large enough to dominate the limiting
+Lipschitz constant by the decay exponent. Then the initial
+contraction succeeds for all sufficiently large S. For fixed
+order its truncation error is O(S^−λ). On the segment a term
+of order m has harmonics of degree at most 2m+1, so its bound is
+O(S^μ S^(−m(1−2μ))). This holds for the residual monomials as
+well by the row shifts, starting at m=λ+1. Thus M=O(S^μ), L=o(1)
+by a power and d≤μ log S+O(1). Gronwall costs O(S^μ), while R
+decays to any prescribed algebraic order by choosing λ large
+enough. This proves eventual success with one fixed order in
+exact arithmetic. A working precision still has to resolve the
+phase and the input parameters. The argument does not cover the
+elliptic interior at a fixed angle between two generic wave rays.

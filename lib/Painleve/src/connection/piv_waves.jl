@@ -42,13 +42,14 @@ function _piv_wave_rows(u,v,c,d,N)
     return P,b
 end
 
-function _piv_wave_sum(P,b,c,d,T;centered=false)
-    K = parent(b)
-    i,N = K(im),length(P[1])-1
-    τ,κ,H = _wave_contour(T,b,(N-1)//2)
-    φ = centered ? zero(b) : T-b*log(6T)
-    E = [exp(i*k*φ) for k in -N-1:N+1]
-    F = [abs(E[k+N+2])*exp(abs(k)*κ) for k in -N-1:N+1]
+function _piv_wave_sum(P,b,c,d,T;centered=false,balance=:auto)
+    return _wave_transfer(T,b,6,centered,balance) do t,u
+        _piv_raw(P,b,c,d,t,centered,u)
+    end
+end
+function _piv_raw(P,b,c,d,T,centered,endpoint)
+    N = length(P[1])-1
+    τ,H,E,F = _wave_factors(T,b,6,N,(N-1)//2,centered,endpoint)
     A = [zero(τ) for n in 0:N]
     W = [zero(b),zero(b)]
     for n in 0:N
@@ -68,6 +69,7 @@ function _piv_wave_sum(P,b,c,d,T;centered=false)
     r = sqrt(τ)
     B = c*r*sum(A[j+1]*suffix[N-j+1] for j in 0:N)
     B += sum((n//2+(n+1)*abs(b))*A[n+1] for n in N-1:N)
+    isnothing(endpoint) || return W[1],W[2],B/τ,2c*(sum(A)+1)/r
     C = 2c*sum(A)/3
     C < r || throw(DomainError(T,"Singular PIV normal form"))
     D,Emax = inv(1-C/r),1+C/r
@@ -75,7 +77,7 @@ function _piv_wave_sum(P,b,c,d,T;centered=false)
     R = 2H*D*B
     2H*D*(L+2c*r*Emax^2*R) < 1 ||
         throw(DomainError(T,"Increase |z| or change the asymptotic order"))
-    return _widen.(W,Emax*R)
+    return W[1],W[2],Emax*R
 end
 
 """
@@ -86,10 +88,10 @@ Two complex waves near z=−ω x, ω=i^ray, for PIV. Around 2x/3 in q/ω use the
 of exp(±iφ), where t=x²/√3, φ=t−(√3/2) plus minus log(6t).
 The second form takes the parameters returned by `its_kapaev`.
 """
-function piv_wave_state(e::Equation{4},x,plus,minus;ray::Integer=0,order=48,bits=256)
+function piv_wave_state(e::Equation{4},x,plus,minus;ray::Integer=0,order=48,bits=256,balance=:auto)
     K,R = Nemo.AcbField(bits),Nemo.ArbField(bits)
     X = K(x)
-    real(X)>0 && real(X^2)>0 && order>=1 || throw(DomainError((x,order)))
+    real(X)>0 && (iszero(plus) || iszero(minus) || real(X^2)>0) && order>=1 || throw(DomainError((x,order)))
     α,β = K.(parameters(e))
     ω = K(im)^mod(ray,4)
     α *= ω^2
@@ -98,7 +100,11 @@ function piv_wave_state(e::Equation{4},x,plus,minus;ray::Integer=0,order=48,bits
     c = a*sqrt(a)/2
     d = ntuple(j->sqrt(a)*(4θ-K(2//3)+(3-2j)*K(im)*2α/a)/4,2)
     P,b = _piv_wave_rows(K(plus),K(minus),c,d,2order)
-    u,v = _piv_wave_sum(P,b,c,d,X^2/a)
+    return _piv_read(X,P,b,c,d,a,θ,ω,balance)
+end
+function _piv_read(X,P,b,c,d,a,θ,ω,balance)
+    K = parent(X)
+    u,v = _piv_wave_sum(P,b,c,d,X^2/a;balance)
     q = 2X/3+u+v
     h = 2X/3-(u+v+K(im)*a*(u-v))/2
     return (;z=-ω*X,value=ω*q,derivative=q*(q-2X+2h)-4θ)

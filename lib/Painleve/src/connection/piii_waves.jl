@@ -1,11 +1,12 @@
 # The polynomial oscillator at a nonzero equilibrium of PIII.
 export piii_wave_state, piii_waves
 
-function _piii_bound(A,C,L,y,g,d,k,N,τ,H)
+function _piii_bound(A,C,L,y,g,d,k,N,τ,H,vertical)
     F = (1+y*A)*L+y*(g+C^2+A^2*(one(τ)/2))+y^2*(d*A+A^3)+
         y^3*(A*C+3k*A^2+A^4*(one(τ)/4))+y^4*(k*A^3+A*(one(τ)/4))
     B = τ*sum((Nemo.coeff(F,j) for j in N+1:Nemo.degree(F));init=zero(τ))
     a,v = Nemo.evaluate(A,one(τ)),Nemo.evaluate(C,one(τ))
+    vertical && return _irregular_vertical(a,v,B,g,d,k,τ,true)
     s = inv(sqrt(τ))
     M = a+v
     s*M<1 || throw(DomainError(τ,"Singular PIII normal form"))
@@ -20,7 +21,7 @@ function _piii_bound(A,C,L,y,g,d,k,N,τ,H)
     Z = g+v^2+a^2/2+s*(P/den+B)
     J = (a+2v)*M+s*M/2+Z+E*(Q/den+s*P/den^2)
     4H*D*(J+3E^2*ρ/s)<1 || throw(DomainError(τ,"Inconclusive PIII wave tail"))
-    return E*ρ
+    return (E*ρ,)
 end
 
 function _piii_parameters(e,K,branch,orientation)
@@ -40,10 +41,10 @@ At z=t/ω, Re(t)>0, ω=orientation·2√(−γc²), around c=i^branch (−δ/γ)
 enclose q and dq/dz. The coefficients multiply exp(±iφ) in
 √t (q/c−1). See piii_waves.md for the logarithmic phase.
 """
-function piii_wave_state(e::Equation{3},t,plus,minus;branch=0,orientation=1,order=36,bits=256)
+function piii_wave_state(e::Equation{3},t,plus,minus;branch=0,orientation=1,order=36,bits=256,balance=:auto)
     K = Nemo.AcbField(bits)
     w = _prepare_irregular(e,K(plus),K(minus),order,branch,orientation)
-    return _irregular_state(w,K(t))
+    return _irregular_state(w,K(t);balance)
 end
 
 piii_wave_state(e::Equation{3},t,w;kwargs...) =

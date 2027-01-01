@@ -72,12 +72,13 @@ function _irregular_wave_rows(u,v,g,d,k,N;third=false)
     return W
 end
 
-function _pv_bound(A,C,L,y,g,d,k,N,τ,H)
+function _pv_bound(A,C,L,y,g,d,k,N,τ,H,vertical)
     # A,C,L are positive polynomials in the half order, y=Z/√τ.
     F = (1+y^2*A^2)*L+y*g+y^2*(A^3+A*C^2)+y^3*(d+2g*A^2)+
         y^4*(A^2*C+A^5+k*A)+y^5*(g*A^4+d*A^2)
     B = τ*sum((Nemo.coeff(F,j) for j in N+1:Nemo.degree(F));init=zero(τ))
     a,v = Nemo.evaluate(A,one(τ)),Nemo.evaluate(C,one(τ))
+    vertical && return _irregular_vertical(a,v,B,g,d,k,τ,false)
     a^2<τ || throw(DomainError(τ,"Singular PV wave denominator"))
     ρ = 4H*B/(1-a^2/τ)
     w,r,s = a+ρ,v+ρ,inv(sqrt(τ))
@@ -86,15 +87,33 @@ function _pv_bound(A,C,L,y,g,d,k,N,τ,H)
     P = w^3+w*r^2+s*(d+g*w^2)+s^2*(w^2*r+w^5+k*w)+s^3*(g*w^4+d*w^2)
     Q = 3w^2+r^2+2w*r+2s*g*w+s^2*(2w*r+w^2+5w^4+k)+s^3*(4g*w^3+2d*w)
     4H*(Q/D+2w*P/(τ*D^2))<1 || throw(DomainError(τ,"Inconclusive PV wave tail"))
-    return ρ
+    return (ρ,)
 end
 
-function _irregular_wave_sum(P,b,g,d,k,T;centered=false,third=false)
+# Majorize the rational oscillator on a unit tube. Every monomial
+# in the numerator has degree at most five in W,V.
+function _irregular_vertical(a,v,B,g,d,k,τ,third)
+    M = 1+max(a,v)
+    s = inv(sqrt(τ))
+    if third
+        D,J = 1-s*M,s
+        Y = s*(g+3M^2/2)+s^2*(d*M+M^3)+s^3*((1+3k)*M^2+M^4/4)+s^4*(k*M^3+M/4)
+    else
+        D,J = 1-s^2*M^2,2s^2*M
+        Y = s*g+2s^2*M^3+s^3*(d+2g*M^2)+s^4*(M^3+M^5+k*M)+s^5*(g*M^4+d*M^2)
+    end
+    D>0 || throw(DomainError(τ,"Singular vertical wave tube"))
+    return B/(τ*D),Y*(5/(M*D)+J/D^2)
+end
+
+function _irregular_wave_sum(P,b,g,d,k,T;centered=false,third=false,balance=:auto)
+    return _wave_transfer(T,b,1,centered,balance) do t,u
+        _irregular_raw(P,b,g,d,k,t,centered,third,u)
+    end
+end
+function _irregular_raw(P,b,g,d,k,T,centered,third,endpoint)
     i,N = parent(b)(im),length(P)-1
-    τ,κ,H = _wave_contour(T,b,(N-1)//2)
-    φ = centered ? zero(b) : T-b*log(T)
-    E = [exp(i*j*φ) for j in -N-1:N+1]
-    F = [abs(E[j+N+2])*exp(abs(j)*κ) for j in -N-1:N+1]
+    τ,H,E,F = _wave_factors(T,b,1,N,(N-1)//2,centered,endpoint)
     R,Z = Nemo.polynomial_ring(parent(τ),"Z";cached=false)
     A,C,L = zero(R),zero(R),zero(R)
     W,V = zero(b),zero(b)
@@ -115,8 +134,8 @@ function _irregular_wave_sum(P,b,g,d,k,T;centered=false,third=false)
         L += row*((1+(n+1)^2)+Z^2*(2(n+1)*m/τ)+Z^4*(m*(m+1)/τ^2))
     end
     bound = third ? _piii_bound : _pv_bound
-    ρ = bound(A,C,L,Z*inv(sqrt(τ)),abs(g),abs(d),abs(k),N,τ,H)
-    return _widen(W,ρ),_widen(V,ρ)
+    ρ = bound(A,C,L,Z*inv(sqrt(τ)),abs(g),abs(d),abs(k),N,τ,H,!isnothing(endpoint))
+    return (W,V,ρ...)
 end
 
 # Horizontal evaluation reuses the same harmonic rows at every t.
@@ -138,10 +157,10 @@ function _prepare_irregular(e,u,v,order,branch=0,orientation=1)
     return (;P,b,g,d,k,third,c,ω)
 end
 
-function _irregular_state(w,T)
+function _irregular_state(w,T;balance=:auto)
     (;P,b,g,d,k,third,c,ω) = w
-    real(T)>0 || throw(DomainError(T))
-    W,V = _irregular_wave_sum(P,b,g,d,k,T;third)
+    real(T)>0 || (iszero(b) && !Nemo.contains_zero(T)) || throw(DomainError(T))
+    W,V = _irregular_wave_sum(P,b,g,d,k,T;third,balance)
     y = W/sqrt(T)
     dy = ω*(V-W/(2T))/sqrt(T)
     return third ? (;z=T/ω,value=c*(1+y),derivative=c*dy) :
@@ -155,10 +174,10 @@ At z=t/ω, ω=orientation·√(−δ/2), Re(t)>0, enclose q and dq/dz on the osc
 PV end around −1. The two coefficients multiply exp(±iφ) in
 √t (q+1)/(q−1), with φ=t−plus·minus log t.
 """
-function pv_wave_state(e::Equation{5},t,plus,minus;orientation=1,order=36,bits=256)
+function pv_wave_state(e::Equation{5},t,plus,minus;orientation=1,order=36,bits=256,balance=:auto)
     K = Nemo.AcbField(bits)
     w = _prepare_irregular(e,K(plus),K(minus),order,0,orientation)
-    return _irregular_state(w,K(t))
+    return _irregular_state(w,K(t);balance)
 end
 
 export pv_waves

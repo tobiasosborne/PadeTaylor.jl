@@ -79,7 +79,7 @@ end
 Enclosed q and dq/dz at z = −ω x for the PI solution selected by
 `pi_waves`. Requires the residual and normal form bounds to pass.
 """
-function pi_wave_state(x,waves;order=48,bits=256)
+function pi_wave_state(x,waves;order=48,bits=256,balance=:auto)
     K = Nemo.AcbField(bits)
     X = K(x)
     a = sqrt(X/6)
@@ -88,8 +88,13 @@ function pi_wave_state(x,waves;order=48,bits=256)
     u,v = K(waves.plus),K(waves.minus)
     real(X)>0 && (iszero(u*v) || real(t)>0) && order>=2 || throw(DomainError((x,order)))
     P = _pi_wave_rows(u,v,2order)
-    W,V = _wave_tail(P,2u*v,t,2;quadratic=true)
     ω = exp(2K(im)*_pi(u)*waves.ray/5)
+    return _pi_read(X,P,2u*v,ω,balance)
+end
+function _pi_read(X,P,b,ω,balance)
+    a = sqrt(X/6)
+    w = sqrt(12a)
+    W,V = _wave_tail(P,b,4w*X/5,2;quadratic=true,balance)
     y = W/sqrt(w)
     return (;z=-ω*X,value=(-a+y)/ω^2,derivative=(a/(2X)+y/(8X)-sqrt(w)*V)/ω^3)
 end

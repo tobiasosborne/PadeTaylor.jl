@@ -79,13 +79,14 @@ function _wave_contour(T,b,λ)
     return τ,κ,H
 end
 
-function _wave_tail(P,b,T,step;quadratic=false,centered=false)
-    K = parent(b)
-    i,N = K(im),length(P)-1
-    φ = centered ? zero(b) : T-b*log(quadratic ? T : 3T/2)
+function _wave_factors(T,b,c,N,λ,centered,endpoint)
+    i = parent(b)(im)
+    φ = centered ? zero(b) : T-b*log(c*T)
     S = real(T)
-    λ = (N+1-step)//step
-    if iszero(b) && 2S<abs(T) && λ>1
+    if !isnothing(endpoint)
+        S>abs(b) || throw(DomainError(T,"Phase is not monotone on the vertical segment"))
+        τ,κ,weight = S,zero(S),zero(S)
+    elseif iszero(b) && 2S<abs(T) && λ>1
         # The horizontal half-line also works at and a little
         # beyond the boundary Re T=0. See sectors.md.
         r = sqrt(1+min(S,zero(S))/abs(T))
@@ -94,11 +95,24 @@ function _wave_tail(P,b,T,step;quadratic=false,centered=false)
     else
         τ,κ,weight = _wave_contour(T,b,λ)
     end
+    E = [exp(i*k*φ) for k in -N-1:N+1]
+    F = [abs(E[k+N+2])*exp(abs(k)*κ) for k in -N-1:N+1]
+    if !isnothing(endpoint)
+        ψ = endpoint-b*log(c*endpoint)
+        for k in -N-1:N+1
+            j = k+N+2
+            F[j] = max(F[j],exp(-k*imag(ψ)))
+        end
+    end
+    return τ,weight,E,F
+end
+
+function _wave_raw(P,b,T,step,quadratic,centered,endpoint)
+    i,N,h = parent(b)(im),length(P)-1,2÷step
+    τ,weight,E,F = _wave_factors(T,b,quadratic ? 1 : 3//2,h*N,
+                                (N+1-step)//step,centered,endpoint)
     W,V = zero(b),zero(b)
-    A = [zero(S) for _ in 0:N]
-    h = 2÷step
-    E = [exp(i*k*φ) for k in -h*N-1:h*N+1]
-    F = [abs(E[k+h*N+2])*exp(abs(k)*κ) for k in -h*N-1:h*N+1]
+    A = [zero(τ) for _ in 0:N]
     for n in 0:N
         m = n//step
         r = sqrt(T)^(h*n)
@@ -120,18 +134,59 @@ function _wave_tail(P,b,T,step;quadratic=false,centered=false)
     suffix = reverse(cumsum(reverse(A)))
     if quadratic
         Vbound = sum((h*n+1+M(n)/τ)*A[n+1] for n in 0:N)
-        χ = sqrt(one(S)*6/5)
+        χ = sqrt(one(τ)*6/5)
         B += χ*sqrt(τ)*sum(A[j+1]*suffix[N-j+1] for j in 0:N)
-        err = _pi_wave_bound(sum(A),Vbound,χ,τ,B,weight)
-        return _widen(W,err),_widen(V,err)
+    else
+        Vbound = zero(τ)
+        for j in 0:N, k in 0:N
+            B += 4A[j+1]*A[k+1]*suffix[max(N+1-step-j-k,0)+1]/3
+        end
     end
-    for j in 0:N, k in 0:N
-        B += 4A[j+1]*A[k+1]*suffix[max(N+1-step-j-k,0)+1]/3
-    end
+    return (;W,V,a=sum(A),Vbound,τ,B,weight)
+end
+
+function _wave_error(raw,quadratic)
+    (;a,Vbound,τ,B,weight) = raw
+    quadratic && return _pi_wave_bound(a,Vbound,sqrt(one(τ)*6/5),τ,B,weight)
     B *= weight
-    2weight*(4*(sum(A)+2B)^2+5/(36τ)) < 1 ||
-        throw(DomainError(T,"Increase |z| or change the asymptotic order"))
-    return _widen(W,2B),_widen(V,2B)
+    2weight*(4*(a+2B)^2+5/(36τ)) < 1 ||
+        throw(DomainError(τ,"Increase |z| or change the asymptotic order"))
+    return 2B
+end
+
+# Anchor the Volterra contour where both leading waves are bounded,
+# then return vertically using a finite-interval residual estimate.
+function _wave_transfer(compute,T,b,c,centered,balance)
+    balance in (:auto,true,false) || throw(ArgumentError("Unknown balancing option"))
+    if balance!==true
+        try
+            W,V,e = compute(T,nothing)
+            return _widen(W,e),_widen(V,e)
+        catch ex
+            ex isa DomainError && !centered && balance===:auto && !iszero(b) || rethrow()
+        end
+    end
+    S = real(T)
+    S>abs(b) && !centered || throw(DomainError(T))
+    h = imag(b)*log(c*S)
+    U = parent(b)(S,Nemo.midpoint(h))
+    _,_,e = compute(U,nothing)
+    W,V,R,L = compute(T,U)
+    d = abs(imag(T)-imag(U))
+    E = (e+d*R)*exp(d*(1+L))
+    E<1 || throw(DomainError(T,"Increase |z| or order for the vertical wave continuation"))
+    return _widen(W,E),_widen(V,E)
+end
+
+function _wave_tail(P,b,T,step;quadratic=false,centered=false,balance=:auto)
+    return _wave_transfer(T,b,quadratic ? 1 : 3//2,centered,balance) do t,u
+        raw = _wave_raw(P,b,t,step,quadratic,centered,u)
+        (;W,V,a,B,τ) = raw
+        isnothing(u) && return W,V,_wave_error(raw,quadratic)
+        M = a+1
+        L = quadratic ? 2sqrt(6/(5τ))*M+9/(100τ^2) : 4M^2/τ+5/(36τ^2)
+        return W,V,B/τ,L
+    end
 end
 
 """
@@ -139,8 +194,11 @@ end
 
 Enclosed q and dq/dz at z = −ω x, |arg x| < π/3, with the two complex Fourier
 coefficients of `pii_waves`. The tail includes the inhomogeneous term.
+With `balance=:auto` use the vertical continuation of waves.md if the
+direct tail test fails. Set true to force the vertical construction or
+false to require the direct bound. This option applies to PI–V.
 """
-function pii_wave_state(e::Equation{2},x,waves;order=48,bits=256)
+function pii_wave_state(e::Equation{2},x,waves;order=48,bits=256,balance=:auto)
     K = Nemo.AcbField(bits)
     X = K(x)
     u,v = K(waves.plus),K(waves.minus)
@@ -148,9 +206,12 @@ function pii_wave_state(e::Equation{2},x,waves;order=48,bits=256)
     α = K(only(parameters(e)))
     step = iszero(α) ? 1 : 2
     P = _wave_rows(u,v,α,step*order,step)
-    W,V = _wave_tail(P,2u*v,2X*sqrt(X)/3,step)
-    root = sqrt(sqrt(X))
     ω = exp(2K(im)*_pi(u)*waves.ray/3)
+    return _pii_read(X,P,2u*v,step,ω,balance)
+end
+function _pii_read(X,P,b,step,ω,balance)
+    W,V = _wave_tail(P,b,2X*sqrt(X)/3,step;balance)
+    root = sqrt(sqrt(X))
     return (;z=-ω*X,value=W/(root*ω),derivative=ω*(W/(4X*root)-root*V))
 end
 
