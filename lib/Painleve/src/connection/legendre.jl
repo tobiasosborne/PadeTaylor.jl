@@ -43,17 +43,34 @@ function _legendre_point(L,s,n)
     return isodd(n) ? (-p,-w) : (p,w)
 end
 
+# Signed powers on the universal cover. Both generators have determinant
+# one, including when a pair of eigenvalues coalesces.
+_legendre_inverse(M) = (M[4],-M[2],-M[3],M[1])
+
+function _legendre_turn(M,j)
+    l = big(j)
+    l<0 && (M=_legendre_inverse(M);l=-l)
+    V = _eye(M[1])
+    while l>0
+        isodd(l) && (V=_mul(M,V))
+        l >>= 1
+        l>0 && (M=_mul(M,M))
+    end
+    return V
+end
+
 export pv_boutroux
 
 """
-    pv_boutroux(e::Equation{5},data,φ;bits=256)
+    pv_boutroux(e::Equation{5},data,φ;ray=0,bits=256)
 
 Connect PV monodromy at positive scaled x=√(−2δ) z to the
-elliptic sector with 0<|φ|<π/2 in x. Supply `monodromy_data`
+sector arg(x) = ray*π+φ for 0<|φ|<π/2. Supply `monodromy_data`
 on this marking with nonzero finite coordinates P,h in legendre_matching.md.
-The shift marks a pole of (y+1)/(y−1).
+The shift marks a pole of (y+1)/(y−1). Odd half-turns use the reciprocal
+solution in the chart. The returned state converts back to physical y.
 """
-function pv_boutroux(e::Equation{5},data,φ;bits=256)
+function pv_boutroux(e::Equation{5},data,φ;ray::Integer=0,bits=256)
     L = _legendre_lattice(φ,bits)
     K = parent(L.λ)
     πi = K(im)*_pi(L.λ)
@@ -65,6 +82,20 @@ function pv_boutroux(e::Equation{5},data,φ;bits=256)
     θ,d = -2m,2(u-v)
     S = (K(1),K(0),K(data.infinity[1]),K(1))
     M,N = map(X->_conjugate(S,K.(X)),data.loops)
+    ε = isodd(ray) ? -1 : 1
+    if !iszero(ray)
+        # Use the total loop from the two shears, avoiding cancellation
+        # of exponentially large entries on non-principal lifts.
+        w = exp(-πi*θ)
+        l,u = K.(data.infinity)
+        W = (w,-w*u,-w*l,inv(w)+w*l*u)
+        j = fld(big(ray),2)
+        F = _legendre_turn(W,j)
+        G = isodd(ray) ? _mul(W,F) : F
+        isodd(ray) && ((M,N) = (N,M))
+        M = _mul(F,_mul(M,_legendre_inverse(F)))
+        N = _mul(G,_mul(N,_legendre_inverse(G)))
+    end
     P = M[3]*N[2]
     h = φ<0 ? M[1] : exp(-πi*θ)/N[1]
     l = _ellog(P)+πi*θ
@@ -72,7 +103,7 @@ function pv_boutroux(e::Equation{5},data,φ;bits=256)
     shift = x₀+L.b
     offset = (-8l-2L.Ea*shift+8πi)/L.a
     all(isfinite,(shift,offset)) || throw(DomainError(φ,"Degenerate PV elliptic data"))
-    return (;L...,shift,offset,k,γ,θ,d,lower=φ<0,coordinates=(P,h))
+    return (;L...,shift,offset,ray,k=ε*k,γ,θ,d=ε*d,lower=φ<0,coordinates=(P,h))
 end
 
 function _pv_beta(L,s,n,m)
@@ -82,13 +113,14 @@ end
 export piii_boutroux
 
 """
-    piii_boutroux(e::Equation{3},data,φ;bits=256)
+    piii_boutroux(e::Equation{3},data,φ;ray=0,bits=256)
 
 Elliptic connection of complete PIII for 0<|φ|<π/2 in the
-normalized coordinate X=8cz. Use the marking at positive cz.
+coordinate X=8cz rotated by ray*π. Use the marking at positive cz.
+The returned state converts back from the rotated solution to physical y.
 Require finite nonzero P,g as defined in legendre_matching.md.
 """
-function piii_boutroux(e::Equation{3},data,φ;bits=256)
+function piii_boutroux(e::Equation{3},data,φ;ray::Integer=0,bits=256)
     L = _legendre_lattice(φ,bits)
     K = parent(L.λ)
     i,π₁ = K(im),_pi(L.λ)
@@ -100,6 +132,10 @@ function piii_boutroux(e::Equation{3},data,φ;bits=256)
     θ₀,θ = -β/4,1+α/4
     s,t = K.(data.infinity),K.(data.zero)
     T = _inv2(K.(data.connection))
+    ε = isodd(ray) ? -1 : 1
+    if !iszero(ray)
+        T = _mul(_legendre_turn(_turn_from_shears(θ₀/2,t),ray),T)
+    end
     l,u = (K(1),K(0),s[1],K(1)),(K(1),s[2],K(0),K(1))
     v = (K(1),K(0),-t[1],K(1))
     J = (K(0),K(1),K(1),K(0))
@@ -114,7 +150,7 @@ function piii_boutroux(e::Equation{3},data,φ;bits=256)
     shift = -4i*((a*_ellog(P)+b*_ellog(g))/(2π₁*i)-a*(θ₀-θ+2)/4-b/2)
     offset = 2*(4π₁*i-4*_ellog(g)-i*shift*Ja/4)/(i*a)
     all(isfinite,(shift,offset)) || throw(DomainError(φ,"Degenerate PIII elliptic data"))
-    return (;L...,shift,offset,k=8k,factor=k/p,α,β,θ₀,θ,σ,coordinates=(P,g))
+    return (;L...,shift,offset,ray,k=8ε*k,factor=ε*k/p,α,β,θ₀,θ,σ,coordinates=(P,g))
 end
 
 function _third_point(L,s,n,m)
@@ -186,8 +222,9 @@ function _legendre_state(L,t,third)
         value = L.factor*(p+χ)
         derivative = L.k*value*slope/χ
     else
-        value = (p+1)/(p-1)
-        derivative = -2L.k*slope/(p-1)^2
+        ε = isodd(L.ray) ? -1 : 1
+        value = (p+ε)/(p-ε)
+        derivative = -2ε*L.k*slope/(p-ε)^2
     end
     all(isfinite,(value,derivative)) || throw(DomainError(t,"Singular physical coordinates"))
     return (;z=X/L.k,value,derivative,scaled=p,slope,correction,phase_error=Dh,correction_error=Db)

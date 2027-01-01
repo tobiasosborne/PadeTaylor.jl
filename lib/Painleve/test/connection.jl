@@ -309,6 +309,19 @@ end
         @test all(contains_zero,legendre_coordinates(L).-L.coordinates)
         @test contains_zero(real(L.λ*L.Ea)) && contains_zero(real(L.λ*L.Eb))
         @test 0.21184<real(L.A)<0.21185
+        if !third
+            # One positive half-turn carries the left meridian to the
+            # right one. Use the actual loops to check the shear power.
+            K = AcbField(256)
+            S = (K(1),K(0),data.infinity[1],K(1))
+            M,N = map(t->Painleve._conjugate(S,t),data.loops)
+            rotated = Painleve._conjugate(Painleve._inv2(N),M)
+            P,h = pv_boutroux(e,data,-1//2;ray=1).coordinates
+            @test contains_zero(P-N[3]*rotated[2]) && contains_zero(h-N[1])
+            P,h = pv_boutroux(e,data,-1//2;ray=-1).coordinates
+            rotated = Painleve._conjugate(M,N)
+            @test contains_zero(P-rotated[3]*M[2]) && contains_zero(h-rotated[1])
+        end
     end
 end
 

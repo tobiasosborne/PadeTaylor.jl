@@ -406,3 +406,44 @@ in `examples/connection_piii_elliptic.jl` and
 compare the oscillating values and first energies in both quadrants.
 Neither comparison is used to set a sign or a numerical error radius
 in the chart.
+
+## All lifts of the four open quadrants
+
+The keyword `ray=j` adds jπ to the angle **without** reducing j modulo
+two. Incoming monodromy is always on the original positive normalized
+lift. The elliptic variable in the chart is rotated back by −jπ.
+The fields `z,value,derivative` refer to the original physical variable
+and solution. The interior elliptic coordinates refer to the rotated one.
+
+For V a positive half-turn changes ξ into 1−ξ and X into −X, so the
+regular residues exchange. The new dependent variable is 1/y, with
+α,β replaced by −β,−α and γ,δ fixed. Thus d changes sign, while θ
+does not. Continue the base point of the two loops clockwise from
+above to below through the right of 1, keeping X(ξ−1/2) fixed on
+the positive imaginary ray. The new left meridian is the old right
+one. The outer product is unchanged, so
+
+    (M,N) ↦ (N, N M N⁻¹).
+
+Formal phase constants change by a common diagonal conjugation which
+drops out. Two such moves conjugate by NM. Take the signed power
+floor(j/2) of this last action and perform one extra move for odd j.
+
+For III, change (x,q) into (−x,−q), with both normalized parameters
+fixed. Rotation of the spectral variable by −jπ keeps the irregular
+phase at infinity fixed. In the reciprocal variable at zero the path
+has instead advanced by jπ when the canonical frame has moved by
+−jπ. Thus the comparison of the infinity frame with the zero frame
+acquires j positive monodromies in the reciprocal variable. Explicitly
+the canonical frame continued around this difference of paths is the
+new canonical frame times its monodromy (up to the formal diagonal
+change of log). Hence replace F by
+
+    [ exp(πiθ₀ σ₃) U(−t₂) L(−t₁) ]ʲ F
+
+before the frame changes in §Frames above. This is precisely
+`_turn_from_shears(θ₀/2,t)` to the j-th power. The omitted formal
+diagonals at the two ends rescale the corresponding shears covariantly
+and cancel from the invariants. Powers in either problem use only
+multiplication and determinant one, so repeated eigenvalues do not
+require a choice of logarithm.
