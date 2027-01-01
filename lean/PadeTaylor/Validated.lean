@@ -12,3 +12,4 @@ public import PadeTaylor.Validated.TritronqueeEnergy
 public import PadeTaylor.Validated.TritronqueeTail
 public import PadeTaylor.Validated.TritronqueeGerm
 public import PadeTaylor.Validated.TritronqueeOrigin
+public import PadeTaylor.Validated.TritronqueeDisc

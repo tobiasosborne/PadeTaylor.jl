@@ -91,5 +91,9 @@ function printorigin(io,y,v)
       exact h0
     #check origin
     #print axioms origin
+    theorem regular : ∀ u, Tritronquee u → ∀ z : ℂ, ‖z‖ ≤ 1/4 → AnalyticAt ℂ u z :=
+      regular_disc origin (by decide +kernel) (by decide +kernel)
+    #check regular
+    #print axioms regular
     end PadeTaylor.Validated.Tritronquee.RealRow""")
 end

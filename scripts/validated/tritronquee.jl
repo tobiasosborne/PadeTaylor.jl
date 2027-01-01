@@ -21,7 +21,7 @@ function tail(io,n=40)
     y,v = -5sum(p)//(2D),-sum(q)//(30D)
     Y,V = round.(BigInt,(y,v).*big(10)^54)
     println(io,"""
-    import PadeTaylor.Validated.TritronqueeOrigin
+    import PadeTaylor.Validated.TritronqueeDisc
     namespace PadeTaylor.Validated.Tritronquee
     set_option maxRecDepth 8000
     set_option maxHeartbeats 0
