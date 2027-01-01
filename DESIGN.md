@@ -272,6 +272,15 @@ region where the series meets a tolerance has the form `|Im t| > r` there, with 
 a little more. It leaves out a strip about each ray `arg t = ±π`, which for a large disc is
 narrow: a disc must be kept off these rays, and not only be tested at points of its rim.
 
+**Conditions that a family shares.** Where neighbours differ by a real exponential along the ray, as about Hastings–McLeod
+on both sides, the condition holds for a family of solutions. Its series is good for `|arg t| < π/2`, with the error
+`a exp(-Re t) / √|t′|` of the member added to what is omitted; `a` is a bound given by the caller. So it gives charts out to infinity and no
+germ. For Hastings–McLeod the germ comes from a boundary value problem between the two conditions. One germ, at the
+origin, serves the whole plane: from it every lineage runs outwards, and errors grow once, as `exp(|t|)`, until a series takes
+over or the pole field begins, where they stop to grow. With germs all along the real line, lineages left a sector and
+came back, and a box of half width 40 was out of reach. From the one at the origin, 80 takes 83,578 charts
+with an inherited error of `8e-15`.
+
 **Curves of poles.** The poles `x_j(E)` of a family of solutions are analytic in the parameter `E` as long as the
 solution exists, since the zeros of `τ` are simple and never meet. So a pole curve is a chart in `E`: a Chebyshev
 interpolant through the poles of one atlas per node, with the error of its tail, which is singular only where the family is

@@ -63,7 +63,7 @@ Base.:^(x::Formal, n::Integer) = n < 0 ? inv(x)^(-n) : Base.power_by_squaring(x,
 _ddz(x::Formal{T}, q) where {T} = Formal(x.v + q, x.b, T[-c * (x.v + x.b * (j - 1)) / q for (j, c) in enumerate(x.c)])
 
 """
-    Asymptotic(eq, c, α; direction=1, digits=80)
+    Asymptotic(eq, c, α; direction=1, digits=80, amplitude=nothing)
 
 The maker of charts from the formal series of the solution of `u″ = f(z, u, u′)` with `u ~ c z^α` along the ray
 `direction`, where `α` is rational. It computes the series from the equation: `c` only has to be near enough for
@@ -74,6 +74,15 @@ Newton's method. The condition determines a solution if the solutions near it os
     m = Asymptotic(ODE((z, u, p) -> 6u^2 - z; order=2), -1/sqrt(6), 1//2)   # the tritronquée solution of P I
     A = Atlas(m)
     cover!(A, Box(-20, 20, -20, 20))
+
+With an `amplitude` the condition is one on a family of solutions: along `direction` they differ from the
+series, and from each other, by `exp(-t)` with `t > 0`. The series then holds for `|arg t| < π/2`, and the `amplitude` bounds `a` in the
+difference `a exp(-t) / √|dt/dz|`, which is its form for every equation. It gives charts of that sector out to infinity, but no germ that would tell the solutions
+apart, so an atlas needs those from elsewhere. `c = 0` stands for solutions that themselves decay like `a exp(-t) / √|dt/dz|`. An
+example is the Hastings–McLeod solution of `q″ = xq + 2q³` with its two sectors.
+
+    Asymptotic(eq, -im/sqrt(2), 1//2; direction=-1, amplitude=1/2) # q ~ √(-x/2) as x → -∞
+    Asymptotic(eq, 0, 0; amplitude=0.3)                            # q ~ Ai(x) as x → +∞
 
 `digits` limits the tolerance that the series can reach. The error of the sum of `n` terms is stated as
 twice `√(πp/2)` times the first omitted term `|a| / |t|^p`, the factor of Olver's bounds on a Stokes line. For
@@ -91,14 +100,18 @@ struct Asymptotic{P} <: Maker
     β::Rational{Int}
     logs::Vector{Float64}             # the relative error after y^n is exp(logs[n+1] - powers[n+1] log r)
     powers::Vector{Float64}
+    amplitude::Float64                # of exp(-t) for a family of solutions, or -1 for a single one
 end
+_limit(m::Asymptotic) = m.amplitude < 0 ? Float64(π) : π / 2 # of |arg t|
 Base.show(io::IO, m::Asymptotic) = print(io, "Asymptotic(u ~ (", ComplexF64(m.coefficients[1]), ") z^(", m.a // m.q, "), ",
     length(m.coefficients), " terms)")
 _formula(r::Traced) = r.f
 _formula(r) = r
-function Asymptotic(eq::ODE{2}, c::Number, α::Union{Integer,Rational}; direction::Number=1, digits::Integer=80)
+function Asymptotic(eq::ODE{2}, c::Number, α::Union{Integer,Rational}; direction::Number=1, digits::Integer=80, amplitude=nothing)
     a, q = numerator(α), denominator(α)
     f = _formula(eq.rhs)
+    family = !isnothing(amplitude)
+    iszero(c) && !family && throw(ArgumentError("Solutions that decay form a family. Give the amplitude of exp(-t)."))
     setprecision(BigFloat, ceil(Int, 4 * digits * log2(10)) + 64) do
         T = Complex{BigFloat}
         ω = T(direction)
@@ -111,6 +124,13 @@ function Asymptotic(eq::ODE{2}, c::Number, α::Union{Integer,Rational}; directio
         z₀ = monomial(1, -q, 1, N₀)
         x, η = T(c), eps(BigFloat)^(1 // 3)
         function slope(x)
+            if iszero(x) # no size to measure the step by
+                h = monomial(η, 0, 1, N₀)
+                g = (f(z₀, h, 0h) - f(z₀, -h, 0h)) / 2η
+                k = findfirst(y -> abs(y) > η, g.c) # past the error of the difference quotient
+                isnothing(k) && throw(ArgumentError("The equation does not depend on u at the leading order."))
+                return g.v + k - 1, g.c[k]
+            end
             g = (f(z₀, monomial(x * (1 + η), -a, 1, N₀), monomial(0, 0, 1, N₀)) -
                  f(z₀, monomial(x * (1 - η), -a, 1, N₀), monomial(0, 0, 1, N₀))) / (2η * x)
             k = findfirst(y -> abs(y) > tiny, g.c)
@@ -120,6 +140,11 @@ function Asymptotic(eq::ODE{2}, c::Number, α::Union{Integer,Rational}; directio
         local v, g, r
         for _ in 1:60
             v, g = slope(x)
+            if iszero(c)
+                r = residual(monomial(0, 0, 1, N₀), z₀)
+                all(iszero, r.c) || throw(ArgumentError("u = 0 does not solve the equation."))
+                break
+            end
             r = residual(monomial(x, -a, 1, N₀), z₀)
             r.v >= v - a || throw(ArgumentError("The terms of highest order do not balance for u ~ c z^($α)."))
             δ = r.v == v - a ? r.c[1] / g : zero(T)
@@ -127,15 +152,17 @@ function Asymptotic(eq::ODE{2}, c::Number, α::Union{Integer,Rational}; directio
             abs(δ) <= 16eps(BigFloat) * abs(x) && break
             abs(δ) < abs(x) || throw(ArgumentError("The leading coefficient does not solve the equation."))
         end
-        abs(x - c) < abs(T(c)) / 10 || throw(ArgumentError("The leading coefficient near $c is $(ComplexF64(x))."))
+        iszero(c) || abs(x - c) < abs(T(c)) / 10 || throw(ArgumentError("The leading coefficient near $c is $(ComplexF64(x))."))
         steps = [r.v + k - 1 - (v - a) for k in eachindex(r.c) if r.v + k - 1 > v - a && abs(r.c[k]) > tiny]
         b = isempty(steps) ? 1 : gcd(steps)
         β = -v // (2q) + 1
         β > 0 || throw(ArgumentError("Infinity is not an irregular singularity here."))
         w = -g * ω^(-v // q)
-        abs(imag(w)) <= sqrt(tiny) * abs(w) && real(w) > 0 || throw(ArgumentError(
+        abs(imag(w)) <= sqrt(tiny) * abs(w) && (family ? real(w) < 0 : real(w) > 0) || throw(ArgumentError(family ?
+            "Neighbouring solutions do not differ by a real exponential along this ray." :
             "Neighbouring solutions do not oscillate along this ray, so the condition does not single one out."))
         C = Float64(sqrt(abs(g)) / β)
+        iszero(c) && return Asymptotic(eq, q, a, 1, ω, [x], C, β, [-Inf], [1.0], Float64(amplitude))
         # The smallest term is exp(-|t|) at |t| = p.
         N = ceil(Int, 1.3 * digits * log(10) * Float64(β) * q / b) + 2
         z = monomial(1, -q, b, N)
@@ -151,38 +178,50 @@ function Asymptotic(eq::ODE{2}, c::Number, α::Union{Integer,Rational}; directio
             p, y = powers[n + 1], abs(cs[n + 2] / cs[1])
             iszero(y) ? -Inf : log(2sqrt(π * (p / 2 + 0.32))) + Float64(log(y)) + p * log(C)
         end
-        return Asymptotic(eq, q, a, b, ω, cs, C, β, logs, powers)
+        return Asymptotic(eq, q, a, b, ω, cs, C, β, logs, powers, family ? Float64(amplitude) : -1.0)
     end
 end
 
-# t and its derivative, and the distance r of t from the negative axis if |arg t| > π/2.
+# t and its derivative, and the distance r that stands for |t| in the errors: that from the negative axis if |arg t| > π/2,
+# and for a family that from the imaginary axis, where the exponentials stop to decay.
 function _boutroux(m::Asymptotic, z)
     x = ComplexF64(z)
     w = x / ComplexF64(m.direction)
     β = Float64(m.β)
     T, θ = m.C * abs(w)^β, β * angle(w)
-    r = abs(θ) <= π / 2 ? T : abs(θ) < π ? T * sin(abs(θ)) : 0.0
+    r = m.amplitude >= 0 ? (abs(θ) < π / 2 ? T * cos(θ) : 0.0) :
+        abs(θ) <= π / 2 ? T : abs(θ) < π ? T * sin(abs(θ)) : 0.0
     t = T * cis(θ)
     return (; t, dt=β * t / x, θ, r)
 end
 _leading(m::Asymptotic, z) = Float64(abs(m.coefficients[1])) * abs(ComplexF64(z))^(m.a / m.q)
 # The number n of corrections with the least error at the distance r, and the distance from which a
 # relative error can be reached.
+# The errors of a solution that decays are absolute, those of a series relative to its leading term.
+_unit(m::Asymptotic, z) = iszero(m.coefficients[1]) ? 1.0 : _leading(m, z)
+# The factor of exp(-t) in units of these
+_exponential(m::Asymptotic, z) = m.amplitude > 0 ? m.amplitude / (sqrt(abs(_boutroux(m, z).dt)) * _unit(m, z)) : 0.0
 _truncation(m::Asymptotic, r) = argmin(n -> m.logs[n + 1] - m.powers[n + 1] * log(r), 0:(length(m.logs) - 1))
-_omitted(m::Asymptotic, n, r) = r > 0 ? exp(m.logs[n + 1] - m.powers[n + 1] * log(r)) : Inf
-_reach(m::Asymptotic, error) = error > 0 ? minimum(exp((l - log(error)) / p) for (l, p) in zip(m.logs, m.powers)) : Inf
+_omitted(m::Asymptotic, n, r, factor=0.0) = r > 0 ? exp(m.logs[n + 1] - m.powers[n + 1] * log(r)) + factor * exp(-r) : Inf
+function _reach(m::Asymptotic, error, factor=0.0)
+    error > 0 || return Inf
+    factor > 0 || return minimum(exp((l - log(error)) / p) for (l, p) in zip(m.logs, m.powers))
+    iszero(m.coefficients[1]) && return max(log(factor / error), 1.0)
+    # Half of the error for the series and half for the exponential
+    return max(minimum(exp((l - log(error / 2)) / p) for (l, p) in zip(m.logs, m.powers)), log(2factor / error))
+end
 # How far, in units of t, a point is inside the region where the sum meets a tolerance. The sum is read on the
 # sphere at the scale s, and a germ needs the state.
 const SERIES_ROUNDINGS = 8
 function _read_margin(m, z, tol, s, u)
-    size = _leading(m, z)
-    size > 0 || return -Inf
-    return _boutroux(m, z).r - _reach(m, tol * (1 + (size / s)^2) / size - SERIES_ROUNDINGS * u)
+    size, unit = _leading(m, z), _unit(m, z)
+    unit > 0 || return -Inf
+    return _boutroux(m, z).r - _reach(m, tol * (1 + (size / s)^2) / unit - SERIES_ROUNDINGS * u, _exponential(m, z))
 end
 function _germ_margin(m, z, tol, u)
-    size, b = _leading(m, z), _boutroux(m, z)
+    size, b = _unit(m, z), _boutroux(m, z)
     size > 0 || return -Inf
-    return b.r - _reach(m, tol / (size * max(1, 2abs(b.dt))) - SERIES_ROUNDINGS * u)
+    return b.r - _reach(m, tol / (size * max(1, 2abs(b.dt))) - SERIES_ROUNDINGS * u, _exponential(m, z))
 end
 
 """The sum of a formal series at infinity after `n` corrections, see [`Asymptotic`](@ref)."""
@@ -239,8 +278,8 @@ function _absolute(p::AsymptoticError, t)
     iszero(t) && p.coordinate isa Composed && return S(Inf) # infinity itself
     z = from_local(p.coordinate, t)
     # The precision of the chart, whatever that of BigFloat is now
-    e = _omitted(a.maker, a.order, _boutroux(a.maker, z).r) + SERIES_ROUNDINGS * exp2(1.0 - precision(p.scale))
-    return S(_leading(a.maker, z) * e)
+    e = _omitted(a.maker, a.order, _boutroux(a.maker, z).r, _exponential(a.maker, z)) + SERIES_ROUNDINGS * exp2(1.0 - precision(p.scale))
+    return S(_unit(a.maker, z) * e)
 end
 absolute_error(p::AsymptoticError, t) = _absolute(p, t)
 function (p::AsymptoticError)(t)
@@ -248,7 +287,7 @@ function (p::AsymptoticError)(t)
     return _absolute(p, t) / (1 + abs2(_leading(p.approximant.maker, from_local(p.coordinate, t)) / p.scale))
 end
 
-# The largest disc about c on whose rim a margin is not negative. It must not meet the rays arg t = ±π. The region
+# The largest disc about c on whose rim a margin is not negative. It must not meet the rays arg t = ±π, or ±π/2 for a family. The region
 # leaves out a strip about each of them, which can be narrow against the disc, so the rim is
 # tested where it comes nearest to them and to the origin as well.
 function _margin_radius(m, margin, c)
@@ -256,7 +295,7 @@ function _margin_radius(m, margin, c)
     near = [-c / abs(c)]
     hi = 0.98abs(c)
     for s in (1, -1)
-        w = c / (ComplexF64(m.direction) * cis(s * min(π, π / Float64(m.β))))
+        w = c / (ComplexF64(m.direction) * cis(s * min(π, _limit(m) / Float64(m.β))))
         real(w) > 0 || continue
         hi = min(hi, abs(imag(w)))
         push!(near, -im * sign(imag(w)) * c / w * abs(w) / abs(c))
@@ -284,7 +323,7 @@ function makechart(m::Asymptotic, eq::ODE{2}, w::Number; tol=1e-10, germ_tol=tol
     reads(x) > margin || throw(KernelFailure("The asymptotic series does not meet the tolerance at $x."))
     # Move the centre away from the edge of the region as long as the disc gets larger.
     b = _boutroux(m, x)
-    n = abs(b.θ) <= π / 2 ? b.t * conj(b.dt) : sign(b.θ) * im * conj(b.dt)
+    n = m.amplitude >= 0 ? conj(b.dt) : abs(b.θ) <= π / 2 ? b.t * conj(b.dt) : sign(b.θ) * im * conj(b.dt)
     n /= abs(n)
     c, R = x, _margin_radius(m, reads, x)
     ρ = 1 / abs(b.dt)
@@ -312,7 +351,7 @@ function _series_germ(a::AsymptoticSum{T,W}, z, sheet=1) where {T,W}
     m, x = a.maker, Complex{T}(z)
     b = _boutroux(m, x)
     n = _truncation(m, b.r)
-    e = T(_leading(m, x) * (_omitted(m, n, b.r) + SERIES_ROUNDINGS * Float64(eps(W))))
+    e = T(_unit(m, x) * (_omitted(m, n, b.r, _exponential(m, x)) + SERIES_ROUNDINGS * Float64(eps(W))))
     # The error is about exp(±it)/t^p.
     return Germ(x, _sum(m, a.wide, n, Complex{W}(x), Val(2)), (e, e * T(abs(b.dt) * (1 + m.powers[n + 1] / b.r))), sheet)
 end
@@ -343,28 +382,31 @@ end
 _witness(a::InfinityChart, b::Chart{<:Affine}) = _witness(b, a)
 
 """
-    Dispatch(continuation, asymptotic)
+    Dispatch(continuation, asymptotic...)
 
-Two makers for one atlas (DESIGN.md §3). [`cover!`](@ref) asks the series first, at a point that lies inside the
+Several makers for one atlas (DESIGN.md §3). [`cover!`](@ref) asks the series first, at a point that lies inside the
 region where the series meets the read tolerance, by [`HANDOVER`](@ref PadeTaylor.HANDOVER) units of `t`. Elsewhere it continues
 the solution from germs, and where that is refused it asks the series once more.
 """
-struct Dispatch{C<:Maker,M<:Asymptotic} <: Maker
+struct Dispatch{C<:Maker,M<:Tuple{Vararg{Asymptotic}}} <: Maker
     continuation::C
-    asymptotic::M
+    asymptotic::M # one for each sector
 end
+Dispatch(c::Maker, ms::Asymptotic...) = Dispatch(c, ms)
 """The series is asked first where its error is `exp(-HANDOVER)` of the read tolerance."""
 const HANDOVER = 0.25
 _continuation(m::Dispatch) = m.continuation
 _series_chart(m, A, w, margin) = nothing
 function _series_chart(m::Dispatch, A, w, margin)
-    try
-        return makechart(m.asymptotic, A.problem, w; tol=A.tol * A.scale, germ_tol=A.germ_tol * A.scale,
-                         value_scale=A.scale, T=typeof(A.tol), margin)
-    catch e
-        e isa KernelFailure || rethrow()
-        return nothing
+    for a in m.asymptotic
+        try
+            return makechart(a, A.problem, w; tol=A.tol * A.scale, germ_tol=A.germ_tol * A.scale,
+                             value_scale=A.scale, T=typeof(A.tol), margin)
+        catch e
+            e isa KernelFailure || rethrow()
+        end
     end
+    return nothing
 end
 
 """
@@ -378,6 +420,7 @@ the series from about `log(1/tol)` on. So the default `germ_tol` is `tol²/1000`
 """
 function Atlas(m::Asymptotic; T::Type=Float64, tol=1e-10, scale=1, kernel=PadeKernel(20, 20), order=_defaultorder(kernel),
                germ_tol=nothing)
+    m.amplitude < 0 || throw(ArgumentError("The condition belongs to a family of solutions. Supply a germ, and the series in a `Dispatch`."))
     W = typeof(_widen(zero(T)))
     t = T(tol)
     g = isnothing(germ_tol) ? max(t^2 / 1000, 2^8 * T(eps(W))) : T(germ_tol)

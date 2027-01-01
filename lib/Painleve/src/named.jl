@@ -35,6 +35,13 @@ function pii_airy(k::Real; T::Type = Float64, tol = T === Float64 ? 1e-13 : T(10
                   germ_tol = T === Float64 ? 1e-24 : T(tol)^2 * T(10)^23, kernel = T === Float64 ? PadeKernel(20, 20) : PadeKernel(48, 48), left = _handover(k))
     digits = -log10(Float64(germ_tol)) + 4 - log10(_repulsion(k))
     bits = max(precision(BigFloat), ceil(Int, 3.33 * (1.8digits + 20)))
+    x, s = _airy_state(k, left, digits, bits, tol, T)
+    # Float64 does not have the digits to pass from one side of a pole to the other, so it goes around them
+    z = T === Float64 ? complex(x) : x
+    return _airy_atlas(Germ(z, map(u -> _wider(typeof(z), real(u)), s.state); error = T(maximum(s.error))), T(tol), T(germ_tol), kernel)
+end
+# A germ next to `left`, at a point of type T, with a state that is wider than Float64
+function _airy_state(k, left, digits, bits, tol, T)
     head = setprecision(BigFloat, bits) do
         g = pii_airy_tail(big(k); rtol = big(10.0)^-ceil(Int, digits))
         A = _airy_atlas(Germ(g.z, g.state; error = g.error), big(tol), g.error, PadeKernel(48, 48))
@@ -42,13 +49,9 @@ function pii_airy(k::Real; T::Type = Float64, tol = T === Float64 ? 1e-13 : T(10
         iscovered(report) || error("No charts from the tail to x = $left: $(report.reason).")
         A
     end
-    # The germ to go on from, at a point of type T, with a state that is wider than Float64
     c = argmin(c -> abs(center(c) - left), head.charts)
     x = T(real(center(c)))
-    s = setprecision(() -> germ_at(_PII, c, big(x)), BigFloat, bits)
-    # Float64 does not have the digits to pass from one side of a pole to the other, so it goes around them
-    z = T === Float64 ? complex(x) : x
-    return _airy_atlas(Germ(z, map(u -> _wider(typeof(z), real(u)), s.state); error = T(maximum(s.error))), T(tol), T(germ_tol), kernel)
+    return x, setprecision(() -> germ_at(_PII, c, big(x)), BigFloat, bits)
 end
 _wider(::Type{ComplexF64}, u) = complex(PadeTaylor.Twofold(u))
 _wider(T::Type, u) = T(u)

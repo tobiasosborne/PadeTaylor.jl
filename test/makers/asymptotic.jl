@@ -61,4 +61,16 @@ include(joinpath(@__DIR__, "../../examples/oracles/tritronquee.jl"))
         cover!(B, box; tasks = 1)
         @test [c.domain for c in A if c.domain isa Disc] == [c.domain for c in B if c.domain isa Disc]
     end
+    @testset "A series shared by a family of solutions" begin
+        # u″ = zu + 2u³ with u ~ k Ai(z): the series is zero, and its error is the size of k Ai.
+        p2 = ODE((z, u, p) -> 2u^3 + z * u; order = 2)
+        m = Asymptotic(p2, 0, 0; amplitude = 0.3)
+        @test_throws ArgumentError Atlas(m)
+        c = PadeTaylor.makechart(m, p2, 20.0 + 3im; tol = 1e-12)
+        ai(z) = exp(-2z^(3 / 2) / 3) / (2sqrt(π) * z^(1 / 4)) # up to 5/48 z^(-3/2)
+        d = c.domain
+        for z in (d.center + 0.99d.radius * cispi(k / 8) for k in 0:15)
+            @test iszero(c(z)) && 0.99abs(ai(ComplexF64(z))) <= error_at(c, z) <= 1.05e-12
+        end
+    end
 end

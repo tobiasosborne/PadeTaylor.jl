@@ -18,6 +18,27 @@ end
     @test maximum(p -> abs(abs(p.residue) - 1), poles(A)) < 1e-10
 end
 
+@testset "Hastings–McLeod and Ablowitz–Segur in the plane" begin
+    A = hastings_mcleod()
+    @test iscovered(cover!(A, Box(-9.0, 9.0, -9.0, 9.0)))
+    @test abs(A(0.0) - 0.367061551548078427747792113175610961512) <= error_at(A, 0.0) < 1e-12
+    @test all(d -> d.matches, defects(A))
+    # No poles on the line or outside π/3 < |arg x| < 2π/3, and the symmetry of a real solution
+    ps = poles(A)
+    @test length(ps) > 20 && all(p -> 1 / 3 < abs(angle(p.location)) / π < 2 / 3, ps)
+    @test all(z -> abs(A(conj(z)) - conj(A(z))) <= error_at(A, z) + error_at(A, conj(z)), (3.0 + 2im, -7.5 + 1im, 1.0 + 4im))
+    # On both sides the series of the two conditions answer out to infinity.
+    @test abs(A(-1e4) - sqrt(5e3)) < 1e-9 && abs(A(50.0)) < 1e-12
+    @test_throws ArgumentError ablowitz_segur(1)
+    B = ablowitz_segur(0.5)
+    @test iscovered(cover!(B, Box(-9.0, 9.0, -9.0, 9.0)))
+    @test all(d -> d.matches, defects(B)) && all(p -> abs(imag(p.location)) > 0.5, poles(B))
+    # k = 1/2 and -1/2 are mirror images.
+    C = ablowitz_segur(-0.5)
+    cover!(C, Box(-4.0, 4.0, -4.0, 4.0))
+    @test all(z -> abs(B(z) + C(z)) <= error_at(B, z) + error_at(C, z), (-3.5 + 0im, 1.0 + 2im, -2.0 - 3im))
+end
+
 @testset "Pole curves of the Airy edge" begin
     setprecision(BigFloat, 320) do
         curves = airy_edge_curves(-1, 1, 2; nodes = 16, tol = 1e-12)
