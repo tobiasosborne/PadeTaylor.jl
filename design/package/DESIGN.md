@@ -30,7 +30,7 @@ is kept with the launch design work and not on `main`. No grafts.
 - **R11** League Gothic for a line that must fit a column: table heads, cards, a running head. Capitals, never under 11 pt. ← finlande/T9
 - **R12** Reading text: Old Standard, 10.4 on 14.6 pt in print, 19 on 28 px on screen, flush left. Mathematics is set in the same face, in MathML with its maths font. ← finlande/T11, finlande/T14
 - **R13** A number read off the solution: Besley italic 500, beside its dot or at the end of its row. ← finlande/T4, finlande/T9
-- **R14** Code: Xanh Mono, 9 on 13 pt in print, 15 on 23 px on screen, on the bare ground, between two hairlines. Comments in the red of text. ← need: code is read by column, and the sheets have none
+- **R14** Code: Xanh Mono, 9 on 13 pt in print, 15 on 23 px on screen, on the bare ground, between two hairlines. Comments in the red of text. The face sets ¹ ² ³ on the baseline, so `tokens.css` takes those three from the fallback. ← need: code is read by column, and the sheets have none
 - **R15** A region is named by letters spread along it: Old Standard bold capitals, over the graticule, to the length of what they name. ← finlande/T10
 - **R16** Labels, keys and captions: Work Sans 600, 7.6 pt in print and 13 px on screen. Nothing smaller, exponents apart. ← need: legible at arm's length
 

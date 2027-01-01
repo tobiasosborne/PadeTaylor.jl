@@ -6,7 +6,8 @@
 @font-face { font-family: "Old Standard TT"; src: url("fonts/OldStandard-Bold.woff2") format("woff2"); font-weight: 700; }
 @font-face { font-family: "Old Standard Math"; src: url("fonts/OldStandard-Math.woff2") format("woff2"); }
 @font-face { font-family: "Besley"; src: url("fonts/Besley-Italic.woff2") format("woff2"); font-style: italic; font-weight: 400 900; }
-@font-face { font-family: "Xanh Mono"; src: url("fonts/XanhMono.woff2") format("woff2"); }
+/* Xanh Mono draws ¹ ² ³ on the baseline, where they read as subscripts. They come from the next face, as ⁴ does. R14 */
+@font-face { font-family: "Xanh Mono"; src: url("fonts/XanhMono.woff2") format("woff2"); unicode-range: U+0000-00B1, U+00B4-00B8, U+00BA-10FFFF; }
 :root {
   --ground: #f5cf9f;                                   /* R20  land, and the page */
   --ink: #37322a;                                      /* R21 */
