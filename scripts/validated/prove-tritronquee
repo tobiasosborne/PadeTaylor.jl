@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Generate the theorem to the first real pole and check it in the kernel.
+# Check the first real pole and the compact sector from the same origin enclosure.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 scripts/cap julia scripts/validated/tritronquee.jl > "$work/CheckedTail.lean"
 cd lean
-../scripts/cap lake build PadeTaylor.Validated.TritronqueeFirstPole
+../scripts/cap lake build PadeTaylor.Validated.TritronqueeFirstPole PadeTaylor.Validated.TritronqueeCompactGrid
 ../scripts/cap lake env lean "$work/CheckedTail.lean"
