@@ -287,7 +287,7 @@
     const skip = Math.max(1, Math.floor(n / 900));
     for (let i = 0; i <= m; i += skip) s += (i ? 'L' : 'M') + f(x + w * i / n) + ' ' + f(y - h * v[i]);
     const beats = n / beat, W = w / beats, a = Math.min(W * .45, h * .12);
-    for (let i = 0; i < Math.ceil(beats * p); i++) k += `${i ? '' : `M${f(x)} ${f(y + 3.4 * a)}`}q${f(W / 4)} ${f(-2 * a)} ${f(W / 2)} 0t${f(W / 2)} 0`;
+    for (let i = 0; i < Math.floor(beats * p); i++) k += `${i ? '' : `M${f(x)} ${f(y + 3.4 * a)}`}q${f(W / 4)} ${f(-2 * a)} ${f(W / 2)} 0t${f(W / 2)} 0`;
     return `<path class="trace" stroke-width="${t}" stroke-linejoin="round" d="${s}"/><path class="trace" stroke-width="${t * .7}" d="${k}"/>`;
   }
   root.sheet = { css, PART, ERRORS, ground, real, fan, poles, section, sea, charts, graticule, errors, stair, errorKey, ring, name, frame, trace };

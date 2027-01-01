@@ -2,7 +2,7 @@
 @page { size: 210mm 297mm; margin: 0; }
 :root { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 body { font-size: 10.4pt; line-height: 14.6pt; hyphens: manual; }
-.page { position: relative; width: 210mm; height: 296.9mm; overflow: clip; break-after: page; background: var(--ground); color: var(--ink); }
+.page { position: relative; width: 210mm; height: 297mm; overflow: clip; break-after: page; background: var(--ground); color: var(--ink); }
 .page:last-of-type { break-after: auto; }
 .page > svg.map { position: absolute; inset: 0; width: 210mm; height: 297mm; }
 .at { position: absolute; }

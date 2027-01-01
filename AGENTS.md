@@ -40,6 +40,9 @@ the way, do the sensible thing and change this text.
 - **The design follows the code.** When code or a proof shows `DESIGN.md` is
   wrong, edit it. Use Lean where the mathematics is in doubt or a proved law
   makes a good test oracle.
+- **Visual work follows `design/package/DESIGN.md`.** Read it first. Take every
+  colour and face from `design/package/tokens.css`. After building, use the
+  design-package skill's checks.
 
 ## Weather
 
