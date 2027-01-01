@@ -360,6 +360,8 @@ function _continued_towards(A, makers, w, step, divisors, effort, axis)
     R = maximum(k -> T(A.index.discs[k].radius), near(radius / 2))
     ids = near(R / 2)
     R = maximum(k -> T(A.index.discs[k].radius), ids)
+    # Towards a cusp discs shrink with the distance to it, and the largest one nearby asks for more room than there is. So give way where growth is stuck.
+    clear = R / T(sqrt(effort))
     # A germ next to an old one gives the same chart again.
     used = [Complex{T}(A.index.discs[k].center) for k in ids]
     others, built, spent = Tuple{T,Chart}[], 0, 0
@@ -370,7 +372,7 @@ function _continued_towards(A, makers, w, step, divisors, effort, axis)
     for within in (axis ? ((zero(T), T(Inf)),) : ((zero(T), near_by), (near_by, T(Inf))))
         places = Tuple{Int,T,Complex{T},Int}[]
         for k in ids
-            _germs_towards!(places, A, A.ids[k], w, step, divisors, R, effort > 1 || axis, axis ? AXIS_GRID : effort > 1 ? WHOLE_GRID : GERM_GRID, within)
+            _germs_towards!(places, A, A.ids[k], w, step, divisors, clear, effort > 1 || axis, axis ? AXIS_GRID : effort > 1 ? WHOLE_GRID : GERM_GRID, within)
         end
         sort!(places; by=x -> (x[1], x[2]))
         tried = zeros(Int, length(CLEARANCES))
