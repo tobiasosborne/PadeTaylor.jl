@@ -52,3 +52,15 @@ This is a sufficient domain. It excludes logarithmic and oscillatory
 boundary exponents. It proves convergence and tails of these three
 local solution series. Convergence of a particular representation
 of τ as a sum over partitions is a separate question.
+
+## The full open strip for III
+
+For III use the smaller monomial $x=A t^{1+ρ}$ from the outset,
+leaving $y=t^{1-ρ}/A$ unchanged. Then $X=tq$, $Y=t/q$,
+$G=αX+βY+γX^2+δY^2$. Replace ρ by $1+ρ$ **only** in the x
+weights of the recurrence and the majorant, keeping $w=ρ+V$.
+Now μ can be any positive lower bound for $1-|\Re ρ|$ and the
+same proof covers $-1<\Re ρ<1$. The last step divides the X ball
+by t. The strip estimate in bridge.md uses the same altered x
+weight. In particular a negative real part needs no reciprocal
+change of Lax gauge.

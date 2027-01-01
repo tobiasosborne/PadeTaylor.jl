@@ -35,3 +35,6 @@ check_matching(PIII(1//5,1//3,1,-1),2)
 check_matching(PV(1//8,-1//8,1//3,-1//2),2)
 check_matching(PIII(1//5,1//3,1,-1),2+im,2//5+im*(1//16))
 check_matching(PV(1//8,-1//8,1//3,-1//2),2+im,2//5+im*(1//16))
+# The other half of the PIII strip and rotated irregular rays.
+check_matching(PIII(1//5,1//3,1+im/4,-1-im/8),1+im,-1//4+im*(1//16))
+check_matching(PV(1//8,-1//8,1//3,-1//2+im/4),2+im,2//5+im*(1//16))

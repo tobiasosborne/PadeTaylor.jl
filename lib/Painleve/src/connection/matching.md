@@ -117,3 +117,25 @@ its Kummer model as in PV to recover diagonal changes Dₓ and Dξ up
 to scalars. If M is the measured connection matrix, then
 W=C Dₓ M J Dξ⁻¹ D⁻¹ up to a scalar. Its ratio gives L. The exponent
 comes from tr M_turn=2cos(2πh).
+
+## Parameter domain of the matching
+
+For III the limits use $tq\to0$ and $t/q\to0$, not $q\to0$:
+in fact $a/b=m+h-ptq-V_{\rm power}/4$ where $V_{\rm power}=D F$
+in critical.md. These two limits, $2\Re h<1$ in the matching
+integral, and the leading power of b hold for the entire strip
+$-1<\Re ρ<1$.
+
+The formulas continue to complex p,c,k with positive real parts.
+Fix the powers and amplitude and vary these parameters. On compact
+subsets the local power solutions are holomorphic by the uniform
+majorant. So are the canonical frames by the uniform Volterra
+construction on locally fixed recessive rays, followed by ordinary
+continuation. As a parameter varies, its normalizing ray rotates
+by minus the change of argument. In the numerical gauges both ends
+use these lifted arguments, including the offset −π for the reciprocal
+ray. The deformed exterior arcs remain outside the finite poles.
+Thus the markings vary continuously. The comparison identities
+extend by the identity theorem, after clearing denominators on
+the nonresonant domain. The logs of k and of 4pc stay on the
+principal branch. This argument uses a positive time anchor.

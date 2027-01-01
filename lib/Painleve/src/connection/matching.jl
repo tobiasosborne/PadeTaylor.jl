@@ -40,14 +40,14 @@ end
 
 From the direct monodromy data of a solution in the nonresonant
 two-power family, recover its `CriticalChart` at zero. See matching.md.
-PIII requires γ>0, δ<0 and PV requires δ<0, with positive real time
-marking. PVI uses `jimbo_chart`. Assumes a regular point of the
+The principal roots of γ (PIII) and −δ (PIII, V) must have positive
+real parts. Use positive real time for the marking. PVI uses `jimbo_chart`. Assumes a regular point of the
 connection formulas. Logarithmic limits are excluded.
 """
 function monodromy_chart(e::Equation{5},data;bits=256)
     K = Nemo.AcbField(bits)
     k = sqrt(-2K(parameters(e)[4]))
-    iszero(imag(k)) && real(k)>0 || throw(DomainError(k,"Need real δ<0"))
+    real(k)>0 || throw(DomainError(k,"Need Re √(−2δ)>0"))
     A,B,m = data.exponents
     M0,M1 = data.loops
     M = _mul(M1,M0)
@@ -66,8 +66,8 @@ function monodromy_chart(e::Equation{3},data;bits=256)
     K = Nemo.AcbField(bits)
     _,_,γ,δ = K.(parameters(e))
     p,c = sqrt(γ)/4,sqrt(-δ)/4
-    iszero(imag(p)) && iszero(imag(c)) && real(p)>0 && real(c)>0 ||
-        throw(DomainError((γ,δ),"Need γ>0 and δ<0"))
+    real(p)>0 && real(c)>0 ||
+        throw(DomainError((γ,δ),"Need Re √γ>0 and Re √(−δ)>0"))
     m,n = data.exponents[1],-data.exponents[2]
     J = (zero(m),one(m),one(m),data.zero[1])
     M = _turn_from_shears(m,data.infinity)

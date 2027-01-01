@@ -37,12 +37,12 @@ end
 function _bridge_depth(c,h)
     ρ,A = c.exponent,c.amplitude
     R = parent(real(ρ))
-    μ = R(min(BigFloat(real(ρ),RoundDown),BigFloat(real(1-ρ),RoundDown)))
+    μ = R(min(BigFloat(real(_xpower(c)),RoundDown),BigFloat(real(1-ρ),RoundDown)))
     μ > 0 || throw(DomainError(ρ))
     b = abs(imag(ρ))*R(h)
     D = max(1,ceil(Int,BigFloat((9+b+abs(log(abs(A))))/μ)))
     for _ in 1:32
-        x = abs(A)*exp(b-D*real(ρ))
+        x = abs(A)*exp(b-D*real(_xpower(c)))
         y = exp(b-D*real(1-ρ))/abs(A)
         !isnothing(_majorant(c,x,y,μ,4096)) && return D
         D += cld(D,8)

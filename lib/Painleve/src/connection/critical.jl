@@ -12,16 +12,19 @@ end
     CriticalChart(e, ρ, A; bits=256)
 
 Chart at zero of PIII or PVI with q ∼ A t^ρ, or PV with q−1 ∼ A t^ρ.
-Requires 0 < Re ρ < 1. Call `critical_state(chart,t;turns=0)` for the
+Requires −1 < Re ρ < 1 for III, 0 < Re ρ < 1 for V and VI. Call `critical_state(chart,t;turns=0)` for the
 value and derivative on any lift meeting the proved tail condition.
 """
 function CriticalChart(e::Union{Equation{3},Equation{5},Equation{6}},ρ,A;bits=256)
     coordinate(e) isa Direct || throw(ArgumentError("Use direct coordinates"))
     K = Nemo.AcbField(bits)
-    0 < real(K(ρ)) < 1 && !Nemo.contains_zero(K(A)) ||
-        throw(DomainError((ρ,A),"Need 0 < Re ρ < 1 and A ≠ 0"))
+    lower = e isa Equation{3} ? -1 : 0
+    lower < real(K(ρ)) < 1 && !Nemo.contains_zero(K(A)) ||
+        throw(DomainError((ρ,A),"Need $lower < Re ρ < 1 and A ≠ 0"))
     return CriticalChart(e,K(ρ),K(A),K.(parameters(e)))
 end
+
+_xpower(c) = c.equation isa Equation{3} ? 1+c.exponent : c.exponent
 
 function _majorant(c,x,y,μ,s)
     e = c.equation
@@ -30,7 +33,7 @@ function _majorant(c,x,y,μ,s)
     w = abs(c.exponent)+μ
     α,β,γ,δ = abs.(c.params)
     if e isa Equation{3}
-        B = α*t*a+β*b+γ*(t*a)^2+δ*b^2
+        B = α*a+β*b+γ*a^2+δ*b^2
     elseif e isa Equation{5}
         a < 1 || return nothing
         B = a*w^2/(2*(1-a))+a*(α*(1+a)+β/(1-a))+γ*b*(1+a)+δ*b^2*(1+a)*(2+a)
@@ -47,6 +50,7 @@ end
 # monomials with the coefficients, including the two sheet factors.
 function _critical_series(c,x,y,order)
     e,ρ = c.equation,c.exponent
+    r = _xpower(c)
     K = parent(x)
     ring,Z = Nemo.polynomial_ring(K,"Z";cached=false)
     stride = order+1
@@ -61,15 +65,15 @@ function _critical_series(c,x,y,order)
         if n>1
             Xv,Yv = X*V,Y*V
             for i in 1:n
-                Nemo.setcoeff!(X,lo+i,term(Xv,i)/((i-1)*ρ+(n-i)*(1-ρ)))
+                Nemo.setcoeff!(X,lo+i,term(Xv,i)/((i-1)*r+(n-i)*(1-ρ)))
             end
             for i in 0:n-1
-                Nemo.setcoeff!(Y,lo+i,-term(Yv,i)/(i*ρ+(n-i-1)*(1-ρ)))
+                Nemo.setcoeff!(Y,lo+i,-term(Yv,i)/(i*r+(n-i-1)*(1-ρ)))
             end
         end
         w = ρ+V
         if e isa Equation{3}
-            G = α*T*X+β*Y+γ*(T*X)^2+δ*Y^2
+            G = α*X+β*Y+γ*X^2+δ*Y^2
         elseif e isa Equation{5}
             Q = 1-trunc(X*Q)
             q = 1+X
@@ -81,7 +85,7 @@ function _critical_series(c,x,y,order)
                 trunc((X-1)*(1-Y)*S^2)*trunc(J)
         end
         for i in 0:n
-            Nemo.setcoeff!(V,lo+i,term(G,i)/(i*ρ+(n-i)*(1-ρ)))
+            Nemo.setcoeff!(V,lo+i,term(G,i)/(i*r+(n-i)*(1-ρ)))
         end
     end
     return Nemo.evaluate(X,one(x)), Nemo.evaluate(V,one(x))
@@ -100,7 +104,8 @@ function critical_state(c::CriticalChart,t;turns::Integer=0,order=nothing)
     z = K(t)
     x = c.amplitude*exp(ρ*(log(z)+2turns*K(im)*_pi(z)))
     y = z/x
-    μ = parent(real(ρ))(min(BigFloat(real(ρ),RoundDown),BigFloat(real(1-ρ),RoundDown)))
+    c.equation isa Equation{3} && (x *= z)
+    μ = parent(real(ρ))(min(BigFloat(real(_xpower(c)),RoundDown),BigFloat(real(1-ρ),RoundDown)))
     μ > 0 || throw(DomainError(ρ))
     s = 2
     a = _majorant(c,x,y,μ,s)
@@ -115,6 +120,7 @@ function critical_state(c::CriticalChart,t;turns::Integer=0,order=nothing)
     X,V = _critical_series(c,x,y,n)
     factor = parent(μ)(s)^(-n-1)
     X = _widen(X,a*factor)
+    c.equation isa Equation{3} && (X /= z)
     w = ρ+_widen(V,μ*factor/4)
     q = c.equation isa Equation{5} ? 1+X : X
     return (;value=q,derivative=X*w/z,scaled_derivative=X*w,offset=X,scale=s,order=n)
