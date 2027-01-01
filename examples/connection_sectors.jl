@@ -13,7 +13,7 @@ function check_sector(e,z,s)
 end
 s = (0,im-1//3,im,im,1//3)
 a = check_sector(PI(),-48,s)
-y = pi_tronquee(-48,1//3)
+y = pi_tronquee_ray(-48,1//3)
 @assert Nemo.contains_zero(a.value-y.value)
 @assert Nemo.contains_zero(a.derivative-y.derivative)
 check_sector(PII(0),48,(-1//2,1//2,0))
