@@ -12,3 +12,4 @@ The values come from the functions of the library in `lib/Painleve`. Every print
 - [Moments and quantiles of the Tracy–Widom distributions](tracy-widom-moments.md)
 - [Values of the named solutions at the origin](constants.md)
 - [The connection of the Ablowitz–Segur solutions](connection-ablowitz-segur.md)
+- [Poles of rational solutions of Painlevé II and IV](rational-poles.md)

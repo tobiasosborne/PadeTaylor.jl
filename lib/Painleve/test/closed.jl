@@ -23,6 +23,6 @@ end
     # The jet of a rational function has room for pairs of poles and zeros that cancel, and Newton's iteration does not settle at a cluster of them.
     u = pii_rational(3; T = BigFloat)
     cover!(u, Box(-big(5), 5, -big(5), 5))
-    @test length(poles(u)) == 9 && length(zeros(u)) == 8
+    @test length(poles(u)) == 9 && sum(f -> f.multiplicity, zeros(u)) == 8
     @test all(p -> abs(abs(p.residue) - 1) < 1e-60 && p.error < 1e-60, poles(u))
 end
