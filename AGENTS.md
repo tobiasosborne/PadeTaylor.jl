@@ -50,51 +50,51 @@ Quota and compute are weather, and so is which model does what. They are
 discussed at the start of a session and updated as it goes. Ask, or look with
 `scripts/quota`, before assuming.
 
-As last discussed, on 2027-01-01 at 02:40, for the night:
+As last discussed, on 2027-01-01 at 08:10, at the end of a night the owner was away:
 
-- **Quota.** The owner's word for the night: at or under pace on every vendor,
-  watched closely. `scripts/quota` shows the margin, and a positive margin is
-  room; `scripts/quota-watch` waits for a change that needs the orchestrator
-  and logs every reading to `~/.cache/pt-quality/orchestrator/quota.log`.
-  Codex was reset at 02:33 on 1 January: a new weekly window, shared with
-  another project, so its pace starts from nothing. The owner's word on it: no
-  Astra at `persistent` effort, which would use the window up; one Astra 6.3
-  at extra high, paused when it runs ahead of pace. Claude's pace gives 0.6
-  points an hour, which is less than one Opus 5.6 worker uses: Claude workers
-  run one at a time in stints of about half an hour, between pauses. Gemini's
-  weekly window has 3 points of room: no Gemini agents for now.
-- **Compute.** For this night, nine tenths of the machine: CPUs 3-31 and 35-63
-  and 100 GB, shared by everything this project runs. The other project still
-  runs on the rest and needs its memory, which is why the memory share stops at
-  100 GB. Afterwards it is half again (CPUs 16-31 and 48-63, 60 GB) unless the
-  owner says otherwise. `scripts/cap` runs a command inside the share: put it
+- **Quota.** The owner's word: at or under pace on every vendor, watched
+  closely. `scripts/quota` shows the margin, and a positive margin is room.
+  What the night measured, per agent: one Opus 5.6 worker with the
+  orchestrator's turns uses about 0.75 points of Claude's week an hour against
+  a pace of 0.6, so one worker runs and a second only when there are 2.5
+  points of room. One GPT-6.3 Astra at extra high uses a point of Codex's week
+  in about 55 minutes, three times pace, so it works in stints and pauses
+  when the window is over pace (no Astra at `persistent` effort: the owner's
+  word). One Gemini 4 Neon agent took a point of Gemini's week in five
+  minutes: no Gemini agents without the owner's say-so. T3 Code refreshes the
+  readings only while its window is in use, so at night the orchestrator
+  forces a refresh before it trusts one; `scripts/quota-watch` waits for a
+  change that needs the orchestrator, reads Codex's window from the live
+  session log, and logs every reading to
+  `~/.cache/pt-quality/orchestrator/quota.log`.
+- **Compute.** Since the night of 1 January, nine tenths of the machine: CPUs
+  3-31 and 35-63 and 100 GB, shared by everything this project runs, until
+  the owner says otherwise (before: CPUs 16-31 and 48-63, 60 GB). The other
+  project still runs on the rest and needs its memory, which is why the memory
+  share stops at 100 GB. `scripts/cap` runs a command inside the share: put it
   in front of every build, test and computation. It gives Julia 12 threads;
   `PT_CAP_THREADS=58` or `julia -t 58` gives one run the whole share. Every
   call of `scripts/cap` sets the memory limit again, so a worktree with an
   older copy puts the older limit back: merge `main` when the share changes.
-  Growth (`cover!`), `poles`, `defects` and reads of many points use every
-  thread, and the atlas does not depend on how many: ℘ over 100,425 poles
-  takes 53 s on 32 threads.
-- **Who does what.** Fable 5.2 owns the project and orchestrates through the
-  night. The goal is in `PRD.md`: the Painlevé Project. Padé charts contain
-  their poles (`DESIGN.md` §3): E1, E5's growth, L2, L4 and M2 (the
-  tritronquée from its asymptotics alone) are on `main`. One Opus 5.6 has S1,
-  the pole curves of the Airy edge, in hand. A second Opus 5.6 orchestrates
-  the launch design package with the owner's `design-package` skill, its child
-  agents one at a time: the atlas-sheets lead goes through to the package, and
-  from it come the README, the shaders of the web viewer and a print document
-  on the architecture. The test lanes run as systemd user units
+- **Who does what.** Fable 5.2 owns the project and orchestrates. The goal is
+  in `PRD.md`: the Painlevé Project. On `main` since the night: the Airy edge
+  with 1000 pole curves (S1), the general solutions of P III, P V and P VI on
+  their Riemann surfaces (L5), the connection maps of all six equations, a
+  theorem checked by Lean's kernel from a certificate that Julia writes (V2),
+  24 named solutions, and the launch design package (`design/package/`) with
+  the README, the web viewer and `docs/padetaylor-architecture.pdf` made from
+  it. One GPT-6.3 Astra (the prover) audits the stated errors with certified
+  charts, after two of them proved too small in the night. One Opus 5.6 (the
+  engine) takes zeros, the Hamiltonians and τ functions as atlases, and
+  Bäcklund transformations as maps on atlases. The design worker is done;
+  its leads 2 and 3 wait on the branch `t3/launch-design-package` for the
+  owner's word. Nothing that landed in the night has been attacked by another
+  model family (A2). The test lanes run as systemd user units
   (`pt-lane-julia`, `-lean`, `-examples`) and write to
-  `~/.cache/pt-quality/main/results.tsv`: started from a shell, they died
-  with the session, twice. They do not survive a restart of the machine
-  either: `~/.cache/pt-quality/main/start-lanes.sh` starts them again. The
-  machine was restarted at about 01:40 on 1 January, which also ended every
-  running computation and the orchestrator's `scripts/quota-watch`. Two `salvage/*` branches hold drafts that still
-  fail (the L1/L3 library, the `Twofold` jet). One GPT-6.3 Astra at extra high effort has the hardest open
-  problem, the connection problem as a computable function (`PRD.md`, goal
-  item 5). One Opus 5.6 takes the general solutions of P III, P V and P VI on
-  their Riemann surfaces (goal item 1), in turn with the design worker.
-  Gemini 4 Neon attacks what lands when its window has room.
+  `~/.cache/pt-quality/main/results.tsv`; they do not survive a restart of
+  the machine, and `~/.cache/pt-quality/main/start-lanes.sh` starts them
+  again. Two `salvage/*` branches hold drafts that still fail (the L1/L3
+  library, the `Twofold` jet).
 - **Scale.** The targets in `PLAN.md` are meant to be outrageous. In November
   the Riemann hypothesis was proved with 17 million lines of Lean, and Fermat's
   Last Theorem was formalised again in 29 hours. Nothing in this package is
