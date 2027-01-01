@@ -531,21 +531,9 @@ end
 
 # --- Tracy and Widom --------------------------------------------------------------
 
-"""
-    tracy_widom(β=2; region=Box(-10.0, 6.0, -2.0, 2.0), T=Float64, kwargs...)
-
-The distribution function of Tracy and Widom for the largest eigenvalue of a random matrix, `β = 1` (real symmetric) or `2` (Hermitian), as an atlas: an entire function, read by `F(x)`, with its complex zeros `zeros(F)` and its
-logarithmic derivative `hamiltonian(F)`. It is the `τ` function of the solution `q` of Hastings and McLeod, from
-
-    (log F₂)′ = q′² - x q² - q⁴,     (log F₁)′ = (q + (log F₂)′)/2,     F(+∞) = 1.
-
-`exp(-x³/24) F₁(x)` is Okamoto's `τ` of `-q`. For `β = 4` use `F₄ = (F₁ + F₂/F₁)/2`, whose argument some authors scale by `√2`.
-
-    F = tracy_widom(2)
-    F(-2.0)               # 0.4132241425
-"""
-function tracy_widom(β::Integer = 2; T::Type = Float64, region = Box(T(-10), T(6), T(-2), T(2)), kwargs...)
-    β in (1, 2) || throw(ArgumentError("β is 1 or 2. F₄ = (F₁ + F₂/F₁)/2."))
+# The entire function behind `tracy_widom(β)`, β = 1 or 2, as an atlas
+function _tracy_widom_atlas(β::Integer; T::Type = Float64, region = Box(T(-10), T(6), T(-2), T(2)), kwargs...)
+    β in (1, 2) || throw(ArgumentError("F₄ = (F₁ + F₂/F₁)/2 has poles where F₁ = 0. Use F₁ and F₂ for complex arguments."))
     A = hastings_mcleod(; T, kwargs...)
     # Out to where q is below the precision, so that F is 1 there
     far = T((-1.5log(Float64(eps(T))))^(2 / 3) + 1)

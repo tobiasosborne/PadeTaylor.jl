@@ -83,11 +83,25 @@ _store_line(u::Transcendent{Float64}) = (isempty(u.key) || (_save(u.key, _pack(u
 const _SHIPPED_ATLASES = Dict{String, Vector{UInt8}}()
 _atlas_key(u::Transcendent{T}) where {T} = string("atlas|", T, "|", u.key)
 _built(key) = string(key, "|", Base.module_build_id(@__MODULE__))
+# Serialization writes a pointer as null without a word, and the polynomials of Nemo hold some. This one refuses.
+mutable struct StrictSerializer{I <: IO} <: Serialization.AbstractSerializer
+    io::I
+    counter::Int
+    table::IdDict{Any, Any}
+    pending_refs::Vector{Int}
+    known_object_data::Dict{UInt64, Any}
+    version::Int
+end
+StrictSerializer(io) = StrictSerializer(io, 0, IdDict{Any, Any}(), Int[], Dict{UInt64, Any}(), Int(Serialization.ser_version))
+Serialization.serialize(::StrictSerializer, ::Ptr) = throw(ArgumentError("A pointer cannot be kept."))
 function _written(A::Atlas)
     io = IOBuffer()
+    s = StrictSerializer(io)
     try
-        serialize(io, A)
-    catch
+        Serialization.writeheader(s)
+        Serialization.serialize(s, A)
+    catch e
+        e isa Union{ArgumentError, ErrorException} || rethrow()
         return UInt8[]
     end
     return take!(io)

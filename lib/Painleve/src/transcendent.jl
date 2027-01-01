@@ -121,6 +121,13 @@ function PadeTaylor.cover!(u::Transcendent, target; maxcharts = REACH_CHARTS, kw
     haskey(u.memo, :moved) && return cover!(u.memo[:moved][1], target; maxcharts, kwargs...)
     return lock(u.lock) do
         B = _fork(atlas(u))
+        if haskey(u.memo, :source)
+            # An image grows with its source, which may know a law where the image does not.
+            Φ, v = u.memo[:source]
+            cover!(v, target; maxcharts, kwargs...)
+            n = length(atlas(v))
+            get(u.memo, :mapped, 0) == n || (B = map(Φ, atlas(v)); u.memo[:mapped] = n)
+        end
         report = cover!(B, target; maxcharts, kwargs...)
         @atomic u.atlas = B
         return report
@@ -317,7 +324,7 @@ function (s::States{W})(y) where {W}
     k = c isa Direct ? one(x) : speed(c, x)
     δu += abs(_narrow(imag(u)))
     # The point of a germ of a series is rounded to T.
-    chart isa PadeTaylor.PairChart || (δu += eps(typeof(δu)) * abs(_narrow(x)) * abs(_narrow(v)))
+    chart isa PadeTaylor.PairChart || _narrow(ζ) == ζ || (δu += eps(typeof(δu)) * abs(_narrow(x)) * abs(_narrow(v)))
     return real(u), real(v) / k, δu, δv / abs(_narrow(k))
 end
 function _line_poles(A::Atlas, coordinate, a, b, θ = 0.0)
@@ -396,7 +403,11 @@ function _wide_read(u::Transcendent, x)
     u(x) # the table may have to grow
     l = u.line
     for t in (l.left, l.right)
-        x in t && return t isa LawTail ? t.states(x) : (_state(t, x)..., _errors(t, x)...)
+        x in t || continue
+        t isa LawTail && return t.states(x)
+        # The same series as a chart of the atlas is wide.
+        t isa AlgebraicTail && u.coordinate isa Direct && !haskey(u.memo, :moved) && complex(x) in atlas(u) && break
+        return (_state(t, x)..., _errors(t, x)...)
     end
     for (a, b, states, _) in _better(u)
         a <= x <= b && return states(x)

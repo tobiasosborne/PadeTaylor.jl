@@ -160,6 +160,8 @@ derivatives(c::Chart, z, d::Val) = derivatives(c.approximant, z, d)
 singularities(c::Chart) = singularities(c.approximant)
 functionzeros(c::Chart) = functionzeros(c.approximant)
 
+_narrowed(::Disc{T}, z) where {T} = Complex{T}(z)
+_narrowed(_, z) = z
 """
     germ_at(problem, chart, z; sheet)
 
@@ -167,7 +169,8 @@ Recover a germ, with physical derivatives, for continuation at z. By default
 transport the chart label to z, accounting for any crossed cuts.
 """
 function germ_at(eq, c::Chart, z; sheet=_sheet_at(c, z))
-    return Germ(z, state(eq, c, z); error=error_at(c, z), sheet)
+    # The estimates of a chart are made for numbers of its own type.
+    return Germ(z, state(eq, c, z); error=error_at(c, z isa Complex ? _narrowed(c.domain, z) : z), sheet)
 end
 state(::ODE{D}, c::Chart, z) where {D} = derivatives(c, z, Val(D))
 state(::System, c::Chart, z) = Tuple(c(z))
