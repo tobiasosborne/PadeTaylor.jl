@@ -94,6 +94,7 @@ Base.broadcastable(u::Transcendent) = Ref(u)
 The [`Atlas`](@ref) behind `u` as it is now. It is built at the first call and grows with `u`.
 """
 function atlas(u::Transcendent)
+    haskey(u.memo, :moved) && return atlas(u.memo[:moved][1])
     A = @atomic u.atlas
     isnothing(A) || return A
     return lock(u.lock) do
@@ -117,6 +118,7 @@ const REACH_CHARTS = 4000 # about half a minute
 Grow the atlas of `u` over a region, as for an [`Atlas`](@ref). Returns the report.
 """
 function PadeTaylor.cover!(u::Transcendent, target; maxcharts = REACH_CHARTS, kwargs...)
+    haskey(u.memo, :moved) && return cover!(u.memo[:moved][1], target; maxcharts, kwargs...)
     return lock(u.lock) do
         B = _fork(atlas(u))
         report = cover!(B, target; maxcharts, kwargs...)
@@ -440,6 +442,7 @@ function _charts_between(A, a, b)
 end
 function _add!(edges, pieces, u::Transcendent{T}, a::T, b::T, side) where {T}
     c, θ = u.coordinate, _shift(u)
+    singular = c isa Exponential ? (zero(T),) : c isa Logistic ? (zero(T), one(T)) : ()
     p, q = T.(real.(_wide_place.(Ref(c), (a, b))))
     p, q = minmax(p, q)
     # Two charts cover about three radii of a line, and among poles they get smaller on the way out.
@@ -453,7 +456,7 @@ function _add!(edges, pieces, u::Transcendent{T}, a::T, b::T, side) where {T}
     report = cover!(u, Segment(complex(p, θ), complex(q, θ)))
     A = atlas(u)
     if report.covered
-        _tabulate!(edges, pieces, _states(A, c), a, b, _line_poles(A, c, a, b, θ); width = min(T(1 // 2), (b - a) / 2))
+        _tabulate!(edges, pieces, _states(A, c), a, b, _line_poles(A, c, a, b, θ); width = min(T(1 // 2), (b - a) / 2), singular)
         return
     end
     # As far as the charts go from the side of the table
@@ -465,8 +468,8 @@ function _add!(edges, pieces, u::Transcendent{T}, a::T, b::T, side) where {T}
     end
     x = T(real(position(c, complex(ζ, θ))))
     if abs(ζ - from) > 0.1
-        side > 0 ? _tabulate!(edges, pieces, _states(A, c), a, x, _line_poles(A, c, a, x, θ); width = (x - a) / 8) :
-                   _tabulate!(edges, pieces, _states(A, c), x, b, _line_poles(A, c, x, b, θ); width = (b - x) / 8)
+        side > 0 ? _tabulate!(edges, pieces, _states(A, c), a, x, _line_poles(A, c, a, x, θ); width = (x - a) / 8, singular) :
+                   _tabulate!(edges, pieces, _states(A, c), x, b, _line_poles(A, c, x, b, θ); width = (b - x) / 8, singular)
     else
         push!(edges, side > 0 ? a : b)
     end
@@ -482,6 +485,9 @@ function _first_line(u::Transcendent{T}) where {T}
     x = T(get(u.memo, :at, c isa Direct ? 0.0 : 0.5))
     a = isinf(lo) ? x - T(1) : lo + (x - lo) / 2
     b = isinf(hi) ? x + T(1) : hi + (x - hi) / 2
+    # As far to both sides in the coordinate
+    isfinite(lo) && (b = min(b, lo + 4(x - lo)))
+    isfinite(hi) && (a = max(a, hi - 4(hi - x)))
     isempty(better) || ((a, b) = (min(a, T(better[1][1])), max(b, T(better[end][2]))))
     left isa Union{NoTail, LawTail} || (a = _inner(left, -1))
     right isa Union{NoTail, LawTail} || (b = _inner(right, 1))
@@ -510,8 +516,22 @@ end
 The poles and zeros in the atlas as it is now, in the variable of the equation. Grow it first with [`cover!`](@ref). For P III, P V and P VI, whose atlas has the coordinate `log z` or `log(z/(1 - z))`,
 these are the ones on the principal sheet. `poles(atlas(u))` has those of all sheets that the atlas reaches, in its coordinate.
 """
-PadeTaylor.poles(u::Transcendent; kwargs...) = _outside(u.coordinate, poles(atlas(u); kwargs...), -1)
-Base.zeros(u::Transcendent; kwargs...) = _outside(u.coordinate, zeros(atlas(u); kwargs...), 1)
+function PadeTaylor.poles(u::Transcendent; kwargs...)
+    haskey(u.memo, :moved) || return _outside(u.coordinate, poles(atlas(u); kwargs...), -1)
+    v, m = u.memo[:moved]
+    return map(poles(v; kwargs...)) do f
+        w = f.location
+        z = _moved(m, w)
+        # u = a + b v, and w - w₀ = d (z - z₀)(1 - (z - z₀)/z₀ + …) for the inverse, with z₀ - 1 for the quotient
+        b, d, s = m isa Inverse ? (z, -w^2, 3) : (1 - z, -(w - 1)^2, -3)
+        r = b * f.residue / d + (f.multiplicity == 2 ? s * f.leading / d^2 : zero(d))
+        typeof(f)(z, f.multiplicity, b * f.leading / d^f.multiplicity, r, f.error / abs(d), f.small_residue, f.near_zero, f.extrapolated, f.uncertain, f.supported)
+    end
+end
+function Base.zeros(u::Transcendent; value = 0, kwargs...)
+    haskey(u.memo, :moved) || return _outside(u.coordinate, zeros(atlas(u); value, kwargs...), 1)
+    throw(ArgumentError("The atlas is one of z ↦ $(u.memo[:moved][2] isa Inverse ? "z u(1/z)" : "a quotient of u"). Give the solution at a point of (0, 1)."))
+end
 _outside(::Direct, fs, side) = fs
 function _outside(c::Coordinate, fs, side)
     return map(filter(f -> -π < imag(f.location) <= π, fs)) do f
@@ -549,29 +569,101 @@ and `PVI(α, β, γ, δ)`. For P III and P V the branch is that of `log z`, and 
     u(1.5), u'(1.5)
     poles(u)
 """
-function painleve(e::Equation{K}, z::Number, (u, v)::NTuple{2, Number}; T::Type = Float64, tol = T === Float64 ? 1e-12 : T(10)^-30, kwargs...) where {K}
+function painleve(e::Equation{K}, z::Number, (u, v)::NTuple{2, Number}; T::Type = Float64, tol = T === Float64 ? 1e-12 : T(10)^-30, error = (0, 0), kwargs...) where {K}
     coordinate(e) isa Direct || throw(ArgumentError("Give the equation in z itself."))
     c = K in (3, 5) ? Exponential() : K == 6 ? Logistic() : Direct()
     f = _plain(c isa Direct ? e : incoordinate(e, c))
     real_data = all(isreal, (z, u, v, parameters(e)...))
     name = "painleve($(_shown(e)), $z, ($u, $v))"
-    W = typeof(PadeTaylor._widen(one(T)))
+    K == 6 && isreal(z) && !(0 <= real(z) <= 1) && return _pvi_outside(e, real(z), (u, v), name; T, tol, error, kwargs...)
+    W = _widen_real(T)
     build = function ()
         w = complex(W(real(z)), W(imag(z)))
         ζ = _wide_place(c, iszero(imag(w)) ? real(w) : w)
         ζ₀ = Complex{T}(_narrow(ζ))
-        s = (complex(W(real(u)), W(imag(u))), complex(W(real(v)), W(imag(v))) * (c isa Direct ? 1 : speed(c, w)))
+        k = c isa Direct ? one(w) : speed(c, w)
+        s = (complex(W(real(u)), W(imag(u))), complex(W(real(v)), W(imag(v))) * k)
+        given = T.((error[1], error[2] * abs(_narrow(k))))
         # log z is rounded to a number of the atlas, and the state moves with it.
         δ = c isa Direct ? zero(ζ) : ζ₀ - ζ
         if !iszero(δ)
             j = PadeTaylor.jet(ODE(f), ζ, s, one(W), 4)
             s = (evalpoly(δ, j.coefficients), evalpoly(δ, derivative(j).coefficients))
         end
-        return Atlas(ODE(f), Germ(ζ₀, s; error = T.(4 .* eps(W) .* abs.(s))); tol = T(tol), scale = one(T), kwargs...)
+        # Continuation needs room above the errors that it starts with.
+        room = iszero(maximum(given)) ? (;) : (; germ_tol = clamp(1000maximum(given), T(tol)^2, T(tol) / 100))
+        return Atlas(ODE(f), Germ(ζ₀, s; error = given .+ T.(4 .* eps(W) .* abs.(s))); tol = T(tol), scale = one(T), room..., kwargs...)
     end
     key = "$name|$(typeof.((z, u, v)))|$tol|$(Tuple(kwargs))"
-    return Transcendent{T}(build, name; coordinate = c, isreal = real_data, at = real(z), key)
+    self = Ref{Any}()
+    ends = K == 6 ? _pvi_ends(self, e, T) : Ends()
+    self[] = Transcendent{T}(build, name; ends, coordinate = c, isreal = real_data, at = real(z), key = error == (0, 0) ? key : "")
+    return self[]
 end
+
+# The symmetries of P VI that permute 0, 1 and ∞ (https://dlmf.nist.gov/32.7.vii), as maps to a solution v at w:
+#     Inverse:  w = 1/z,        u(z) = z v(w)
+#     Quotient: w = z/(z - 1),  u(z) = z - (z - 1) v(w)
+struct Inverse end
+struct Quotient end
+_half(x) = x isa Union{Integer, Rational} ? 1 // 2 : oftype(x, 0.5)
+_moved(::Inverse, e::Equation{6}) = ((α, β, γ, δ) = parameters(e); PVI(α, β, _half(δ) - δ, _half(γ) - γ))
+_moved(::Quotient, e::Equation{6}) = ((α, β, γ, δ) = parameters(e); PVI(α, δ - _half(δ), γ, β + _half(β)))
+_inv(z) = conj(z) / abs2(z)
+_moved(::Inverse, z::Number) = _inv(z)
+_moved(::Quotient, z::Number) = z * _inv(z - 1)
+# The state (u, u′) at z to (v, v′) at w. Both maps are their own inverses.
+_moved(::Inverse, z, (u, v)) = (u * _inv(z), u - z * v)
+_moved(::Quotient, z, (u, v)) = ((z - u) * _inv(z - 1), (z - 1) * (v - 1) + z - u)
+# An error of the state likewise
+_moved_error(::Inverse, z, (a, b)) = (a / abs(z), a + abs(z) * b)
+_moved_error(::Quotient, z, (a, b)) = (a / abs(z - 1), a + abs(z - 1) * b)
+# (u, u′, δu, δu′) at z, where u is v moved by m
+function _through(v::Transcendent{T}, m, z) where {T}
+    w = _moved(m, z)
+    s = derivatives(v, w, Val(2))
+    a, b = _moved(m, w, s)
+    δ = PadeTaylor.error_at(v, w)
+    size = max(one(T), abs(s[2])) # of the slope, for the error of it, which has no estimate of its own here
+    e, f = _moved_error(m, w, (δ + 2eps(T) * (abs(s[1]) + abs(w * s[2])), δ * size + 4eps(T) * size))
+    return a, b, e, f
+end
+
+# A solution that is given at a real z > 1 or z < 0 is best seen from there: cut along (-∞, 1] or [0, ∞), not along (1, ∞) and (-∞, 0).
+# One of the symmetries takes the interval to (0, 1) and its ends to 0 and 1.
+function _pvi_outside(e, z, state, name; T, error, kwargs...)
+    m = z > 1 ? Inverse() : Quotient()
+    v = painleve(_moved(m, e), _moved(m, z), _moved(m, z, state); T, error = _moved_error(m, z, error), kwargs...)
+    lo, hi = z > 1 ? (one(T), T(Inf)) : (T(-Inf), zero(T))
+    tail = LawTail{T}(lo, hi, x -> _through(v, m, T(x)))
+    u = Transcendent{T}(() -> atlas(v), name; ends = Ends(; left = tail, right = tail, law = (z, turns) -> _through(v, m, Complex{T}(z))),
+        coordinate = Logistic(), isreal = isreal(v), at = z)
+    u.memo[:moved] = (v, m)
+    return u
+end
+
+# In log(z/(1 - z)) the point z = ∞ is at ±iπ, and charts shrink towards it. So far out a solution u of P VI is read by the inverse, where that is w = 0.
+const PVI_FAR = 30
+function _pvi_ends(self, e, ::Type{T}) where {T}
+    far(z) = _once() do
+        u = self[]
+        ζ = _place(u, z, 0)
+        cover!(u, Point(ζ))
+        A = atlas(u)
+        ζ in A || throw(OutOfReach(u.name, z, "the accumulated error reaches the tolerance on the way."))
+        w = complex(zero(_widen_real(T)), _widen_real(T)(imag(z)))
+        g = germ_at(A.problem, A[owner(A, ζ)], _wide_place(u.coordinate, w))
+        L = PadeTaylor._error_factor(g.error, 2)
+        k = speed(u.coordinate, w)
+        δ = Tuple(sqrt(sum(abs2, @view L[i, :])) for i in 1:2)
+        a, b = Tuple(g.state)
+        painleve(_moved(Inverse(), e), _inv(w), _moved(Inverse(), w, (a, b * _inv(k))); T, tol = A.tol, error = _moved_error(Inverse(), z, (δ[1], δ[2] / abs(_narrow(k)))))
+    end
+    above, below = far(Complex{T}(PVI_FAR * im)), far(Complex{T}(-PVI_FAR * im))
+    law(z, turns) = abs(z) > PVI_FAR && iszero(turns) ? _through(imag(z) >= 0 ? above() : below(), Inverse(), Complex{T}(z)) : nothing
+    return Ends(; law)
+end
+_widen_real(::Type{T}) where {T} = typeof(PadeTaylor._widen(one(T)))
 _shown(e::Equation{K}) where {K} = "P" * label(K) * "(" * join(parameters(e), ", ") * ")"
 
 # --- Named solutions -------------------------------------------------------------

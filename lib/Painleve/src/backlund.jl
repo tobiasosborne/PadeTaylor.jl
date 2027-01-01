@@ -493,10 +493,32 @@ function Base.map(Φ::Backlund, A::Atlas; equation = _equation_of(A), tasks::Int
     end
     return B
 end
-"The image of a [`Transcendent`](@ref) is one, real where `u` and the parameters are."
+"""
+    map(Φ::Backlund, u::Transcendent)
+
+The image as a [`Transcendent`](@ref), real where `u` and the parameters are. Where a law holds `u` at an end of the real line, the image is read through it.
+"""
 function Base.map(Φ::Backlund, u::Transcendent{T}; kwargs...) where {T}
     at = get(u.memo, :at, nothing)
-    return Transcendent{T}(() -> map(Φ, atlas(u); kwargs...), "map($Φ, $u)"; coordinate = u.coordinate, isreal = isreal(u) && all(isreal, parameters(Equation(Φ.target))), at)
+    f = Equation(Φ.source)
+    L = typeof(PadeTaylor._widen(one(T)))
+    # Transformations cancel leading terms, so this takes wide states.
+    function states(x)
+        a, b, δa, δb = _wide_read(u, x)
+        C = complex(L)
+        v, columns = _pushed(Φ, C(x), (C(a), C(b)), C[δa 0; 0 δb])
+        δ = [sum(c -> abs(_narrow(c[i])), columns) + 1e-3eps(T) * abs(_narrow(v[i])) for i in 1:2]
+        return real(v[1]), real(v[2]), δ[1], δ[2]
+    end
+    tail(side) = function (::Type{T}) where {T}
+        u.coordinate isa Direct && isreal(u) || return nothing
+        t = _tails(u)[side < 0 ? 1 : 2]
+        t isa Union{AlgebraicTail, LawTail} || return nothing
+        x = _inner(t, side)
+        return side < 0 ? LawTail{T}(T(-Inf), x, states) : LawTail{T}(x, T(Inf), states)
+    end
+    real_image = isreal(u) && all(isreal, parameters(Equation(Φ.target)))
+    return Transcendent{T}(() -> map(Φ, atlas(u); kwargs...), "map($Φ, $u)"; ends = Ends(; left = tail(-1), right = tail(1)), coordinate = u.coordinate, isreal = real_image, at)
 end
 # The Padé charts of A that contain w, the one in which it lies deepest first
 function _nearest_sources(A, w, sheet)

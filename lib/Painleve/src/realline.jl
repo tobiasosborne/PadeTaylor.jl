@@ -291,17 +291,19 @@ end
 
 Append pieces that cover `[a, b]`. The width adapts to the solution.
 """
-function _tabulate!(edges::Vector{T}, pieces, states, a::T, b::T, poles; width = T(1 // 2), rel = false) where {T}
+function _tabulate!(edges::Vector{T}, pieces, states, a::T, b::T, poles; width = T(1 // 2), rel = false, singular = ()) where {T}
     isempty(edges) && push!(edges, a)
-    x, w = a, width
+    # Next to a fixed singularity pieces are as short as the distance to it.
+    room(x) = minimum(s -> abs(x - s) / 2, singular; init = width)
+    x, w = a, room(a)
     while x < b
         y = x + w >= b - w / 8 ? b : x + w
         near = filter(p -> x - 20(y - x) < p[1] < y + 20(y - x), poles)
         # A piece that is tiny by now is taken as it is, with the error that it states.
-        p = _fit(states, x, y, near, rel, w < 1e-4 * width)
+        p = _fit(states, x, y, near, rel, w < 1e-4 * room(x))
         if isnothing(p)
             w = (y - x) * T(3 // 4)
-            w > 1e-9 * width || error("No piece of the real line fits at $x.")
+            w > 1e-9 * room(x) || error("No piece of the real line fits at $x.")
             continue
         end
         push!(pieces, p)
