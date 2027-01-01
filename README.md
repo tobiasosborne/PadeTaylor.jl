@@ -45,6 +45,24 @@ The last four lines give
 
 and the atlas has 2107 charts.
 
+## A name and a number
+
+The Painlevé transcendents have names and are read like Bessel functions. This is [lib/Painleve](lib/Painleve/):
+
+```julia
+using Painleve
+
+u = hastings_mcleod()
+u(-3.2)                                     # 1.259219663893955
+u'(-3.2)                                    # the derivative
+value_and_error(u, -3.2)
+u(-1e6)                                     # 707.1067811865476, from the law at infinity
+painleve(PIV(0.3, -0.5), 0, (0.4, 0.2))(1.2)  # the solution with u(0) = 0.4, u′(0) = 0.2
+tracy_widom(2)(-2.0)                        # 0.4132241425051225
+```
+
+A read on the real line takes about 10 ns. The DLMF has no numerical tables for these functions, so [here are some](docs/tables/README.md).
+
 ## A chart states its error
 
 <picture>
@@ -121,6 +139,7 @@ and their special solutions live in [lib/Painleve](lib/Painleve/), which is not 
 | [DESIGN.md](DESIGN.md) | the concepts, the calculus of charts, the error model |
 | [The architecture, in nine pages](docs/padetaylor-architecture.pdf) | how an atlas grows, reads and checks itself, with figures (PDF, 7 MB) |
 | [PLAN.md](PLAN.md) | the capabilities, the targets and what each one measured |
+| [docs/tables/](docs/tables/README.md) | tables of the Painlevé transcendents: values, poles, zeros, connection constants |
 | [lean/](lean/) | the mathematics, machine-checked |
 | [web/](web/) | the viewer, and how its data are made |
 | [design/package/](design/package/DESIGN.md) | how the figures are drawn |

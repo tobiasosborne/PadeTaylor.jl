@@ -429,7 +429,20 @@ plane without them. There they are meromorphic, so the atlas needs no new kind o
   negative powers measure the noise. A pair's own error is as analytic as the solution, so no coefficient shows it: the pair's stated error at the edge is carried through the derivative of the density.
 - **Where τ vanishes.** At the poles of `u` with residue of one sign for P II and P IV, at all for P I, at zeros of `u` for P III, at `u = 1` for P V and at `u = z` for P VI.
 - **Constants.** They are joined from chart to chart, always onwards from the chart whose constant is known best. On P VI they are carried over the sides of the sheets, and a turn multiplies `τ` by a constant.
-- `hamiltonian(T)` is `(log τ)′` as a pair of entire functions, read on the sphere. `tracy_widom(β)` is the same construction on the solution of Hastings and McLeod.
+- `hamiltonian(T)` is `(log τ)′` as a pair of entire functions, read on the sphere. `tracy_widom(β)` is the same construction on the solution of Hastings and McLeod for
+  complex arguments; on the real line its values come from a table, next section.
+
+### A transcendent as a function
+
+`hastings_mcleod()(-3.2)` is a `Transcendent`. It is an atlas, built when a complex argument asks for it, and a table for the real line.
+
+- **Pieces.** The table cuts the line into intervals. On each `u = N(s) / (x - p)^m`, one polynomial over the power of its nearest pole `p`, or `m = 0`. It is fitted to states that the charts give in twice
+  the working precision, and carries the error of the value and of the slope at distance `ρ` from the pole. `x - p` is formed with the pole in two parts, so a value next to a pole keeps its digits; so near
+  that `x` cannot be told from `p`, it is infinite. A read finds its piece through a grid of equal bins and takes about 10 ns, a quarter of `besselj(0, x)`.
+- **Tails.** Beyond the pieces stands the law at that end: a power series in `1/x`, the series of `Ai`, or the waves of a solution that oscillates, whose amplitude and phase are fitted far out. The table grows by
+  itself up to where a law takes over. If there is none, as in a pole field that goes on for ever, a read far out is an `OutOfReach`, which says so.
+- **Stored.** Tables and first charts are kept on disk. The key holds the code of both packages, the version of Julia, and every parameter with its type. Those of the solutions without parameters are in the package image.
+- **Out to infinity.** `cover!(A, Outwards(r, α, β))` covers a sector from `r` outwards: the series at infinity hold all but a bounded part, and growth does the rest. A direction with poles all the way is refused by name.
 
 ### Bäcklund transformations
 

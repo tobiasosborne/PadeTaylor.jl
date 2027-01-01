@@ -23,10 +23,11 @@ Done means all of the following. The letters and numbers are the targets of `PLA
    asymptotic law, a boundary condition, a formula in special functions) and never by pasted
    numbers. (L1, L2, L4, M1, M2, R2, S1.)
 3. **Out to infinity.** Charts from the expansion at infinity in every sector where a solution has
-   no poles, so that a region may be unbounded. (M2 has it for one solution.)
+   no poles, so that a region may be unbounded. (M2, L8: every named solution is read out to infinity
+   on the real line, and `cover!` takes `Outwards(r, α, β)`.)
 4. **What one asks of a special function.** The value and the derivative at any point; the poles
    and zeros in a region, with residues; the τ function and the Hamiltonian; fast reads on the real
-   line and on grids. (E5; τ in L1.)
+   line and on grids. (E5; τ in L1; the fast reads in L8.)
 5. **The connection problem as a function.** From the data of a solution at one end (its
    asymptotic parameters, its monodromy or Stokes data) to its data at the other, checked against
    the known connection formulae. (M3 has the Stokes constant of P I. The connection maps are K1 to K4.)
@@ -36,7 +37,8 @@ Done means all of the following. The letters and numbers are the targets of `PLA
    no stated error is below the true one. (E3, A2.)
 8. **Use.** A library with these names, documented and registered; tables of the kind the DLMF has
    for the classical functions (poles, zeros, connection constants), generated from atlases; the
-   [web viewer](https://tobiasosborne.github.io/PadeTaylor.jl/) as its gallery. (No targets yet.)
+   [web viewer](https://tobiasosborne.github.io/PadeTaylor.jl/) as its gallery. (L8. The [tables](docs/tables/README.md) are there; the documentation site and the
+   registration wait for the owner.)
 
 ## Stretch goals
 
