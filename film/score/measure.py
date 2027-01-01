@@ -69,6 +69,15 @@ for key, start, end in [("taylor_rings",4,6), ("chart_plates",6,10), ("first_cha
     times = [t for t,_ in starts if start <= t < end]
     if len(times) != len(cues[key]) or not np.allclose(times, cues[key], rtol=0, atol=.00006):
         raise SystemExit(f"MIDI mismatch at {key}")
+# The camera crosses one pole per semiquaver, with one bass per bar.
+flight = [(t,k) for t,k in starts if 30 <= t < 36]
+right = [(t,k) for t,k in flight if k >= 60]
+left = [(t,k) for t,k in flight if k < 60]
+if (len(right) != 36 or len(left) != 3 or
+        not np.allclose([t for t,_ in right], 30+np.arange(36)/6, rtol=0, atol=.00006) or
+        not np.allclose([t for t,_ in left], [30,32,34], rtol=0, atol=.00006) or
+        [k for _,k in right] != [k for _,k in right[:4]]*9):
+    raise SystemExit("Flight does not track the pole lattice")
 edges = cues["generations"]+[round(cues["generations"][0]+5*cues["beat"],4)]
 counts = [sum(a<=t<b for t,_ in starts) for a,b in zip(edges,edges[1:])]
 ok &= counts == [1,3,9,27,81]

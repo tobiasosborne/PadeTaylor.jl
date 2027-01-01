@@ -14,7 +14,7 @@ HERE = Path(__file__).resolve().parent
 CUE = json.loads((HERE.parent/"cues.json").read_text())
 BEAT = CUE["beat"]
 CELL = (0, 0, 1, 7, 4, 2)   # ré, ré, mi bémol, la, fa dièse, mi
-PARTS = dict(piano=0, harp=46, glock=10, timpani=47)
+PARTS = dict(piano=0, harp=46, violin=48, viola=41, cello=42, glock=10, timpani=47)
 
 
 @dataclass
@@ -52,30 +52,6 @@ def roll(t, keys, length, v, spread=.030):
         weight = -3 if i == 0 else 0 if i == len(keys)-1 else -23
         dt = spread*i/(len(keys)-1)
         play(t+dt, key, length-dt, v+weight, touch=-7 if weight < -5 else 0)
-
-
-# The hand spends a little longer on the first finger and slips over
-# the thumb. All the players share the same pulse. The next beat is fixed.
-def gesture(start, j, count):
-    beat, finger = divmod(j, count)
-    t = start + beat*BEAT
-    last = round(t/BEAT) % 3 == 2 and t < 55
-    u = finger/count
-    drift = (.013 + .005*sin(4*t))*sin(2*pi*u)
-    if finger:
-        drift += player.uniform(-.004,.004)
-        if last:
-            drift -= .032*u*u
-    weight = {
-        2: (4,-5),
-        3: (9,-9,-3),
-        4: (9,-6,2,-10),
-        5: (9,-6,-2,4,-10),
-        6: (9,-5,-9,5,-3,-7),
-        9: (7,-6,-3,4,-8,0,6,-3,-7),
-    }[count][finger]
-    lift = last and finger == count-1
-    return t + u*BEAT + drift, weight-(5 if lift else 0), .54 if lift else 1
 
 
 # I. Seul. The initial D, doubled down into the body of the piano.
@@ -173,43 +149,34 @@ for i, key in enumerate(CELL):
     play(26+i*BEAT, 62+key, [.41,.57,.65,.73,.60,.36][i],
          [29,22,25,32,25,19][i], free=True, touch=-13)
 
-# V. Très vif. Three trajectories. An upward fan in D, descending
-# chromatic thirds over F, then an octatonic crossing over B flat.
-for bar, root in enumerate((38,41,34)):
-    start = 30+bar*2
-    play(start, root, .72, 89+bar*4, "timpani")
-    for j, x in enumerate(CELL):
-        t, weight, length = gesture(start,j,2)
-        v = [98,73,84,101,83,74][j]+bar*3+weight
-        play(t, root+x, .239*length, v)
-        play(t+.013, root+x+12, .215*length, v-18, touch=-10)
-    for beat in range(3):
-        sustain(start+beat*BEAT+.025, start+beat*BEAT+(.35 if beat==2 else .52), [76,65,82][bar])
+# V. Très égal. A pole crosses the frame on each stroke. Keep the
+# right hand and its fingering unchanged. Only the bass climbs D–E–F♯.
+for bar, bass in enumerate((38,40,42)):
+    start = 30+2*bar
+    notes.append(Note("piano", start, bass, 1.60, 93+2*bar, -7))
+    for i in range(12):
+        finger = i%4
+        key = (74,69,78,76)[finger]
+        v = (112,94,108,99)[finger]+2*bar
+        notes.append(Note("piano", start+i/6, key, .136, v, -6))
 
-for j, k in enumerate([62,69,73,76,81,78,76,81,85,88,90,93]):
-    t, weight, length = gesture(30,j,4)
-    play(t, k, .17*length, 74+j*1.6+weight, touch=-6)
-    if j%3 != 2:
-        play(t+1/12, k-7, .23*length, 63+j+weight, "harp")
-for j, k in enumerate([92,91,89,86,85,83,80,79,77]):
-    t, weight, length = gesture(32,j,3)
-    play(t, k, .19*length, 96-j*1.5+weight)
-    play(t+.016, k-(3+j%2), .17*length, 73-j+weight, touch=-10)
-    if j < 8:
-        play(t+1/9, k-12, .18, 74-j+weight, "harp")
-# Lift the hand two pulses early to clear the stair's first downbeat.
-for j, k in enumerate([70,73,76,79,82,85,88,87,84,81,78,75,72,69,66,63]):
-    t, weight, length = gesture(34,j,6)
-    play(t, k, .115*length, 82+13*sin(j*pi/18)+weight)
-    if j%2 == 0:
-        play(t+.012, 144-k, .16, 77+weight, "harp")
+# Violin and cello prepare the same two desks that open out in the
+# relief. The viola enters between them, the high violin takes over at 44.
+play(42, 38, 2.14, 53, "cello")
+play(42, 66, 2.09, 49, "violin")
 
-# VI. Escalier. Change from running triplets to a suspended, dotted
+# Restart the approved performance at the stair. Its last reverberations
+# still reach the disc. 830 draws precede this bar in the 6c0b4ea take.
+player = Random(95627)
+for _ in range(830):
+    player.random()
+
+# VI. Escalier. Change from even semiquavers to a suspended, dotted
 # rhythm, alternating two groups of three against three pairs in the harp.
 for turn, start in enumerate(CUE["turns"][:-1]):
     root = 62+turn*4
     low = 50-8*turn
-    roll(start, [low,low+7,root-4,root], .38, 106+turn*3, .015)
+    roll(start, [low,low+7,root-4,root], .38, 100+turn*4, .019)
     play(start, root+24, .93, 75+turn*3, "glock")
     for j in range(1,6):
         t = start+[0,.45,.62,1,1.44,1.63][j]
@@ -222,18 +189,18 @@ for turn, start in enumerate(CUE["turns"][:-1]):
     sustain(start+.02, start+.78, 93)
     sustain(start+1.02, start+1.78, 71)
 
-# Seven entries. Long notes pass between the two hands and the harp.
+# Seven lines take their places above the held D and F sharp.
 roll(42, [38,50,57,66], .55, 102, .023)
 play(42, 38, 1.14, 97, "timpani")
 play(42.006, 81, .93, 82, "harp")
 voices = [
     ("piano",  [74,74,75,81,78,76], 109),
     ("piano",  [38,38,39,45,42,38], 83),
-    ("piano",  [57,55], 62),
+    ("viola",  [57,55], 70),
     ("harp",   [66,66,67,73,70,69], 84),
     ("piano",  [78,78,77,71,74,78], 81),
     ("harp",   [50,50,51,57,54,48], 78),
-    ("harp",   [81,80], 82),
+    ("violin", [81,80], 69),
 ]
 for start, (part, line, strength) in zip(CUE["branches"],voices):
     for j, key in enumerate(line):
@@ -251,12 +218,12 @@ for i in range(5):
 for generation, start in enumerate(CUE["generations"]):
     n = min(9, 3**generation)
     for j in range(n):
-        t, weight, length = gesture(start,j,n) if n==9 else (start+j*BEAT/n, [6,-6,0][j], 1)
+        t = start+j*BEAT/n
         index = [0,1,4,13,22][generation]+j
         up = 74+CELL[index%6]
         down = 56-CELL[(index-3)%6]
-        v = [91,83,86,84,78][generation]+weight
-        play(t, up, .85*length*BEAT/n, v, touch=-8)
+        v = [91,83,86,84,78][generation]+[6,-6,0][j%3]
+        play(t, up, .85*BEAT/n, v, touch=-8)
         if generation >= 3:
             play(t+.004, down, .095, v-11, touch=-7)
             play(t+.009, up-7, .16, v-24, "harp")
@@ -268,9 +235,9 @@ for generation, start in enumerate(CUE["generations"]):
 
 # One beat to gather the two hands into the same register before the rise.
 for j, k in enumerate([86,81,78,76,75,73]):
-    t, weight, length = gesture(46+5*BEAT,j,6)
-    play(t, k, .126*length, 84-j*3+weight, touch=-6)
-    play(t+.011, 128-k, .107*length, 74-j*3+weight, touch=-8)
+    t = 46+(5+j/6)*BEAT
+    play(t, k, .126, 84-j*3, touch=-6)
+    play(t+.011, 128-k, .107, 74-j*3, touch=-8)
 
 # VIII. Relief. The lower hand answers three pulses late in inversion
 # on Ab against D. Shorten the pulse each bar, four, five, six to a beat.
@@ -281,34 +248,33 @@ for beat in range(9):
     division = 4+beat//3
     top = [74,74,76,78,78,80,82,84,86][beat]
     bass = [56,56,54,52,52,50,48,46,44][beat]
-    strength = [84,96,90,89,96,98,98,104,121][beat]
+    strength = [87,90,90,92,94,96,98,107,119][beat]
     sustain(t+.029,t+.47,61+beat*3)
     for j in range(division):
-        when, weight, length = gesture(t,j,division)
+        when = t+j*BEAT/division
         pos = pulse%6
         up = top+CELL[pos]
         down = bass-CELL[(pos-3)%6]
-        v = strength+weight+[3,-3,0,4,-1,-2][pos]
-        play(when, up, .91*length*BEAT/division, v, touch=-10+beat)
-        play(when+.009, down, .86*length*BEAT/division, v-6, touch=-8+beat)
+        v = strength+[6,-6,0,8,-2,-4][pos]
+        play(when, up, .91*BEAT/division, v, free=j!=0, touch=-10+beat)
+        play(when+.009, down, .86*BEAT/division, v-6, free=j!=0, touch=-8+beat)
         if pos in (0,3) or beat >= 7:
-            play(when+.016, up-7, .125, v-24, touch=-10)
+            play(when+.016, up-7, .125, v-24, free=j!=0, touch=-10)
         if (beat >= 3 and j == 0) or (beat >= 7 and j == 3):
             play(when+.012, down-12, .213, v-16)
-        if beat >= 2 and (j%2 == 0 or beat >= 6) and length == 1:
-            play(when+BEAT/(2*division), up-12, .18, v-25, "harp")
+        if beat >= 2 and (j%2 == 0 or beat >= 6):
+            play(when+BEAT/(2*division), up-12, .18, v-25, "harp", free=True)
         pulse += 1
     if beat in (3,6,7,8):
         play(t, bass-7, .69, [0,0,0,81,0,0,86,95,116][beat], "timpani")
     if beat >= 6:
         play(t+.019, top+12, .59, [60,69,89][beat-6], "glock")
 for i in range(3):
-    play(50.017+i*2, 45-i*3, 1.46, 57+i*9, "harp")
-    play(50.036+i*2, 69+i*4, 1.56, 49+i*9, "harp")
+    play(50+i*2, 45-i*3, 2.08, 64+i*12, "cello")
+    play(50+i*2, 69+i*4, 2.13, 61+i*14, "violin")
 
-# Only the next loop supplies the resolution from C sharp to D.
-play(58, 74, .69, 34, touch=-15)
-play(59.18, 73, .55, 29, touch=-12)
+# The bass of bar 2 was put in above. Last and first notes share a key.
+play(58, 74, .84, 36, touch=-15)
 
 
 def midi():

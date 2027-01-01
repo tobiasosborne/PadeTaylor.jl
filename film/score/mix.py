@@ -15,9 +15,13 @@ WAV = score.HERE.parent/"build/score.wav"
 DESK = {          # dB, pan, release to -60 dB
     "piano":     (  0,     0, .32),
     "harp":      ( -6,  -.38, .81),
+    "violin":    (-14,  -.39, .62),
+    "viola":     (-15,   .11, .61),
+    "cello":     (-13,   .35, .71),
     "glock":     (-10,   .29, 1.4),
     "timpani":   ( -4,   .12, 1.25),
 }
+STRINGS = {"violin", "viola", "cello"}
 
 
 def db(value):
@@ -37,7 +41,7 @@ def source(part, root, layer):
     block = rate//1000
     early = a[:rate//block*block]
     level = np.sqrt(np.mean(early.reshape(-1, block*a.shape[1])**2, axis=1))
-    start = np.argmax(level > level.max()*.09)
+    start = np.argmax(level > level.max()*(.23 if part in STRINGS else .09))
     a = a[max(0,start-3)*block:].copy()
     a *= 1/np.sqrt(np.mean(a[:int(rate*.32)]**2))
     if a.shape[1] == 1:
@@ -53,7 +57,7 @@ def shifted(part, key, layer):
         root = min(ORCHESTRA[part][1], key=lambda k: abs(k-key))
     raw, rate = source(part,root,layer)
     # Compensate for the two different tuning references of the mallets
-    # and the plucked strings. Retain the piano's stretch.
+    # and the plucked strings. Retain the piano's stretch and bow vibrato.
     correction = {"harp": .08, "glock": -.12}.get(part,0)
     ratio = (rate/SR)*2**((key-root+correction)/12)
     # Cubic interpolation. Roll off the top octave before pitching up.
@@ -93,11 +97,13 @@ def sample(note, rng):
     start = rng.integers(0,43)
     a = a[start:start+round((length+release)*SR)]
     t = np.arange(len(a))/SR
-    duration = .0012
+    duration = min(.29,length*.30) if part in STRINGS else .0012
     env = np.sin(np.minimum(1,t/duration)*(np.pi/2))**2
     env *= np.exp(-6.91*np.maximum(0,(t-length)/release))
     if pedal_loss:
         env *= np.exp(-pedal_loss*np.clip(t-note.length,0,length-note.length))
+    if part in STRINGS:
+        env *= .65+.45*np.sin(np.minimum(1,t/length)*np.pi)
     env *= db(gain)*(v/80)**1.68
     return a*env[:,None]*np.sqrt([1-pan,1+pan])
 
@@ -123,23 +129,35 @@ def room():
 
 def perform():
     rng = np.random.default_rng(669432)
+    # Restart at the stair with the same sample offsets as 6c0b4ea.
+    closing = np.random.default_rng(669432)
+    closing.integers(0,43,size=404)
     ir = room()
     mix = np.zeros((60*SR,2))
-    for first,last in [(0,2),(2,56),(56,60)]:
+    # Render the two new held bows on their own return. Let their room
+    # sound die away just before the disc so it cannot change the take.
+    for first,last in [(0,2),(2,56),(56,60),(42,46)]:
+        support = (first == 42)
         dry = np.zeros(((last-first)*SR,2))
         send = np.zeros_like(dry)
         for n in score.notes:
             if not first <= n.time < last or n.length == 0:
                 continue
             offset = round((n.time-first)*SR)
-            a = sample(n,rng)[:len(dry)-offset]
+            preparation = n.time == 42 and n.part in STRINGS
+            if preparation != support:
+                continue
+            take = closing if n.time >= 36 and not support else rng
+            a = sample(n,take)[:len(dry)-offset]
             dry[offset:offset+len(a)] += a
             send[offset:offset+len(a)] += a*(1.04 if n.part=="piano" else 1.34)
         wet = signal.oaconvolve(.74*send+.26*send[:,::-1], ir, axes=0)
         # Temper close-mic hammer noise while keeping the piano forward.
         warm = signal.sosfilt(signal.butter(1,4300,fs=SR,output="sos"),dry,axis=0)
         dry = .64*dry+.36*warm+wet[:len(dry)]
-        if last == 60:
+        if support:
+            dry[-SR//2:] *= np.cos(np.linspace(0,np.pi/2,SR//2))[:,None]**2
+        elif last == 60:
             # Wrap the returning D's room tone under the next hammer.
             mix[:len(wet)-len(dry)] += wet[len(dry):]
         else:
@@ -154,17 +172,23 @@ def master(mix):
     # the gated loudness because peak reduction also changes the gate.
     meter = pyloudnorm.Meter(SR)
     target = -14
-    level = meter.integrated_loudness(mix)
-    for _ in range(4):
-        mix *= db(target-level)
+    # Repeat the two gain stages measured on 6c0b4ea. Recomputing the
+    # input trim for a different flight changes which peaks are limited
+    # in the disc. Rebalance only if the new master falls out of range.
+    gains = [-26.447883946248638, .17049094660953656]
+    for stage in range(5):
+        mix *= db(gains[stage])
         peak = np.max(abs(mix),axis=1)
         guard = ndimage.maximum_filter1d(peak, size=round(.018*SR))
         gain = np.minimum(1,db(-1.32)/np.maximum(guard,1e-8))
         gain = ndimage.uniform_filter1d(gain,size=round(.015*SR))
         mix *= gain[:,None]
+        if stage == 0:
+            continue
         level = meter.integrated_loudness(mix)
-        if abs(target-level) < .06:
+        if abs(target-level) <= .44:
             break
+        gains.append(target-level)
     return mix
 
 
