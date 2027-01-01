@@ -4,7 +4,7 @@ public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.Ring
 
 /-!
-# Elliptic primitives for PI, PII and PIV
+# Elliptic primitives for PI through PV
 
 The identities in `lib/Painleve/src/connection/boutroux.md` and
 `pii_elliptic.md` after multiplying by the cubic or quartic P.
@@ -84,5 +84,18 @@ theorem fourth (A p V : K) (h : 16*A*(8-27*A)*V = 3) (ha : A ≠ 0) :
     have hinv := mul_inv_cancel₀ ha
     linear_combination (2*A*p/9)*h - (A*p*(2/3+p))*hinv
   constructor <;> ring
+
+/-- The common Legendre wave of complete PIII and PV. The third
+identity treats the square-root term in the forcing of PIII. -/
+theorem legendre (A p : K) :
+    let H := (1-p^2)*(A-p^2)/4
+    let dH := (4*p^3-2*(A+1)*p)/4
+    let C := 2*(p^2-A)
+    H*(1-3*p^2)-p*(1-p^2)*dH/2+C*H/2 = A*(1-A)*(1-p^2)/4 ∧
+      -2*p*H-(1-p^2)*dH/2 = (1-A)*p*(1-p^2)/4 ∧
+      (2*p^2-1)*H-p*(p^2-1)*dH/2 = A*(p^2-1)*(1-p^2)/4 ∧
+      p*(1-p^2)*C+8*p*H = 0 := by
+  dsimp only
+  refine ⟨?_,?_,?_,?_⟩ <;> ring
 
 end PadeTaylor.Painleve.Boutroux
