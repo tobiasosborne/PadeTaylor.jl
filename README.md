@@ -89,10 +89,12 @@ Each row is a script that prints the comparison. [PLAN.md](PLAN.md) has every ta
 | [Painlevé III, generic](examples/piii_pv_surface.jl) | four turns about the origin, 16,509 poles | a contour integral that counts them: 16509.000000000 |
 | [Stokes data of Painlevé I](examples/connection.jl) | the multipliers of the tritronquée, with enclosures | their exact values, 0 and i: 2.7 × 10<sup>−75</sup> |
 
-<a href="https://tobiasosborne.github.io/PadeTaylor.jl/"><picture>
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/gallery-night.png">
   <img src="docs/readme/gallery.png" alt="Six solutions as blocks cut out of a sea, height as modulus: Painlevé I tritronquée, Painlevé II Airy and rational, Painlevé IV Okamoto and Hermite, and Weierstrass ℘.">
-</picture></a>
+</picture>
+
+These six are in the [viewer](https://tobiasosborne.github.io/PadeTaylor.jl/).
 
 The engine is general: differential equations in the complex plane, through and around their poles, multivalued solutions and
 their Riemann surfaces. A numerical method is a way of making a chart, and the atlas does not care which one was used. Padé

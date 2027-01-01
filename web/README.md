@@ -1,8 +1,12 @@
 # The atlas viewer
 
-`index.html` draws a solution as a surface: the modulus is the height and the phase the colour. It holds no
-picture. It fetches the charts of an atlas, evaluates them with `atlas.js` as PadeTaylor.jl does, and reads the
-atlas again whenever the window moves.
+`index.html` draws a solution as a surface. It holds no picture. It fetches the charts of an atlas, evaluates them with
+`atlas.js` as PadeTaylor.jl does, and reads the atlas again whenever the window moves.
+
+There are two looks, and a control to change between them. The map sheet is the default: the modulus is the height, in steps of
+one tint, and a red line runs where u is real. Its colours, faces, marks and shaders are those of `design/package`, which
+`web/design` links to. The first look, with the phase as colour, is at `#look=classic`. The address also takes `set`, `x`, `y`,
+`half`, `mode`, `color`, `up=0` (poles as trenches), `discs=1`, `cells=1` and `auto=0`.
 
     scripts/cap julia -t 12 --project=lib/Painleve web/export.jl pii_airy   # also pii_rational, piv_okamoto, piv_hermite
     scripts/cap julia -t 12 --project=. web/export.jl weierstrass
