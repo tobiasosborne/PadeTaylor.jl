@@ -48,5 +48,6 @@ include("connection/bose.jl")
 include("connection/its.jl")
 include("connection/bridge.jl")
 include("connection/join.jl")
+include("connection/ray.jl")
 
 end
