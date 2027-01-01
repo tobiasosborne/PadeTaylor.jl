@@ -80,7 +80,10 @@ As last discussed, on 2027-01-01 at 01:15, for the night the owner is away:
   on the architecture. The test lanes run as systemd user units
   (`pt-lane-julia`, `-lean`, `-examples`) and write to
   `~/.cache/pt-quality/main/results.tsv`: started from a shell, they died
-  with the session, twice. Two `salvage/*` branches hold drafts that still
+  with the session, twice. They do not survive a restart of the machine
+  either: `~/.cache/pt-quality/main/start-lanes.sh` starts them again. The
+  machine was restarted at about 01:40 on 1 January, which also ended every
+  running computation and the orchestrator's `scripts/quota-watch`. Two `salvage/*` branches hold drafts that still
   fail (the L1/L3 library, the `Twofold` jet). The moment Codex returns, one
   GPT-6.3 Astra at `persistent` effort takes the hardest open problem, the
   connection problem as a computable function (`PRD.md`, goal item 5); after

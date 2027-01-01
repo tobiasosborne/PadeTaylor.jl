@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""Wait until something about quota needs the orchestrator, then print why and the table, and exit.
+
+    scripts/quota-watch [minutes=110] [claude floor=0.3] [codex floor, when Codex is in use, or -] [claude room]
+
+With a claude room (used while a worker is paused) it waits for the weekly margin to reach it, and the floor is ignored.
+
+Reasons: CLAUDE_ROOM (the margin is back), CODEX_RESET (its weekly window is no longer spent), CLAUDE_LOW (weekly margin under the floor),
+CODEX_LOW (given a floor: the weekly margin is under it), HEARTBEAT (the minutes are over).
+"""
+import json, os, subprocess, sys, time
+from datetime import datetime, timezone
+
+minutes = float(sys.argv[1]) if len(sys.argv) > 1 else 110
+claude_floor = float(sys.argv[2]) if len(sys.argv) > 2 else 0.3
+codex_floor = float(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3] != "-" else None
+claude_room = float(sys.argv[4]) if len(sys.argv) > 4 else None
+CACHES = os.path.expanduser("~/.t3/caches")
+
+def weekly(name, prefix=None):
+    try:
+        limits = json.load(open(os.path.join(CACHES, name)))["usageLimits"]
+    except (OSError, KeyError, ValueError):
+        return None
+    now = datetime.now(timezone.utc)
+    age = (now - datetime.fromisoformat(limits["checkedAt"].replace("Z", "+00:00"))).total_seconds() / 60
+    for w in limits["windows"]:
+        if w.get("kind") != "weekly" or (prefix and not w["id"].startswith(prefix)):
+            continue
+        used = float(w["usedPercent"])
+        resets = datetime.fromisoformat(w["resetsAt"].replace("Z", "+00:00"))
+        left = max(0.0, (resets - now).total_seconds() / 60)
+        pace = 100.0 * min(1.0, max(0.0, 1.0 - left / float(w["windowDurationMins"])))
+        return {"used": used, "margin": pace - used, "age": age}
+    return None
+
+start, reason = time.time(), "HEARTBEAT"
+while time.time() - start < 60 * minutes:
+    claude, codex = weekly("claudeAgent.json"), weekly("codex.json")
+    if codex and codex_floor is None and codex["used"] < 60 and codex["age"] < 30:
+        reason = "CODEX_RESET"; break
+    if codex and codex_floor is not None and codex["margin"] < codex_floor and codex["age"] < 30:
+        reason = "CODEX_LOW"; break
+    if claude and claude_room is not None and claude["margin"] >= claude_room and claude["age"] < 30:
+        reason = "CLAUDE_ROOM"; break
+    if claude and claude_room is None and claude["margin"] < claude_floor and claude["age"] < 30:
+        reason = "CLAUDE_LOW"; break
+    time.sleep(120)
+print(reason, datetime.now().strftime("%a %H:%M"))
+print(subprocess.run([os.path.join(os.path.dirname(os.path.abspath(__file__)), "quota")], capture_output=True, text=True).stdout)
