@@ -153,10 +153,13 @@ conditional on its state errors.
 """
 function pii_pole_stokes(z,(q,v);bits=256,error=0,order=32,iterations=12)
     R,K = Nemo.ArbField(bits),Nemo.AcbField(bits)
-    x = -R(z)
+    isreal(z) || throw(DomainError(z,"Need real z"))
+    x = -R(real(z))
     x > 0 && order > 0 && iterations > 0 || throw(DomainError(z,"Use negative z and positive orders"))
     ε,δ = error isa Number ? (error,error) : error
-    u,p = Nemo.ball(R(q),R(ε)),Nemo.ball(R(v),R(δ))
+    abs(imag(q)) <= ε && abs(imag(v)) <= δ ||
+        throw(DomainError((q,v),"The germ must enclose real data"))
+    u,p = Nemo.ball(R(real(q)),R(ε)),Nemo.ball(R(real(v)),R(δ))
     t = 2x*sqrt(x)/3
     r = inv(u)
     W = sqrt(x)*r
@@ -182,6 +185,7 @@ function pii_pole_stokes(z,(q,v);bits=256,error=0,order=32,iterations=12)
     phase = ψ-t-b*log(12t)
     a = phase+imag(Nemo.lgamma(K(1//2)+K(im)*b))
     s = K(im)*sqrt(1+exp(2π₀*b))*exp(-K(im)*a)
+    isfinite(s) || throw(DomainError(z,"Unresolved far-ray inverse"))
     return (-conj(s),s,(s-conj(s))/exp(2π₀*b))
 end
 
