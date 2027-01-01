@@ -100,7 +100,7 @@ function atlas(u::Transcendent)
     return lock(u.lock) do
         A = @atomic u.atlas
         isnothing(A) || return A
-        A = u.build()::Atlas
+        A = _stored_atlas(u.build, u)
         @atomic u.atlas = A
         return A
     end

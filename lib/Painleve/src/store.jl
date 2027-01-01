@@ -1,4 +1,4 @@
-# The tables of the real line are kept on disk between sessions, and those of the solutions without parameters in the package image. A table is
+# The tables of the real line and the first charts are kept on disk between sessions, and those of the solutions without parameters in the package image. A table is
 # found by a key that holds the code it was made by, so a change of the code, of Julia or of a parameter never reads an old one.
 
 # The code of both packages. This package is compiled again when either changes.
@@ -13,7 +13,7 @@ const _SHIPPED = Dict{String, Vector{Float64}}()
 """
     store()
 
-The folder with the tables of Painlevé transcendents that earlier sessions made, or `nothing`. It is in the first depot and may be deleted at any time.
+The folder with the tables and atlases of Painlevé transcendents that earlier sessions made, or `nothing`. It is in the first depot and may be deleted at any time.
 Set the environment variable `PAINLEVE_STORE` to another folder, or to `off` to keep nothing.
 """
 function store()
@@ -71,17 +71,53 @@ end
 _store_line(u::Transcendent) = nothing
 # Waves that were found on the way are found again.
 _plain_tail(t, e) = t isa LawTail && isnothing(e) ? NoTail{Float64}() : t
-_store_line(u::Transcendent{Float64}) = (isempty(u.key) || _save(u.key, _pack(u.line, u.ends)); nothing)
+_store_line(u::Transcendent{Float64}) = (isempty(u.key) || (_save(u.key, _pack(u.line, u.ends)); _store_atlas(u)); nothing)
 
-function _load(key)
+# An atlas is kept as Serialization writes it: 20 to 200 kB, against the seconds in which its first charts are made. That names functions of the
+# package by number, so its key holds the build as well. What cannot be written, such as the numbers of Nemo, is made again.
+const _SHIPPED_ATLASES = Dict{String, Vector{UInt8}}()
+_atlas_key(u::Transcendent{T}) where {T} = string("atlas|", T, "|", u.key)
+_built(key) = string(key, "|", Base.module_build_id(@__MODULE__))
+function _written(A::Atlas)
+    io = IOBuffer()
+    try
+        serialize(io, A)
+    catch
+        return UInt8[]
+    end
+    return take!(io)
+end
+function _stored_atlas(make, u::Transcendent)
+    isempty(u.key) && return make()::Atlas
+    key = _atlas_key(u)
+    d = get(_SHIPPED_ATLASES, key, nothing)
+    isnothing(d) && (d = _load(_built(key), UInt8))
+    if !isnothing(d)
+        try
+            return deserialize(IOBuffer(d))::Atlas
+        catch
+        end
+    end
+    A = make()::Atlas
+    _store_atlas(u, A)
+    return A
+end
+function _store_atlas(u::Transcendent, A = @atomic u.atlas)
+    (isempty(u.key) || isnothing(A) || length(A) > 1000 || isnothing(store())) && return
+    d = _written(A)
+    isempty(d) || _save(_built(_atlas_key(u)), d)
+    return
+end
+
+function _load(key, ::Type{E} = Float64) where {E}
     f = _file(key)
     (isnothing(f) || !isfile(f)) && return nothing
     try
         return open(f) do io
             read(io, UInt64) == hash(key) || return nothing
             check, n = read(io, UInt64), read(io, Int64)
-            filesize(io) == 24 + 8n || return nothing
-            d = read!(io, Vector{Float64}(undef, n))
+            filesize(io) == 24 + sizeof(E) * n || return nothing
+            d = read!(io, Vector{E}(undef, n))
             return hash(d) == check ? d : nothing
         end
     catch e

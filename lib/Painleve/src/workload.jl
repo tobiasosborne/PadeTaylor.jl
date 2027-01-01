@@ -13,6 +13,7 @@ function _workload()
         u = use(make())
         u(10.0), u(1e3)
         _SHIPPED[u.key] = _pack(u.line, u.ends)
+        _SHIPPED_ATLASES[_atlas_key(u)] = _written(atlas(u))
     end
     u = use(hastings_mcleod())
     cover!(u, Box(-4.0, 1.0, -4.0, 4.0))

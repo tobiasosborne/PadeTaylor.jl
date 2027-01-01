@@ -10,6 +10,7 @@ and classical solutions (`classical.jl`).
 module Painleve
 
 using Base.ScopedValues: ScopedValue, @with
+using Serialization: serialize, deserialize
 using PadeTaylor
 using PadeTaylor: Series, ODE
 
