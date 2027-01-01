@@ -40,17 +40,18 @@ agrees(u, v, δ; k = 1) = abs(u - v) <= k * (δ + 4eps(abs(Float64(v))))
 end
 
 @testset "Initial data, and out to infinity" begin
-    data = ((PI(), 0, (0.1, 0.2), -150.0), (PII(1 // 7), 0, (0.1, 0.2), -90.0), (PIV(0.3, -0.5), 0, (0.4, 0.2), 37.5),
-            (PIII(0.1, 0.2, -1.0, 1.0), 1, (0.7, 0.2), 150.0), (PV(-0.1, 0.2, 0.3, -0.5), 1, (-0.4, 0.2), 500.0))
-    for (e, z, s, y) in data
+    data = ((PI(), 0, (0.1, 0.2), -1), (PII(1 // 7), 0, (0.1, 0.2), -1), (PIV(0.3, -0.5), 0, (0.4, 0.2), 1),
+            (PIII(0.1, 0.2, -1.0, 1.0), 1, (0.7, 0.2), 1), (PV(-0.1, 0.2, 0.3, -0.5), 1, (-0.4, 0.2), 1))
+    for (e, z, s, side) in data
         u = painleve(e, z, s)
         @test u(z) ≈ s[1] rtol = 1e-15
         @test u'(z) ≈ s[2] rtol = 1e-13
-        v = u(1e5sign(y))
-        @test isfinite(v) && u(1e5sign(y)) == v
+        v = u(1e5side)
+        @test isfinite(v) && u(1e5side) == v
         # The law at infinity against the charts, which know nothing of it
-        t = y > 0 ? u.line.right : u.line.left
-        @test t isa LawTail && y in t
+        t = side > 0 ? u.line.right : u.line.left
+        @test t isa LawTail
+        y = 1.3Painleve._inner(t, side)
         cover!(u, Point(complex(Float64(_wide_place(u.coordinate, y)))))
         w = _states(atlas(u), u.coordinate)(y)
         l = t.states(y)
@@ -93,11 +94,46 @@ end
         for x in (-1e6, -300.0, -4.0, 1.5, 8.0, 12.0, 30.0, 1e6)
             a, b = derivatives(u, x, Val(2))
             w, δ = value_and_error(v, x)
+            δa, δb = Painleve._with_line(t -> Painleve._errors(t, x), (l, i) -> Painleve._errors(l.pieces[i], x), u, x)
             p = 2big(a)^2 - 2big(b) + x # with the digits that are lost where p is small
-            @test abs(w - (a - 1 / p)) <= 2δ + eps() * (4 + 8abs(a) + 4abs(b) + abs(x)) / abs2(p) + 4eps(w)
+            @test abs(w - (a - 1 / p)) <= δ + δa + (4abs(a) * δa + 2δb) / abs2(p) + 4eps(w)
             @test δ < 1e-12 * max(abs(w), 1e-3)
         end
     end
+end
+
+@testset "Between the nodes of the table and next to its poles" begin
+    for (u, s, lo, hi) in ((pii_rational(1), Painleve.rational_pii(1), -9.0, 9.0), (pii_rational(3), Painleve.rational_pii(3), -9.0, 9.0), (piv_hermite(2, 3), Painleve.rational_piv_hermite(2, 3), -8.0, 8.0),
+            (piii_rational(3, 3 // 7), Painleve.rational_piii(3, 3 // 7), 0.02, 20.0), (pvi_rational(3, 1 // 3, 1 // 5), Painleve.rational_pvi(3, 1 // 3, 1 // 5), 0.02, 0.98))
+        u(lo), u(hi)
+        l, c = u.line, Painleve.coordinate(Painleve.equation(s))
+        near = unique(p.pole for p in l.pieces if p.near >= 0 && lo < p.pole < hi)
+        xs = [range(lo, hi; length = 1501); l.edges; prevfloat.(l.edges); near; [p + d * 10.0^-k for p in near for k in 1:20 for d in (-1, 1)]]
+        bad = filter(filter(x -> lo <= x < hi && Painleve._piece(l, x) > 0, xs)) do x
+            a, b = setprecision(() -> real.(Painleve._physical_state(s, c, complex(big(x)), 0)), BigFloat, 300)
+            p = l.pieces[Painleve._piece(l, x)]
+            (v, w), (δv, δw) = Painleve._state(p, x), Painleve._errors(p, x)
+            isinf(v) ? !(isinf(δv) && isinf(δw) && minimum(p -> abs(x - p), near) < 1e-15) : !(abs(v - a) <= δv && abs(w - b) <= δw && δv < 1e-11 * (1 + abs2(a)))
+        end
+        @test isempty(bad)
+    end
+    u = pii_rational(1) # -1/x
+    for x in (0.0, 1e-50, 0.0im)
+        v, δ = value_and_error(u, x)
+        @test isinf(v) && δ == Inf && isinf(u'(x))
+    end
+    @test u(1e-12) ≈ -1e12 rtol = 1e-14
+end
+
+@testset "No digits left" begin
+    q = hastings_mcleod()
+    for x in (105.0, 200.0, 1e300, Inf, 1e300 + 1e299im)
+        v, δ = value_and_error(q, x)
+        @test abs(v) < 1e-300 && 0 < δ < 1e-300
+    end
+    # 0.1f0 prints as 0.1 and is another number.
+    @test painleve(PII(0.1f0), 0, (0.2, 0.3)).key != painleve(PII(0.1), 0, (0.2, 0.3)).key
+    @test pi_tronquee(0.5im).key != pi_tronquee(0.5f0im).key && pii_tronquee(0, 0.1).key != pii_tronquee(0, 0.1f0).key
 end
 
 @testset "Kept between sessions" begin

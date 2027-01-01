@@ -231,10 +231,13 @@ function _complex_state(u::Transcendent{T}, z, turns) where {T}
     _, c, ζ = _chart_at(u, z, turns)
     a, b = derivatives(c, ζ, Val(2))
     e = T(error_at(c, ζ))
+    abs(a) < T(Inf) && e < abs(a) || _at_pole(c, ζ) && return Complex{T}(T(Inf)), Complex{T}(T(Inf)), T(Inf)
     u.coordinate isa Direct && return Complex{T}(a), Complex{T}(b), e
     # log z is rounded.
     return Complex{T}(a), Complex{T}(b / speed(u.coordinate, position(u.coordinate, ζ))), e + 2eps(T) * max(one(T), abs(ζ)) * abs(b)
 end
+# Whether ζ is not told from a pole of the chart
+_at_pole(c, ζ) = c isa PadeTaylor.PairChart && any(f -> abs(f.location - ζ) <= 4f.error + 2eps(typeof(f.error)) * (abs(ζ) + c.domain.radius), PadeTaylor._charted_poles(c))
 struct DerivativeOf{U}
     of::U
 end
@@ -252,7 +255,8 @@ end
 """
     value_and_error(u, z)
 
-The value `u(z)` and its stated absolute error. Next to a pole the error grows with the value.
+The value `u(z)` and its stated absolute error. Next to a pole the error grows with the value. A point that is not told from a pole has the value `Inf`, whose sign
+means nothing at a simple pole, and the error `Inf`.
 """
 value_and_error(u::Transcendent, z::Complex; turns::Integer = 0) = _complex_state(u, z, turns)[[1, 3]]
 @inline function value_and_error(u::Transcendent{T, T}, x::T) where {T <: AbstractFloat}
@@ -527,7 +531,8 @@ function _waves(e, u, x::T, side) where {T}
         w, limit = _line_waves(e, g, side)
         WaveTail(e, w; order = WAVE_ORDER), limit
     end
-    return _wave_law(z -> (@with ESTIMATED => true germ_at(m, z)), side, T, T(limit); from = abs(Float64(x)))
+    # The charts of a table have errors of some eps as well, and waves decay slowly. So do not wait for the last bit.
+    return _wave_law(z -> (@with ESTIMATED => true germ_at(m, z)), side, T, T(limit); from = abs(Float64(x)), enough = 16eps(T))
 end
 
 # Where the table ends next. Towards a singular point it goes on in steps of a ratio.
@@ -697,7 +702,7 @@ function painleve(e::Equation{K}, z::Number, (u, v)::NTuple{2, Number}; T::Type 
         room = iszero(maximum(given)) ? (;) : (; germ_tol = clamp(1000maximum(given), T(tol)^2, T(tol) / 100))
         return Atlas(ODE(f), Germ(ζ₀, s; error = given .+ T.(4 .* eps(W) .* abs.(s))); tol = T(tol), scale = one(T), room..., kwargs...)
     end
-    key = "$name|$(typeof.((z, u, v)))|$tol|$(Tuple(kwargs))"
+    key = _key(name, parameters(e), (z, u, v), (; tol, kwargs...))
     self = Ref{Any}()
     ends = K == 6 ? _pvi_ends(self, e, T) : Ends()
     self[] = Transcendent{T}(build, name; ends, coordinate = c, isreal = real_data, at = real(z), key = error == (0, 0) ? key : "")
@@ -773,8 +778,10 @@ _shown(e::Equation{K}) where {K} = "P" * label(K) * "(" * join(parameters(e), ",
 
 # `make(; T, tol, …)` builds the atlas of a named solution. The name and the keywords are the key of its table.
 function _named(make, name::String; T::Type = Float64, ends = Ends(), coordinate::Coordinate = Direct(), isreal::Bool = true, at = nothing, types = (), kwargs...)
-    key = string(name, "|", types, "|", T, "|", NamedTuple(kwargs))
+    key = _key(name, types, T, NamedTuple(kwargs))
     return Transcendent{T}(() -> make(; T, kwargs...), name; ends, coordinate, isreal, at, key)
 end
+# 0.1f0 is another number than 0.1 and prints as the same, so a key has every number as code, with its type.
+_key(name, values...) = string(name, "|", join((string(repr(x), "|", x isa Union{Tuple, NamedTuple} ? typeof.(Tuple(x)) : typeof(x)) for x in values), "|"))
 # f() only once
 _once(f) = (r = Ref{Any}(nothing); l = ReentrantLock(); () -> lock(() -> (isnothing(r[]) && (r[] = f()); r[]), l))

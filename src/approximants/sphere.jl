@@ -391,7 +391,7 @@ own errors. A cluster of `l` zeros is one `l`-fold pole if this moves the pair b
 its stated wedge. The location solves `Q^(l-1) = 0` in the arithmetic of `model`. An error `w` of
 the wedge moves it by `|w^(l-1)| / |P Q^(l)|`.
 """
-function contained_poles(profile::SphereProfile, own::SphereProfile, model::Model{<:PadeKernel}, radius)
+function contained_poles(profile::SphereProfile, own::SphereProfile, model::Model{<:PadeKernel}, radius, scale=profile.scale)
     a = profile.model
     S = typeof(a.profile.h)
     out = Feature{S}[]
@@ -408,7 +408,7 @@ function contained_poles(profile::SphereProfile, own::SphereProfile, model::Mode
         for l in min(length(near), 8):-1:1
             # Members of a cluster are closer than the resolution of the jet.
             l > 1 && abs(zs[near[l]] - zs[i]) * a.order > abs(zs[i]) && continue
-            f = _pole(profile, own, model, sum(j -> zs[j], near[1:l]) / l, l)
+            f = _pole(profile, own, model, sum(j -> zs[j], near[1:l]) / l, l, scale)
             isnothing(f) && continue
             used[near[1:l]] .= true
             abs(f.location - a.centre) <= radius * a.scale && push!(out, f)
@@ -434,18 +434,20 @@ The points within the local `radius` where a chart has the value `value`, with m
 function contained_zeros(profile::SphereProfile, own::SphereProfile, model::Model{<:PadeKernel}, radius, value)
     a = _inverted(profile.model, value)
     all(iszero, a.q) && return Feature{typeof(a.profile.h)}[]
-    found = contained_poles(SphereProfile(a, profile.scale, profile.response), own, _inverted(model, value), radius)
+    found = contained_poles(SphereProfile(a, profile.scale, profile.response), own, _inverted(model, value), radius, inv(profile.scale))
     return map(f -> typeof(f)(f.location, f.multiplicity, inv(f.leading), zero(f.residue), f.error, false, false, false, f.uncertain, true), found)
 end
-function _pole(profile, own, b, z0::Complex{S}, l) where {S}
+function _pole(profile, own, b, z0::Complex{S}, l, scale) where {S}
     a = profile.model
     z = convert(complex(eltype(b.q)), z0)
-    for _ in 1:8
+    left = S(Inf)
+    for _ in 1:30
         q = _horner(b.q, b.n, z, Val(l + 1))
         iszero(q[l + 1]) && return nothing
         step = q[l] / (l * q[l + 1])
         abs(step) * a.order * l <= 2 * abs(z) || return nothing
         z -= step
+        left = S(abs(step))
         abs(step) <= 8eps(typeof(real(z))) * abs(z) && break
     end
     t = Complex{S}(z)
@@ -470,9 +472,14 @@ function _pole(profile, own, b, z0::Complex{S}, l) where {S}
         # At the nearest l-fold pole the lower derivatives of Q vanish.
         P * S(abs(q[k + 1])) <= 10 * wedge(k) || return nothing
     end
+    moved = wedge(l - 1) / (l * P * top)
+    left <= moved + 8eps(S) * r || return nothing # the steps did not come to an end, so this is no root
+    # The jet of a rational function leaves many pairs of a pole and a zero that all but cancel. Such a pole has a residue so small that ten errors away the value
+    # is an ordinary one. Then there is none.
+    l == 1 && P <= 10moved * top * scale && return nothing
     x = b.centre + b.scale * z
     location = Complex{S}(x)
-    error = a.scale * wedge(l - 1) / (l * P * top) + eps(S) * abs(location)
+    error = a.scale * moved + eps(S) * abs(location)
     p, q = b.p[1:(b.m + 1)], b.q[1:(b.n + 1)]
     lead, residue = _laurent(p, q, z, l)
     R = a.scale

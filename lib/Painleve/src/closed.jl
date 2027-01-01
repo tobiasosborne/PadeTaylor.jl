@@ -80,7 +80,7 @@ function _closed(name, s; T::Type = Float64, at = nothing, kwargs...)
                   c isa Exponential ? (LawTail{T}(everywhere ? T(-Inf) : zero(T), T(1 // 30), states), LawTail{T}(T(30), T(Inf), states)) :
                   (LawTail{T}(everywhere ? T(-Inf) : zero(T), T(1 // 64), states), LawTail{T}(T(63 // 64), everywhere ? T(Inf) : one(T), states))
     everywhere || ((left, right) = _classical_ends(equation(s), c, states, left, right, T))
-    self[] = _named((; kw...) -> _closed_atlas(s; at, kw...), name; T, ends = Ends(; left, right, law), coordinate = c, isreal = _is_real(s), types = at, kwargs...)
+    self[] = _named((; kw...) -> _closed_atlas(s; at, kw...), name; T, ends = Ends(; left, right, law), coordinate = c, isreal = _is_real(s), types = (at, parameters(equation(s))...), kwargs...)
     return self[]
 end
 # The digits that the special functions need grow with the exponents in them, so there is an end to the closed forms.

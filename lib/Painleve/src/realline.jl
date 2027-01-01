@@ -1,9 +1,10 @@
 # A solution on the real line as a table of short pieces, for reads as fast as those of the classical functions. On each piece
 #
-#     u(x) = N(s) / D(s),   s = (x - centre) / halfwidth ∈ [-1, 1],
+#     u(x) = N(s) / D(x - p),   s = (x - centre) / halfwidth ∈ [-1, 1],
 #
-# with a polynomial N of degree PIECE_DEGREE and D = 1, or D the factor of the one real pole on the piece or next to it. The pieces are fitted
-# to states and their errors, whatever gives these: charts, a series, a law at a singular point.
+# with a polynomial N of degree PIECE_DEGREE and D = 1, or D(y) = (cy)^m for the one real pole p on the piece or next to it, of order m. The pole is kept
+# in two numbers, so that the distance to it, and with it the value, has all its digits however close x is. The pieces are fitted to states and their
+# errors, whatever gives these: charts, a series, a law at a singular point.
 
 const PIECE_DEGREE = 13
 const PIECE_NODES = 18
@@ -12,9 +13,15 @@ struct Piece{T}
     centre::T
     rate::T # 1/halfwidth
     n::NTuple{PIECE_DEGREE + 1, T}
-    d::NTuple{3, T}
-    error::T  # |δu| ≤ error / D²
-    slope::T  # |δu′| ≤ slope / |D|³
+    pole::T # p = pole + low
+    low::T
+    d::NTuple{3, T} # D = d₁ + d₂y + d₃y²
+    near::T   # a point that is as close to p as this is not told from it
+    # With ρ = |D|^(1/m), the error of u is at most rounding/ρ^m + error/ρ^(m + 1), and that of u′ at most turning/ρ^(m + 1) + slope/ρ^(m + 2).
+    rounding::T
+    error::T
+    turning::T
+    slope::T
 end
 "What holds the solution beyond the pieces, out to ±∞ or down to a singular point. See [`AlgebraicTail`](@ref), [`AiryTail`](@ref)."
 abstract type Tail{T} end
@@ -53,11 +60,14 @@ function _state(t::AlgebraicTail{T}, x) where {T}
     return l * u, t.side * l * v / (t.root * r)
 end
 _value(t::Tail, x) = _state(t, x)[1]
+# An error is never smaller than the last digit of the smallest numbers.
+_least(::Type{T}) where {T} = 4nextfloat(zero(T))
 function _errors(t::AlgebraicTail{T}, x) where {T}
     u, v = _state(t, x)
+    isinf(x) && return (isfinite(u) ? t.error * abs(u) : zero(T)), zero(T)
     # The error is one of rounding, and one that decays like a power or an exponential, which is at most as large where the tail begins.
     r = T(t.from) / max(abs(x), T(t.from))
-    return t.error * abs(u), t.error * (abs(v) + abs(u) * max(one(T), abs(t.from)) * r^20)
+    return t.error * abs(u) + _least(T), t.error * (abs(v) + abs(u) * max(one(T), abs(t.from)) * r^20) + _least(T)
 end
 
 """
@@ -82,7 +92,7 @@ function AiryTail(k::Real, ::Type{T}; from = T(10)) where {T}
     return AiryTail{T}(from, T(k), T.(a), T.(b), T(8eps(T)))
 end
 function _state(s::AiryTail{T}, x) where {T}
-    isinf(x) && return zero(T), zero(T)
+    x * sqrt(x) > -2log(floatmin(T)) && return zero(T), zero(T) # k Ai(x) is less than the smallest number
     w = PadeTaylor._widen(T(x))
     r = sqrt(w)
     t = 2w * r / 3
@@ -94,6 +104,7 @@ function _state(s::AiryTail{T}, x) where {T}
 end
 # (u, u′, δu, δu′) at a complex point, or nothing where the square of the solution counts
 function _airy_sector_state(s::AiryTail{T}, z::Complex{T}) where {T}
+    abs(z) > 1e8 && abs(angle(z)) < 1 && return zero(z), zero(z), _least(T), _least(T)
     r = sqrt(z)
     t = 2z * r / 3
     real(t) > 18 || return nothing
@@ -105,7 +116,8 @@ function _airy_sector_state(s::AiryTail{T}, z::Complex{T}) where {T}
 end
 function _errors(s::AiryTail, x)
     u, v = _state(s, x)
-    return s.error * abs(u), s.error * abs(v)
+    floor = (1 + ceil(abs(s.k))) * _least(typeof(s.k)) # the exponential may be a number without all its digits
+    return s.error * abs(u) + floor, s.error * abs(v) + floor
 end
 
 """
@@ -125,7 +137,7 @@ Base.in(x, t::LawTail) = t.lo <= x <= t.hi
 _state(t::LawTail, x) = _law(t, x)[1:2]
 function _errors(t::LawTail{T}, x) where {T}
     u, v, δu, δv = _law(t, x)
-    return δu + eps(T) * abs(u), δv + eps(T) * abs(v)
+    return δu + eps(T) * abs(u) + _least(T), δv + eps(T) * abs(v) + _least(T)
 end
 
 const Tails{T} = Union{NoTail{T}, AlgebraicTail{T}, AiryTail{T}, LawTail{T}}
@@ -198,7 +210,13 @@ end
     t, c = s * s, p.n
     e = muladd(muladd(muladd(muladd(muladd(muladd(c[13], t, c[11]), t, c[9]), t, c[7]), t, c[5]), t, c[3]), t, c[1])
     o = muladd(muladd(muladd(muladd(muladd(muladd(c[14], t, c[12]), t, c[10]), t, c[8]), t, c[6]), t, c[4]), t, c[2])
-    return muladd(o, s, e) / muladd(muladd(p.d[3], s, p.d[2]), s, p.d[1])
+    return muladd(o, s, e) / _factor(p, x)[1]
+end
+# D and D′. At the pole D is zero, and then u is infinite.
+@inline function _factor(p::Piece{T}, x) where {T}
+    y = (x - p.pole) - p.low
+    d = muladd(muladd(p.d[3], y, p.d[2]), y, p.d[1])
+    return ifelse(abs(y) <= p.near, zero(T), d), muladd(2p.d[3], y, p.d[2])
 end
 # u and u′
 @inline function _state(p::Piece{T}, x) where {T}
@@ -212,15 +230,17 @@ end
         e = muladd(e, t, c[15 - 2k])
         o = muladd(o, t, c[16 - 2k])
     end
-    d, dd = muladd(muladd(p.d[3], s, p.d[2]), s, p.d[1]), muladd(2p.d[3], s, p.d[2])
+    d, dd = _factor(p, x)
     u = muladd(o, s, e) / d
     dn = muladd(2s, muladd(ds, s, de), o)
-    return u, (dn - u * dd) / d * p.rate
+    v = muladd(dn, p.rate, -u * dd) / d
+    return u, ifelse(isnan(v), T(Inf), v) # at the top of a double pole
 end
 @inline function _errors(p::Piece{T}, x) where {T}
-    s = (x - p.centre) * p.rate
-    d = abs(evalpoly(s, p.d))
-    return p.error / d^2, p.slope / d^3
+    d = abs(_factor(p, x)[1])
+    iszero(d) && return T(Inf), T(Inf)
+    ρ = iszero(p.d[3]) ? d : sqrt(d)
+    return (p.rounding + p.error / ρ) / d, (p.turning + p.slope / ρ) / (d * ρ)
 end
 
 # --- Fitting -----------------------------------------------------------------
@@ -243,50 +263,73 @@ const _POWERS = _chebyshev_powers(PIECE_DEGREE)
 A [`Piece`](@ref) on `[a, b]` from `states(x) -> (u, u′, δu, δu′)`, or `nothing` if the interval is too long for its degree. `poles` are the real poles `(p, multiplicity)` near by.
 """
 function _fit(states, a::T, b::T, poles, rel = false, last = false) where {T}
-    c, h = (a + b) / 2, (b - a) / 2
     W = typeof(PadeTaylor._widen(one(T)))
+    c, rate = (a + b) / 2, 2 / (b - a)
+    h = inv(W(rate))
     # The pole that is closest takes the denominator.
-    d = (one(W), zero(W), zero(W))
+    pole, low, d, m, k, found = c, zero(T), (one(T), zero(T), zero(T)), 0, zero(T), nothing
     if !isempty(poles)
-        p, m = argmin(x -> abs(x[1] - c), poles)
-        q = (W(p) - W(c)) / W(h)
-        if abs(q) < 40
-            n = 1 + abs(q)
-            d = m == 1 ? (-q / n, 1 / n, zero(W)) : (q^2 / n^2, -2q / n^2, 1 / n^2)
+        p, order = argmin(x -> abs(x[1] - c), poles)
+        q = abs(Float64(p - c)) * Float64(rate)
+        if q < 40
+            m, found = order, p
+            pole = T(p)
+            low = T(p - pole)
+            k = T(exp2(round(log2(Float64(rate) / (1 + q))))) # so that D has no rounding of its own
+            d = m == 1 ? (zero(T), k, zero(T)) : (zero(T), zero(T), k^2)
         end
     end
-    values = Vector{W}(undef, PIECE_NODES)
-    e = s = 0.0
-    for (k, t) in enumerate(_NODES)
-        x = W(c) + W(h) * W(t)
-        u, _, δu, δv = try
-            states(x)
+    at(t) = (x = W(c) + h * t; (x, m == 0 ? one(W) : W(k) * ((x - W(pole)) - W(low))))
+    read = map(_NODES) do t
+        try
+            states(at(W(t))[1])
         catch e
             e isa PadeTaylor.KernelFailure || rethrow() # the point is a pole
-            return nothing
+            nothing
         end
-        D = evalpoly(W(t), d)
-        values[k] = W(u) * D
-        e, s = max(e, Float64(δu) * Float64(D)^2), max(s, Float64(δv) * abs(Float64(D))^3)
     end
+    any(isnothing, read) && return nothing
+    values = [W(s[1]) * at(W(t))[2]^m for (s, t) in zip(read, _NODES)]
     all(isfinite ∘ Float64, values) || return nothing
-    isfinite(e) && isfinite(s) || error("A state near $c has no error bound.")
+    all(s -> isfinite(s[3]) && isfinite(s[4]), read) || error("A state near $c has no error bound.")
     f = [sum(k -> W(_FIT[j, k]) * values[k], 1:PIECE_NODES) for j in 1:PIECE_NODES]
     size = Float64(maximum(abs, values))
     rest = sum(j -> Float64(abs(f[j])), (PIECE_DEGREE + 2):PIECE_NODES)
     unit = Float64(eps(T))
-    rest <= max(unit / 4 * size, rel ? 0.0 : e / 4) || last && rest <= 1e-3size || return nothing
-    n = zeros(W, PIECE_DEGREE + 1)
+    given = maximum(((s, t),) -> Float64(s[3]) * abs(Float64(at(W(t))[2]))^(m + 1), zip(read, _NODES))
+    rest <= max(unit / 4 * size, rel ? 0.0 : given / 4) || last && rest <= 1e-3size || return nothing
+    wide = zeros(W, PIECE_DEGREE + 1)
     for j in 0:PIECE_DEGREE, (i, t) in enumerate(_POWERS[j + 1])
-        n[i] += t * f[j + 1]
+        wide[i] += t * f[j + 1]
     end
-    # Rounding: of the coefficients and the two Horner schemes, and of s next to a pole
-    sum_n, sum_d = Float64(sum(abs, n)), Float64(sum(abs, d))
-    round = unit * (2sum_n + 3sum_d * size)
-    terms = Float64(sum(k -> k * abs(n[k + 1]), 1:PIECE_DEGREE))
-    err = e + 2rest + round
-    slope = s + (4PIECE_DEGREE^2 * rest + unit * (4terms + 12sum_d * size) + 4round) / Float64(h)
-    return Piece{T}(c, 1 / h, Tuple(T.(n)), T.(d), T(err), T(slope))
+    n = Tuple(T.(wide))
+    # What the piece says at the nodes, against the states there
+    err = slope = 0.0
+    for (s, t) in zip(read, _NODES)
+        ρ = at(W(t))[2]
+        u = evalpoly(W(t), W.(n)) / ρ^m
+        v = evalpoly(W(t), ntuple(i -> i * W(n[i + 1]), PIECE_DEGREE)) / h / ρ^m - (m == 0 ? zero(W) : m * W(k) * u / ρ)
+        r = abs(Float64(ρ))
+        err = max(err, (Float64(s[3]) + Float64(abs(u - s[1]))) * r^(m + 1))
+        slope = max(slope, (Float64(s[4]) + 2Float64(abs(v - s[2]))) * r^(m + 2))
+    end
+    err += 2rest
+    # Rounding, with |s| ≤ 1: the term of s^j has passed 3j + 3 operations at most, and j times 3j + 6 in the derivative.
+    sum_n = Float64(sum(abs, n))
+    terms = Float64(sum(j -> j * abs(n[j + 1]), 1:PIECE_DEGREE))
+    round_n = unit * sum(j -> 1.5(j + 1) * Float64(abs(n[j + 1])), 0:PIECE_DEGREE)
+    round_v = unit * sum(j -> 1.5j * (j + 3) * Float64(abs(n[j + 1])), 1:PIECE_DEGREE) * Float64(rate)
+    near = -one(T)
+    if m > 0
+        round_n += 4unit * sum_n
+        round_v += 5unit * (m * Float64(k) * sum_n + Float64(rate) * terms) + m * Float64(k) * round_n
+        # Closer to the pole than this the error is as large as the value.
+        q = (W(pole) - W(c) + W(low)) / h
+        top = Float64(abs(evalpoly(q, W.(n))))
+        near = abs(Float64(q)) < 2 ? T(err / top / Float64(k)) : zero(T)
+        near * k < 0.5 || return _fit(states, a, b, filter(x -> x[1] != found, poles), rel, last) # no pole that the states know of
+    end
+    return Piece{T}(c, rate, n, pole, low, d, near, T(round_n), T(err), T(round_v), T(slope))
 end
 """
     _tabulate!(edges, pieces, states, a, b, poles, T; width)
