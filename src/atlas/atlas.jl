@@ -17,7 +17,8 @@ charts to that of the seed for type-stable scalar reads. Leave it false
 to allow mixing approximants, coordinates and state types.
 
 `tol` and `germ_tol` are relative to `scale`, the value scale of the problem.
-The default `germ_tol` for a seeded atlas is `tol/1000`.
+The default `germ_tol` of a seeded atlas with Padé charts is `tol/10^10`, since a lineage adds up the errors of its
+germs, and the default kernel has the degree for which that costs little reach: `[18/18]` for `tol=1e-10`.
 The default scale for continuation is the larger of one and the initial
 value's magnitude. The two budgets passed to makers are absolute. Padé charts are
 read on the Riemann sphere at this scale, so an atlas covers and owns poles:
@@ -55,14 +56,36 @@ Atlas(c::Chart; kwargs...) = Atlas(nothing, c; kwargs...)
 _seedscale(eq, g) = 1
 _seedscale(::ODE, g) = max(1, _narrow(abs(first(entries(g.state)))))
 _seedscale(::System, g) = max(1, _narrow(_absmax(g.state)))
-# A lineage adds up the errors of its germs. At order 30 a germ a thousand times better
-# costs a fifth of the reach.
-_germ_tol(tol) = tol / 1000
-function Atlas(eq, g::Germ; tol=1e-10, germ_tol=_germ_tol(tol), scale=_seedscale(eq, g),
-               kernel=PadeKernel(15,15), order=_defaultorder(kernel),
-               maker=Continuation(kernel; order), homogeneous=false, kwargs...)
-    c = makechart(maker, eq, g; tol=scale*tol, germ_tol=scale*germ_tol, _scale_option(maker, scale)..., kwargs...)
-    return Atlas(eq, c; maker, tol, germ_tol, scale, homogeneous)
+# A lineage adds up the errors of its germs, and neighbouring solutions diverge. With germs only a thousand times better than the
+# reads, Painlevé I ran out of accuracy after 600 charts. Germs carry twice the digits of Float64, so 1e-20 is in reach there.
+_germ_tol(::Nothing, tol) = tol / oftype(tol, 10)^10
+# A given kernel gets germs in proportion to its order, and those without wide germs a thousandth.
+_germ_tol(k::PadeKernel, tol) = tol / oftype(tol, 10)^min(10, (k.m + k.n) // 6)
+_germ_tol(k, tol) = tol / 1000
+# At 0.55 digits for each order a germ disc has more than a quarter of the radius of convergence.
+_kernel_for(germ_tol) = (m = clamp(ceil(Int, -0.9 * Float64(log10(germ_tol))), 8, 200); PadeKernel(m, m))
+function Atlas(eq, g::Germ; tol=1e-10, kernel=nothing, maker=nothing, germ_tol=_germ_tol(_kernel(kernel, maker), tol), kwargs...)
+    return _seeded(eq, g, something(kernel, _kernel(kernel, maker), _kernel_for(germ_tol)), maker; tol, germ_tol, kwargs...)
+end
+_kernel(kernel, maker) = isnothing(kernel) ? (maker isa Continuation ? maker.kernel : maker) : kernel
+function _seeded(eq, g, kernel, given; tol, germ_tol, scale=_seedscale(eq, g), order=_defaultorder(kernel),
+               maker=something(given, Continuation(kernel; order)), homogeneous=false, kwargs...)
+    build(m) = Atlas(eq, makechart(m, eq, g; tol=scale*tol, germ_tol=scale*germ_tol, _scale_option(maker, scale)..., kwargs...);
+                     maker, tol, germ_tol, scale, homogeneous)
+    A = build(maker)
+    _leads_on(A, maker, only(A.charts)) && return A
+    # A lower degree without the spurious pole that is close to the germ here
+    for m in _degrees(maker)[2:end]
+        B = try
+            build(m)
+        catch e
+            e isa Union{KernelFailure,UnboundedTail,JetOverflow} || rethrow()
+            continue
+        end
+        reach(A) = _germ_disc(germ_domain(only(A.charts))).radius
+        reach(B) > reach(A) && (A = B)
+    end
+    return A
 end
 _scale_option(m, s) = (;)
 _scale_option(m::Continuation, s) = (; value_scale=s)

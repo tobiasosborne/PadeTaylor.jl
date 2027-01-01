@@ -2,7 +2,7 @@
 #
 #     PT_CAP_THREADS=58 scripts/cap julia --gcthreads=16 --project=lib/Painleve examples/pvi_generic_surface.jl [loops] [turns] [bits]
 #
-# The sheets are those of `pvi_surface.jl`; the defaults are `3 5 53`. No closed form is known, so the check is
+# The sheets are those of `pvi_surface.jl`; the defaults are `2 3 53`, and PLAN.md has the numbers of `3 5`. No closed form is known, so the check is
 # `oracles/paths.jl`, which integrates the equation in z itself, by Taylor series along paths through the same sheets. On
 # every sheet it reads u along the edge of a polygon and inside it, counts the poles in the polygon by a contour integral,
 # and locates some of them.
@@ -68,7 +68,7 @@ function check(A, e, start, V, points, T)
         overlaps=length(ds), worst=maximum(x -> Float64(x.defect / x.error), ds))
 end
 
-function main(loops=3, turns=5, bits=53)
+function main(loops=2, turns=3, bits=53)
     T = bits == 53 ? Float64 : BigFloat
     setprecision(BigFloat, bits == 53 ? 128 : bits + 64) do
         about(w) = SheetWord(repeat(w, turns))

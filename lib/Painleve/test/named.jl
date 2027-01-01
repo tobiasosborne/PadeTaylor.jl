@@ -31,3 +31,11 @@ end
         @test real(only(airy_edge_poles(-32, 1)).location) ≈ -11.3242338905 atol = 1e-9
     end
 end
+
+# A spurious pole of the first Padé approximant, next to the germ, stopped growth at each of these in Float64.
+@testset "The Airy edge in Float64 at E = $E" for E in (-1.5, 3.5, 6.25)
+    ps = airy_edge_poles(E, 60; T = Float64)
+    exact = setprecision(() -> airy_edge_poles(E, 60), BigFloat, 320)
+    @test length(ps) == 60 && issorted(ps; by = p -> -real(p.location))
+    @test all(((p, q),) -> abs(p.location - q.location) <= p.error + q.error && p.error < 1e-11, zip(ps, exact))
+end

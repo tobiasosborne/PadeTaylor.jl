@@ -153,6 +153,7 @@ function makechart(m::Continuation, eq::Problem, g::Germ;
                    value_scale=_seedscale(eq, g), workspace=nothing, parent=0)
     ws = isnothing(workspace) ? _single_jets(eq, g, scale, _jet_order(m)) : workspace
     u, v = _germ_jets(ws, g, scale)
+    _representable(something(v, u)) || throw(JetOverflow("the modulus of a coefficient of the jet at z = $(g.z) is not representable"))
     wide = !isnothing(v) && m.kernel isa PairKernel
     b = wide ? _model(m.kernel, v, _widen(g.z), _widen(scale), _kernel_workspace(ws)) : _model(m.kernel, u, g.z, scale)
     a = wide ? _rounded(b) : b
@@ -160,6 +161,10 @@ function makechart(m::Continuation, eq::Problem, g::Germ;
                             (_plain_state(g), w -> _plain_jet(ws, g.z, w, scale))
     return _continued(m, m.kernel, eq, g, a, b, state, nextjet; tol, germ_tol, scale, value_scale, parent)
 end
+
+# The modulus of a finite number may overflow on the way, and the kernel balances its rows by moduli.
+_representable(u::Series) = all(x -> isfinite(_narrow(abs(x))), u.coefficients)
+_representable(u) = all(_representable, u)
 
 # Jets in the number type of the chart, and in a wider one for its germs if there is one.
 struct GermWorkspace{V,W,K}

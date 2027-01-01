@@ -297,12 +297,17 @@ the circle of each disc.
 - **From which germ.** The nearest one that is clear of the poles, and of the zeros of what the
   equation divides by: `u` in `u″ = u′²/u + …` is regular at its zeros, but a jet from a germ close to
   one cancels. Clearance is measured by the largest disc nearby. Measured by the parent, a small
-  chart next to a zero admits a smaller one still closer. Germs within 0.7 radii of the
+  chart next to a zero admits a smaller one still closer. Germs within 0.85 radii of the
   exposed point are tried first and the clearer ones farther off after them, since a chart is about as
   large as its neighbours and a far one does not reach the point. On a sheet of P VI, where poles and zeros of
-  the divisors are dense, that left 22 charts built and not used, instead of 1214. It costs something where poles are
-  few: the tritronquée on 200 × 200 now has 48,389 charts and 6,495 built and not used. On the real axis
+  the divisors are dense, that left 22 charts built and not used, instead of 1214. On the real axis
   the order is by clearance alone: there the next germ may have to lie beyond a pole.
+- **Small charts wait.** Where the last orders of a jet hold only rounding, its Padé approximant can have a spurious pole close to the germ.
+  Then the chart, or only its germ disc, is far smaller than its neighbours, and growth from it creeps on in ever
+  smaller steps until the inherited errors are used up. So a chart that covers the point but is 2.5 times smaller
+  than its neighbours is taken only if no other germ nearby and no lower degree does better. Without this rule the Airy edge in
+  Float64 stalled at about one energy in 50, which one depending on every other choice. With it none of 97 does.
+  The first chart of an atlas is chosen in the same way.
 - **With which degree.** The full one, and lower ones where that does not cover the point. Next to a
   single pole the last orders of a jet hold only rounding: 0.45 from a pole of P VI, [12/12] has
   radius 1.3 and [20/20] has 0.38.
@@ -327,7 +332,11 @@ the circle of each disc.
   between two poles and its disc has to reach past the next one. That needs degree and digits: [48/48] with 320 bits passes a
   thousand poles of P II with 1.7 charts for each, and 32 digits do not pass the second. In Float64 the
   same growth goes through the complex plane.
-- **When a point is blocked.** It is tried again after other charts have entered. If a round adds nothing, more
+- **How accurate the germs.** A lineage adds up their errors, and neighbouring solutions diverge. Germs carry twice the digits of Float64, so by
+  default their tolerance is `1e-10` of that for reads, with a kernel whose degree keeps the discs large: `[18/18]` at
+  `tol = 1e-10`. With a factor `1e-3`, P I on ±10 used up its accuracy after 600 charts; now ±50 takes 47,500 charts and 6.5 s.
+- **When a point is blocked.** It is tried again after other charts have entered. If all germs near it have used up the read tolerance, more
+  of them cannot help: only a series is still tried, and growth ends with the reason `:exhausted`. If a round adds nothing, more
   germs and closer ones are tried, before growth reports that it has stalled.
 
 ### Surfaces over fixed singularities

@@ -37,13 +37,13 @@ atlas(1e6 + 0.0im)                                      # one chart reaches infi
 The last four lines give
 
 ```
-0.0075241458246676895 - 0.8413679338301767im
-3.2892155251852757e-15
--2.3841687695688165 - 3.345067850438176e-31im
+0.007524145824667882 - 0.8413679338301768im
+1.5658791711172837e-15
+-2.3841687695688165 - 2.97701628643251e-22im
 -408.24829046386304 + 0.0im
 ```
 
-and the atlas has 2134 charts.
+and the atlas has 2107 charts.
 
 ## A chart states its error
 

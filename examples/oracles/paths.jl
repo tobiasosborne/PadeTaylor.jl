@@ -194,11 +194,16 @@ density(e::Equation{5}, z, u, v) = ((α, β, γ, δ) = e.parameters; y = u - 1;
 "The pole of u next to `p`, from the series of 1/u about a point of the path that is near, by Newton's method."
 function pole(e, n::Node, p, distance)
     p = Number(p)
-    iszero(distance) && return zero_of_inverse(n, p)
-    m = walk(e, n, p + distance * cis(Float64(angle(n.ζ - p))))
-    u, v = state(m, p + distance * cis(Float64(angle(n.ζ - p))))
-    m = node(e, p + distance * cis(Float64(angle(n.ζ - p))), u, v)
-    return zero_of_inverse(m, p)
+    # The series of 1/u ends at the nearest zero of u, which may be close to the pole. So start from closer until the
+    # result lies inside its disc.
+    x = p
+    for d in distance ./ (1, 4, 16, 64)
+        s = p + d * cis(Float64(angle(n.ζ - p)))
+        u, v = state(walk(e, n, s), s)
+        x, converges = zero_of_inverse(node(e, s, u, v), p)
+        converges && break
+    end
+    return x
 end
 function zero_of_inverse(m, p)
     N = lastindex(m.U) - 1
@@ -212,7 +217,7 @@ function zero_of_inverse(m, p)
         f, d = horner(R, x)
         x -= f / d
     end
-    return m.ζ + x
+    return m.ζ + x, abs(x) < 0.8radius(R)
 end
 
 "The integral of the density over 2πi along the segment from `a` to `b`, and the last node."
@@ -353,11 +358,14 @@ end
 cross(p::Place, k) = Place(abs(k) == 1 ? p.τ - 2sign(k) : p.τ / (1 + 2sign(k) * p.τ), p.node)
 "The pole of u next to `τ`, in τ."
 function pole(e::Equation{6}, p::Place, τ, distance)
-    p = walk(e, p, τ + distance * cis(Float64(angle(p.τ - τ))))
-    s = τ + distance * cis(Float64(angle(p.τ - τ)))
-    u, v = state(p, s)
     z, dz = lambda(τ)
-    x = pole(e, node(e, first(lambda(s)), u, v), z, 0.0)
+    x = z
+    for d in distance ./ (1, 4, 16, 64)
+        s = τ + d * cis(Float64(angle(p.τ - τ)))
+        u, v = state(walk(e, p, s), s)
+        x, converges = zero_of_inverse(node(e, first(lambda(s)), u, v), z)
+        converges && break
+    end
     return τ + (x - z) / dz
 end
 end

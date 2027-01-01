@@ -16,7 +16,8 @@ export GrowthReport
 
 Result of `cover!`. `covered` records the exact cover test, `added` counts
 insertions, `rejected` counts charts that were built and discarded.
-`reason` is one of `:covered`, `:limit`, `:stalled`. Partial work stays in
+`reason` is one of `:covered`, `:limit`, `:exhausted`, `:stalled`. Exhausted means that the errors
+which the germs inherited have used up the read tolerance: a smaller `germ_tol` leads farther. Partial work stays in
 the atlas, and [`coverage`](@ref) can locate an uncovered witness.
 """
 struct GrowthReport
@@ -306,15 +307,30 @@ _exhausted(A, c) = !(chordal_error_at(c, center(c)) <= A.tol * A.scale / 4)
 # the one nearest to w. This only reads the atlas, so that several tasks can do it at once.
 const ATTEMPTS = 4 # for each clearance, times the effort
 const SEPARATION = 1 / 20
-const REACH = 0.7
-function _chart_towards(A, maker, makers, w, step, divisors, effort, axis)
+const REACH = 0.85
+# A chart that covers w but is smaller than its neighbours by this factor, or whose germ disc is, waits until no other
+# germ nearby does better: spurious poles shrink a chart, and growth would creep on from it in ever smaller steps.
+const SHRINK = 2.5
+_useful_radius(c) = min(c.domain.radius, (d = _germ_disc(germ_domain(c)); isnothing(d) ? c.domain.radius : d.radius))
+function _chart_towards(A, maker, makers, w, step, divisors, effort, axis, spent)
+    nothing_near = Tuple{typeof(A.tol),Chart}[]
     a = _series_chart(maker, A, w, HANDOVER)
-    isnothing(a) || return a, Tuple{typeof(A.tol),Chart}[], 1
-    a, others, built = _continued_towards(A, makers, w, step, divisors, effort, axis)
+    isnothing(a) || return a, nothing_near, 1, false
+    # More germs have the same inherited errors, so they do not help where those are too large.
+    a, others, built, spent = spent && effort > 1 ? (nothing, nothing_near, 0, true) :
+                              _continued_towards(A, makers, w, step, divisors, effort, axis)
     # Series discs shrink to nothing at the edge of their region, so wait until no germ helps.
-    isnothing(a) && effort > 1 || return a, others, built
+    isnothing(a) && effort > 1 || return a, others, built, spent
     a = _series_chart(maker, A, w, HANDOVER / 8)
-    return a, others, built + !isnothing(a)
+    return a, others, built + !isnothing(a), spent
+end
+# The approximant of a jet whose last orders hold only rounding can have a spurious pole close to the germ. Then the
+# germ disc ends there, far short of what the tolerances allow, and the chart leads nowhere, however well it reads.
+function _leads_on(A, m, c)
+    d = _germ_disc(germ_domain(c))
+    isnothing(d) && return true
+    expected = (Float64(A.germ_tol) / Float64(A.tol))^(1 / (_jet_order(m) + 1))
+    return d.radius >= expected / 4 * c.domain.radius
 end
 function _continued_towards(A, makers, w, step, divisors, effort, axis)
     T = numbertype_of(eltype(A.index.discs))
@@ -322,7 +338,7 @@ function _continued_towards(A, makers, w, step, divisors, effort, axis)
     within(ρ) = filter!(k -> _from_germ(A[A.ids[k]]), touching(A.index, Disc(w, ρ)))
     # The nearest disc may come from a series, which has no germs here.
     from = within(max(first_gap, zero(T)) + first_radius / 2)
-    isempty(from) && return nothing, Tuple{T,Chart}[], 0
+    isempty(from) && return nothing, Tuple{T,Chart}[], 0, false
     gap, radius = minimum(k -> (abs(A.index.discs[k].center - w) - T(A.index.discs[k].radius), T(A.index.discs[k].radius)), from)
     near(ρ) = within(max(gap, zero(T)) + ρ)
     # Measure clearance by the largest disc nearby. Measured by a small chart next to a pole or a
@@ -332,10 +348,11 @@ function _continued_towards(A, makers, w, step, divisors, effort, axis)
     R = maximum(k -> T(A.index.discs[k].radius), ids)
     # A germ next to an old one gives the same chart again.
     used = [Complex{T}(A.index.discs[k].center) for k in ids]
-    others, built = Tuple{T,Chart}[], 0
+    others, built, spent = Tuple{T,Chart}[], 0, 0
     # A chart is about as large as its neighbours. From farther away the clearest germ does not reach w, so those wait.
     # (On the real axis the next germ may have to lie far off, between two poles.)
     near_by = T(REACH) * radius
+    reads = nothing # the largest chart that covers w, but is so small that growth would creep on from it
     for within in (axis ? ((zero(T), T(Inf)),) : ((zero(T), near_by), (near_by, T(Inf))))
         places = Tuple{Int,T,Complex{T},Int}[]
         for k in ids
@@ -357,14 +374,19 @@ function _continued_towards(A, makers, w, step, divisors, effort, axis)
                     e isa Union{KernelFailure,UnboundedTail,JetOverflow,SingularGerm} || rethrow()
                     continue
                 end
-                _exhausted(A, a) && break
+                _exhausted(A, a) && (spent += 1; break)
                 a.domain isa Disc || throw(ArgumentError("Growth over a region needs discs from the maker."))
-                w in a.domain && return a, others, built
-                push!(others, (T(abs(center(a) - w) - a.domain.radius), a))
+                if w in a.domain
+                    a.domain.radius >= R / SHRINK && _leads_on(A, m, a) && return a, others, built, false
+                    (isnothing(reads) || _useful_radius(a) > _useful_radius(reads)) && (reads = a)
+                else
+                    push!(others, (T(abs(center(a) - w) - a.domain.radius), a))
+                end
             end
         end
+        isnothing(reads) || return reads, others, built, false
     end
-    return nothing, sort!(others; by=first), built
+    return nothing, sort!(others; by=first), built, spent > 0 && isempty(others)
 end
 
 """
@@ -398,7 +420,7 @@ function cover!(A::Atlas, target; maxcharts::Integer=10000, step=0.95, maker=A.m
     axis = _real_seed(A) && _on_axis(connected)
     workspaces = [[(m, _growth_workspace(m, A, axis ? T : Complex{T})) for m in _degrees(_continuation(maker))] for _ in 1:min(tasks, round)]
     divisors = _divisors(A.problem)
-    blocked = Set{Vertex}()
+    blocked, spent = Set{Vertex}(), Set{Vertex}()
     frontier = Frontier()
     refill!() = for (k, i) in enumerate(A.ids)
         push!(frontier, (_priority(A, A[i]), k))
@@ -429,10 +451,11 @@ function cover!(A::Atlas, target; maxcharts::Integer=10000, step=0.95, maker=A.m
         old = length(cover.heads)
         results = _in_tasks(vs, workspaces) do v, makers
             w = _location(cover, v)
-            w, _chart_towards(A, maker, makers, w, T(step), divisors, effort, axis)...
+            w, _chart_towards(A, maker, makers, w, T(step), divisors, effort, axis, v in spent)...
         end
-        for (v, (w, a, others, n)) in zip(vs, results)
+        for (v, (w, a, others, n, used_up)) in zip(vs, results)
             built += n
+            used_up ? push!(spent, v) : delete!(spent, v)
             # An earlier chart of the round may have covered the point.
             any(>(old), containing(cover.index, w)) && continue
             if isnothing(a)
@@ -444,5 +467,5 @@ function cover!(A::Atlas, target; maxcharts::Integer=10000, step=0.95, maker=A.m
         end
     end
     done = iscovered(target_cover)
-    return GrowthReport(done, added, built - added, done ? :covered : added == maxcharts ? :limit : :stalled)
+    return GrowthReport(done, added, built - added, done ? :covered : added == maxcharts ? :limit : isempty(spent) ? :stalled : :exhausted)
 end

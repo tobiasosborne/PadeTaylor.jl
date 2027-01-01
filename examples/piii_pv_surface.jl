@@ -3,7 +3,8 @@
 #
 #     PT_CAP_THREADS=58 scripts/cap julia --gcthreads=16 --project=lib/Painleve examples/piii_pv_surface.jl [X] [turns] [bits]
 #
-# covers exp(-1) ≤ |z| ≤ exp(X) on `turns` turns about 0. The defaults are `4.5 4 53`. No closed form has free parameters here,
+# covers exp(-1) ≤ |z| ≤ exp(X) on `turns` turns about 0. The defaults, `3 4 53`, take a minute; PLAN.md has the
+# numbers of `4.5 4`. No closed form has free parameters here,
 # so the check is `oracles/paths.jl`, an integrator that shares no code with the engine: Taylor series along paths that
 # keep away from the poles. It goes out along rays at all heights and then across their ends, which gives
 #   - u at many points of every sheet, and the positions of some of the poles,
@@ -91,7 +92,7 @@ function check(A, N, X, turns, T, rays)
         reads=sum(r -> r.reads, rs), some=sum(r -> r.some, rs), own=maximum(last, es), count=ComplexF64(total), poles=length(P))
 end
 
-function main(X=4.5, turns=4, bits=53)
+function main(X=3.0, turns=4, bits=53)
     T = bits == 53 ? Float64 : BigFloat
     X = T(X)
     setprecision(BigFloat, bits == 53 ? 128 : bits + 64) do
