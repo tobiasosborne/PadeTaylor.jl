@@ -58,5 +58,6 @@ include("connection/its.jl")
 include("connection/bridge.jl")
 include("connection/join.jl")
 include("connection/ray.jl")
+include("connection/wave_chart.jl")
 
 end

@@ -310,3 +310,22 @@ enough. This proves eventual success with one fixed order in
 exact arithmetic. A working precision still has to resolve the
 phase and the input parameters. The argument does not cover the
 elliptic interior at a fixed angle between two generic wave rays.
+
+## The maker
+
+`WaveTail(e,data)` prepares the two sets of amplitudes and the
+Fourier rows for one marked end. It accepts spectral data or the
+result of the corresponding wave inverse. The physical query uses
+the same marking, frequency and branch as that inverse. For III
+and V keep the lift used to measure the amplitudes in the sheet
+assignment. For the conditional inverses the input accuracy retains
+the hypotheses of the finite atlas.
+
+`makechart(m,ODE(e),z;tol,germ_tol)` requires a successful read at
+the anchor z. Membership of the read region tests the value bound.
+The germ region also tests the physical derivative. The exterior
+coordinate measures depth by |anchor/z|. A finite atlas can receive
+this chart by ordinary gluing. The anchor need not be the point of
+minimum radius. In particular the tests can accept complex points
+on either side of the ray. No pole is in the accepted region because
+the bounded residual and all division tests must pass.
