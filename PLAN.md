@@ -97,8 +97,8 @@ makes them harder.
 | K19 | First complex pole strings for I through V and paired pole discs for V and VI | `examples/connection_strings.jl`, `examples/connection_pole_pairs.jl` | Cell 1000, I double and III, IV simple within 7.72e-50. Both split V poles in a single disc within 7.43e-44 each. The same maker from regular V and VI germs near z=2 encloses four locations within 6.82e-77 each, checked with separate residue charts. |
 | K20 | Lateral matching of the PII positive square-root family | `examples/connection_left_tronquee.jl`, spectral read of independent lateral atlases | At α=1/3 and −1/6, including a complex amplitude, maximum difference 5.71e-67. `pii_left_stokes` and `pii_left_amplitude` use the two Kapaev boundary formulae. |
 | K21 | PIV tronquée with q ∼ −2x, both directions between h and the invariant products | `examples/connection_piv_tronquee.jl`, spectral read and saddle/Kummer formula | At (α,β,h)=(1/3,−2/9,1/5), (−1/6,1/7,i/4) all four products agree within 3.32e-68 on the 256-bit atlas. |
-| K22 | PIV signed c/x tronquées, both directions between h and the invariant products | `examples/connection_piv_small.jl`, Weber matching and spectral read | At α=1/4, c=1/3, h=1/5 the four predicted products agree within 1.38e-66 at 256 bits. |
-| K23 | PIV diagonal tronquées q ∼ −2x/3 from h and back | `examples/connection_piv_diagonal.jl`, saddle on the two sheets and spectral read | At α=1/3, β=−2/9 and h=1/5 the second product is −1.2147607797915412 + 0.3923514024089911i. |
+| K22 | PIV signed c/x tronquées, both directions between h and the invariant products | `examples/connection_piv_small.jl`, Weber matching and spectral read | At α=1/4, c=1/3, h=1/5 the four predicted products agree within 1.38e-66 at 256 bits. At c=−1/3 with an imaginary amplitude the difference is 3.00e-68. |
+| K23 | PIV diagonal tronquées q ∼ −2x/3 from h and back | `examples/connection_piv_diagonal.jl`, saddle on the two sheets and spectral read | At α=1/3, β=−2/9 and h=1/5 the second product is −1.2147607797915412 + 0.3923514024089911i. All products agree to 8.36e-68 over two cases. |
 
 ## S: the science the package is for
 

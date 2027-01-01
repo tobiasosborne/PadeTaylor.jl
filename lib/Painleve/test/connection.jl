@@ -181,3 +181,12 @@ end
     @test contains_zero(p[1]*p[3]-p[2]*p[4])
     @test all(contains_zero,piv_diagonal_products(0,-2//9,0) .+ 1)
 end
+
+@testset "Validated angular transport on the log cover" begin
+    c = CriticalChart(PIII(0,0,0,0),1//2,2)
+    a = critical_angular_state(c,1//16;from=1,steps=24)
+    @test contains_zero(a.value-1//2)
+    @test contains_zero(a.derivative-4)
+    @test a.panels>0
+    @test radius(real(a.value))<1e-12
+end

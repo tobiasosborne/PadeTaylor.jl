@@ -178,13 +178,16 @@ function _enclosed_germ(z,result)
 end
 
 """
-    germ_at(chart::CriticalChart, t; turns=0, order=nothing)
+    germ_at(chart::CriticalChart, t; turns=0, order=nothing, from=nothing)
 
 Read a germ in the chart's local coordinate, with the larger of the
-two absolute state enclosures as its inherited error. Seed an atlas with
+two absolute state enclosures as its inherited error. Supply an integer
+`from` to continue from a different winding on the log cover by
+`critical_angular_state`. Seed an atlas with
 `Atlas(ODE(chart.equation),germ_at(chart,t); ...)`.
 """
-function PadeTaylor.germ_at(c::CriticalChart,t::Number;kwargs...)
+function PadeTaylor.germ_at(c::CriticalChart,t::Number;from=nothing,kwargs...)
     z = Complex{BigFloat}(t)
-    return _enclosed_germ(z,critical_state(c,z;kwargs...))
+    a = isnothing(from) ? critical_state(c,z;kwargs...) : critical_angular_state(c,z;from,kwargs...)
+    return _enclosed_germ(z,a)
 end

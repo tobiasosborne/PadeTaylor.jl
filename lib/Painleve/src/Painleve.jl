@@ -60,5 +60,6 @@ include("connection/join.jl")
 include("connection/ray.jl")
 include("connection/wave_chart.jl")
 include("connection/pole_array.jl")
+include("connection/angular.jl")
 
 end
