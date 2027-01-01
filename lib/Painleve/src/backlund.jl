@@ -62,6 +62,11 @@ function Backlund(from::Equation, to::Equation; longest::Integer = 12)
 end
 # The roots, with the scales where these have changed
 _mark(s::Roots, r::Roots) = s.scale == r.scale ? s.a : (s.a..., s.scale...)
+"""
+    source(Φ), target(Φ)
+
+The equation whose solutions the transformation takes, and the one whose solutions it gives.
+"""
 source(Φ::Backlund) = Φ.source
 target(Φ::Backlund) = Φ.target
 PadeTaylor.ODE(Φ::Backlund) = ODE(target(Φ))

@@ -23,6 +23,11 @@ Base.position(::Direct, ζ) = ζ
 Base.position(::Reflected, ζ) = -ζ
 Base.position(::Exponential, ζ) = exp(ζ)
 Base.position(::Logistic, ζ) = inv(1 + exp(-ζ))
+"""
+    speed(c, z)
+
+`dz/dζ` at `z` for the coordinate `ζ` of `c`.
+"""
 speed(::Direct, z) = one(z)
 speed(::Reflected, z) = -one(z)
 speed(::Exponential, z) = z
@@ -88,8 +93,23 @@ PV(α, β, γ, δ; coordinate = Direct()) = Equation{5}((α, β, γ, δ), coordi
 """
 PVI(α, β, γ, δ; coordinate = Direct()) = Equation{6}((α, β, γ, δ), coordinate)
 
+"""
+    parameters(e::Equation)
+
+The parameters of the equation in the order of the DLMF, such as `(α, β, γ, δ)` for P VI.
+"""
 parameters(e::Equation) = e.parameters
+"""
+    coordinate(e::Equation)
+
+The coordinate in which the equation is solved: [`Direct`](@ref) is `z` itself.
+"""
 coordinate(e::Equation) = e.coordinate
+"""
+    label(e::Equation)
+
+The number of the equation as it is written, `"I"` to `"VI"`.
+"""
 label(::Equation{K}) where {K} = label(K)
 label(K::Integer) = ("I", "II", "III", "IV", "V", "VI")[K]
 Base.:(==)(a::Equation{K,C}, b::Equation{L,D}) where {K,C,L,D} =

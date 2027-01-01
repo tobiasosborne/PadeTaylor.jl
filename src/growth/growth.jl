@@ -464,7 +464,7 @@ function cover!(A::Atlas, target; maxcharts::Integer=10000, step=0.95, maker=A.m
             refill!()
             continue
         end
-        old = length(cover.heads)
+        old, before = length(cover.heads), added
         results = _in_tasks(vs, workspaces) do v, makers
             w = _location(cover, v)
             w, _chart_towards(A, maker, makers, w, T(step), divisors, effort, axis, v in spent)...
@@ -483,6 +483,12 @@ function cover!(A::Atlas, target; maxcharts::Integer=10000, step=0.95, maker=A.m
             else
                 extends(cover, a.domain) ? enter!(a) : push!(blocked, v)
             end
+        end
+        # Growth that moves again goes on in large steps. Germs that are taken close to everything give small charts, which ask for more of them.
+        if effort > 1 && added > before
+            effort, since = 1, added
+            empty!(blocked)
+            refill!()
         end
     end
     done = iscovered(target_cover)

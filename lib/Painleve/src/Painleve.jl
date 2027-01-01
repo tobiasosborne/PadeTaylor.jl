@@ -16,7 +16,9 @@ using Statistics: Statistics, quantile, mean, var, std
 using PadeTaylor
 using PadeTaylor: Series, ODE
 
-export Equation, PI, PII, PIII, PIV, PV, PVI, parameters, coordinate, label
+# The words of PadeTaylor for what one asks of a transcendent, so that `using Painleve` is enough
+export poles, error_at, chordal_error_at, homogeneous, cover!, iscovered, Box, Disc, Segment, Outwards, sector
+export OutOfReach, Equation, PI, PII, PIII, PIV, PV, PVI, parameters, coordinate, label
 export PVISurface, pvi_surface, seams, disc_sheets
 export PVIBranches, pvi_branches, branching, pvi_picard, pvi_hitchin, pvi_algebraic, pvi_parametrisation, pvi_residual
 export PVIOrbit, pvi_orbit, pvi_finite

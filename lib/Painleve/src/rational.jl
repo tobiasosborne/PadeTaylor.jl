@@ -265,6 +265,11 @@ end
 
 _log_derivative(p) = Nemo.derivative(p) // p
 
+"""
+    rational_pii(n)
+
+The rational solution of P II(n) as a quotient of two polynomials with exact coefficients.
+"""
 function rational_pii(n::Integer; method = :recurrence)
     m = abs(n)
     upper = yablonskii_vorobev(m; method)
@@ -273,6 +278,11 @@ function rational_pii(n::Integer; method = :recurrence)
     return RationalPainleve(:PII, (_exact_parameter(n),), y)
 end
 
+"""
+    rational_piii(n, v)
+
+The rational solution of P III(4(v+n), 4(n-v), 4, -4) as a quotient of two polynomials with exact coefficients.
+"""
 function rational_piii(n::Integer, v; method = :recurrence)
     v = _exact_parameter(v)
     p = umemura_iii(n + 1, v - 1; method) * umemura_iii(n, v; method)
@@ -280,6 +290,11 @@ function rational_piii(n::Integer, v; method = :recurrence)
     return _rational_solution(:PIII, (4(v + n), 4(-v + n), 4, -4), p, q)
 end
 
+"""
+    rational_piv_hermite(m, n)
+
+The rational solution of P IV(2m+n+1, -2n²) as a quotient of two polynomials with exact coefficients.
+"""
 function rational_piv_hermite(m::Integer, n::Integer; method = :recurrence)
     upper = generalized_hermite(m + 1, n; method)
     lower = generalized_hermite(m, n; method)
@@ -287,6 +302,11 @@ function rational_piv_hermite(m::Integer, n::Integer; method = :recurrence)
     return RationalPainleve(:PIV, map(_exact_parameter, (2m + n + 1, -2n^2)), y)
 end
 
+"""
+    rational_piv_okamoto(n)
+
+The rational solution of P IV(2n+2, -2/9) as a quotient of two polynomials with exact coefficients.
+"""
 function rational_piv_okamoto(n::Integer; method = :recurrence)
     upper = okamoto(n + 1; method)
     lower = okamoto(n; method)
@@ -294,6 +314,11 @@ function rational_piv_okamoto(n::Integer; method = :recurrence)
     return RationalPainleve(:PIV, map(_exact_parameter, (2(n + 1), -2//9)), y)
 end
 
+"""
+    rational_pv(n, s)
+
+The rational solution of P V(s²/2, -(s-n)²/2, n, -1/2) as a quotient of two polynomials with exact coefficients.
+"""
 function rational_pv(n::Integer, s; method = :recurrence)
     s = _exact_parameter(s)
     p = -umemura_v(n + 1, s; method) * umemura_v(n, s + 1//2; method)
@@ -301,6 +326,11 @@ function rational_pv(n::Integer, s; method = :recurrence)
     return _rational_solution(:PV, (s^2/2, -(s - n)^2/2, n, -1//2), p, q)
 end
 
+"""
+    rational_pvi(n, a=0, b=0)
+
+The rational solution of P VI as a quotient of two polynomials with exact coefficients.
+"""
 function rational_pvi(n::Integer, a = 0, b = 0; method = :recurrence)
     n > 0 || throw(ArgumentError("the rational P VI family requires a positive index"))
     q = jacobi_vi(n, a, b; method)
@@ -314,6 +344,11 @@ end
 
 # Evaluate the ODE identity with denominators cleared. The expressions use
 # P/Q, W/Q², and V/Q³ for y, y′, and y″ respectively.
+"""
+    rational_residual(r)
+
+What is left of the equation when the exact solution `r` is put in, as a polynomial: zero for a solution.
+"""
 function rational_residual(solution::RationalPainleve)
     x = _rational_x()
     p, q = numerator(solution.value), denominator(solution.value)
