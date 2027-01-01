@@ -115,8 +115,9 @@ function reciprocal_enclosure(a::_PoleModel,z)
     return q^_multiplicity(a.field)
 end
 function PadeTaylor.enclose_state(a::_PoleModel,z)
-    q,p = enclose_state(a.solution,z)
-    v = first(a.field(_CB(z),(q,p)))
+    y = enclose_state(a.solution,z)
+    q = first(y)
+    v = first(a.field(_CB(z),y))
     m = _multiplicity(a.field)
     return inv(q^m), -m*v/q^(m+1)
 end
@@ -179,13 +180,15 @@ function _pole_features(f,a,r)
         absbound(_CB(x)-Z)<r || return nothing
         q,p = enclose_state(a,x)
         E = (abs(q/_CB(d))/(1-K)).hi
-        if (abs(_CB(x)-Z)+E).hi < r && (E < 32ballradius(q/_CB(d)) || iszero(E))
+        next = midpoint(_CB(x)-q/first(f(_CB(x),(q,p))))
+        if (abs(_CB(x)-Z)+E).hi < r && (x==next || iszero(E) ||
+                absbound(_CB(next)-_CB(x)) <= ballradius(q/_CB(d)))
             m = _multiplicity(f)
             lead,residue = _pole_laurent(f,a,x,E)
             push!(found,PadeTaylor.Feature(x,m,lead,residue,E,false,false,false,false,true))
             return found
         end
-        x = midpoint(_CB(x)-q/first(f(_CB(x),(q,p))))
+        x = next
     end
     return nothing
 end
@@ -211,7 +214,7 @@ function _proved_chart(m,f,c,y,g;tol,germ_tol,sheet)
         throw(ArgumentError("Use an exactly representable centre"))
     c = Complex{BigFloat}(c)
     r = isnothing(m.radius) ? nothing : BigFloat(m.radius)
-    a = validated_taylor(System(f,2),c,y;order=m.order,radius=isnothing(r) ? nothing : 4r)
+    a = validated_taylor(System(f,length(y)),c,y;order=m.order,radius=isnothing(r) ? nothing : 4r)
     isnothing(r) && (r = a.radius/4)
     for _ in 1:32
         features = _pole_features(f,a,r)
