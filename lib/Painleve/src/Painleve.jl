@@ -13,7 +13,7 @@ using PadeTaylor
 using PadeTaylor: Series, ODE
 
 export Equation, PI, PII, PIII, PIV, PV, PVI, parameters, coordinate, label
-export PVISurface, pvi_surface
+export PVISurface, pvi_surface, seams
 export pii_airy_tail, pii_airy, pi_tritronquee, airy_edge, airy_edge_poles, airy_edge_curves
 export Direct, Exponential, Logistic, Modular, modular_forms, turn, locate, speed_at, position, speed, transport, incoordinate, residual
 

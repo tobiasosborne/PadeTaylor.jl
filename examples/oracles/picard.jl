@@ -15,6 +15,8 @@ function balls(p::Picard, τ, bits)
     return ℘(w), ℘(C(1) / 2), ℘(t / 2)
 end
 number(x) = complex(BigFloat(Nemo.midpoint(real(x))), BigFloat(Nemo.midpoint(imag(x))))
+"The same function of τ′ = γ⁻¹(τ) for γ = [p q; r s] in Γ(2), since ℘(w/(rτ′ + s)) = (rτ′ + s)² ℘(w) with the other periods."
+carried(p::Picard, γ) = Picard(p.b * γ[1, 2] + p.a * γ[2, 2], p.b * γ[1, 1] + p.a * γ[2, 1])
 "`(P, Q)` with `u = P/Q`, finite next to a pole as well."
 function pair(p::Picard, τ; bits=precision(BigFloat) + 64)
     P, e1, e2 = balls(p, τ, bits)

@@ -107,26 +107,51 @@ function pvi_surface(e::Equation{6}, z::Number, state; turns::Integer = 3, words
     end
     wide = T === Float64 ? x -> Complex(Twofold(real(x)), Twofold(imag(x))) : Complex{T}
     seed = Germ(exact[1], wide.(exact[2]))
-    function grow(g)
+    words = _with_prefixes(words)
+    function grow(g, tasks)
         A = Atlas(eq, g; kernel, tol = T(tol), germ_tol = T(germ_tol), scale = one(T))
-        r = cover!(A, region; maxcharts = 10^5, tasks = 1)
+        r = cover!(A, region; maxcharts = 10^5, tasks)
         iscovered(r) || error("A sheet stalled with $(length(A)) charts.")
         return A
     end
-    first_sheet = grow(seed)
+    first_sheet = grow(seed, Threads.nthreads())
     sheets = Dict(SheetWord() => first_sheet)
     for n in 1:maximum(w -> length(w.letters), words; init = 0)
         todo = filter(w -> length(w.letters) == n, words)
+        tasks = cld(2Threads.nthreads(), max(1, length(todo)))
         made = map(w -> Threads.@spawn(begin
             l = w.letters
             A = sheets[SheetWord(l[1:end-1])]
-            grow(_cross(A, l[end], Y))
+            grow(_cross(A, l[end], Y), tasks)
         end), todo)
         for (w, m) in zip(todo, made)
             sheets[w] = fetch(m)
         end
     end
     return PVISurface(q, sheets, Y)
+end
+_with_prefixes(words) = unique!([SheetWord(w.letters[1:n]) for w in words for n in 0:length(w.letters)])
+
+"""
+    seams(S::PVISurface) -> [(; sheet, side, defect, error)]
+
+Where two sheets meet, the solution is read from both, at points along the side. `error` is the sum of the stated errors.
+"""
+function seams(S::PVISurface)
+    out = @NamedTuple{sheet::SheetWord, side::Int, defect::Float64, error::Float64}[]
+    for (w, B) in S.sheets
+        isempty(w.letters) && continue
+        k = last(w.letters)
+        A = S.sheets[SheetWord(w.letters[1:(end - 1)])]
+        for s in _side(k, S.height)
+            τ = oftype(center(first(A)), s)
+            t = turn(Modular(), τ, (k,))
+            t in A && τ in B || continue
+            d = chordal(homogeneous(A, t), homogeneous(B, τ))
+            push!(out, (; sheet = w, side = k, defect = Float64(d), error = Float64(chordal_error_at(A, t) + chordal_error_at(B, τ))))
+        end
+    end
+    return out
 end
 "All reduced words of at most `n` loops about 0 and 1."
 function _words(n)
