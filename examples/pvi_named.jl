@@ -57,14 +57,14 @@ end
 
 # The closed forms from Arb's ℘ and ζ, which share nothing with the library
 function closed(a, b, τ, hitchin)
-    K = Nemo.AcbField(320)
+    K = Nemo.AcbField(640)
     acb(x) = K(BigFloat(real(x)), BigFloat(imag(x)))
     t, w = acb(τ), acb(a) + acb(b) * acb(τ)
     ℘(x) = Nemo.weierstrass_p(x, t)
     X, e₁, e₂ = ℘(w), ℘(K(1) / 2), ℘(t / 2)
     if hitchin
         # ζ(w) - aη₁ - bη₂ = θ₁′/θ₁(w) + 2πib
-        h = K(Nemo.ArbField(320)(big(2.0)^-100))
+        h = K(Nemo.ArbField(640)(big(2.0)^-100))
         θ(x) = Nemo.jacobi_theta(x, t)[1]
         slope = (8 * (θ(w + h) - θ(w - h)) - (θ(w + 2h) - θ(w - 2h))) / (12h)
         X += Nemo.weierstrass_p_prime(w, t) / (2 * (slope / θ(w) + 2 * Nemo.const_pi(K) * K(0, 1) * acb(b)))
