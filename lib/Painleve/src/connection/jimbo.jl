@@ -36,7 +36,8 @@ function jimbo_chart(data;at=0,side=:lower,sheet=SheetWord(),bits=256)
     i = K(im)
     w = x/2+i*sqrt(1-(x/2)^2)
     σ = -i*log(w)/_pi(x)
-    0 < real(σ) < 1 || throw(DomainError(σ,"Need 0 < Re σ < 1"))
+    (0 < real(σ) < 1 || !Nemo.contains_zero(imag(σ))) ||
+        throw(DomainError(σ,"Resonant Jimbo exponent"))
     for r in (a+b,a-b,c+d,c-d)
         Nemo.contains_zero(x-2cospi(r)) && throw(DomainError(σ,"Resonant Jimbo parameters"))
     end
@@ -52,5 +53,7 @@ function jimbo_chart(data;at=0,side=:lower,sheet=SheetWord(),bits=256)
     # when evaluating the chart so their uncertainty is included.
     params = ((d-1)^2/2,-a^2/2,c^2/2,(1-b^2)/2)
     e = PVI(_ordinary.(params)...)
-    return CriticalChart(e,1-σ,amplitude,params)
+    chart = CriticalChart(e,1-σ,amplitude,params)
+    _critical_gap(chart)
+    return chart
 end

@@ -12,19 +12,38 @@ end
     CriticalChart(e, ρ, A; bits=256)
 
 Chart at zero of PIII or PVI with q ∼ A t^ρ, or PV with q−1 ∼ A t^ρ.
-Requires −1 < Re ρ < 1 for III, 0 < Re ρ < 1 for V and VI. Call `critical_state(chart,t;turns=0)` for the
+For real exponents use −1 < ρ < 1 for III and 0 < ρ < 1 for V
+and VI. Nonreal exponents also allow oblique approaches on the log
+cover. Call `critical_state(chart,t;turns=0)` for the
 value and derivative on any lift meeting the proved tail condition.
 """
 function CriticalChart(e::Union{Equation{3},Equation{5},Equation{6}},ρ,A;bits=256)
     coordinate(e) isa Direct || throw(ArgumentError("Use direct coordinates"))
     K = Nemo.AcbField(bits)
-    lower = e isa Equation{3} ? -1 : 0
-    lower < real(K(ρ)) < 1 && !Nemo.contains_zero(K(A)) ||
-        throw(DomainError((ρ,A),"Need $lower < Re ρ < 1 and A ≠ 0"))
-    return CriticalChart(e,K(ρ),K(A),K.(parameters(e)))
+    c = CriticalChart(e,K(ρ),K(A),K.(parameters(e)))
+    !Nemo.contains_zero(c.amplitude) || throw(DomainError(A,"Need A≠0"))
+    _critical_gap(c)
+    return c
 end
 
 _xpower(c) = c.equation isa Equation{3} ? 1+c.exponent : c.exponent
+
+# Bound every homological denominator by projection on a single
+# separating direction. The bisector works also for purely imaginary
+# exponents, where radial projection would give zero.
+function _critical_gap(c)
+    p,q = _xpower(c),1-c.exponent
+    R = parent(real(p))
+    lower(x,y) = R(min(BigFloat(real(x),RoundDown),BigFloat(real(y),RoundDown)))
+    μ = lower(p,q)
+    μ>0 && return μ
+    Nemo.contains_zero(p*q) && throw(DomainError(c.exponent,"A power exponent vanishes"))
+    a = conj(p/abs(p)+q/abs(q))
+    a /= abs(a)
+    ν = lower(a*p,a*q)
+    isfinite(ν) && ν>0 || throw(DomainError(c.exponent,"No common positive projection"))
+    return ν
+end
 
 function _majorant(c,x,y,μ,s)
     e = c.equation
@@ -105,8 +124,7 @@ function critical_state(c::CriticalChart,t;turns::Integer=0,order=nothing)
     x = c.amplitude*exp(ρ*(log(z)+2turns*K(im)*_pi(z)))
     y = z/x
     c.equation isa Equation{3} && (x *= z)
-    μ = parent(real(ρ))(min(BigFloat(real(_xpower(c)),RoundDown),BigFloat(real(1-ρ),RoundDown)))
-    μ > 0 || throw(DomainError(ρ))
+    μ = _critical_gap(c)
     s = 2
     a = _majorant(c,x,y,μ,s)
     isnothing(a) && throw(DomainError(t,"Outside the sufficient bidisc. Use a smaller |t|"))

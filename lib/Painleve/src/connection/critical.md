@@ -64,3 +64,41 @@ same proof covers $-1<\Re ρ<1$. The last step divides the X ball
 by t. The strip estimate in bridge.md uses the same altered x
 weight. In particular a negative real part needs no reciprocal
 change of Lax gauge.
+
+## Spirals and the boundary of the Jimbo strip
+
+Call the two exponents p,q, so q=1−ρ and p=ρ (p=1+ρ in III).
+Positive real parts are sufficient but stronger than needed.
+Choose a unit complex number d such that
+
+    μ ≤ min(Re(dp),Re(dq)),   μ>0.
+
+Then |ip+jq|≥μ(i+j) for all nonnegative integer indices i,j,
+and the proof above goes through unchanged. In particular use the
+conjugate of the normalized bisector p/|p|+q/|q|. This works whenever
+the two nonzero exponents do not point in opposite directions.
+When one exponent is purely imaginary the approach log t=−dR
+shrinks both variables as R tends to infinity. The lift matters,
+and the smallness tests on the actual two variables remain necessary.
+
+For VI take a nonintegral σ with Re σ=0 or 1. Away from the zeros
+and poles of the matching factors the Jimbo coefficient is the
+holomorphic continuation from the open strip. To justify this
+locally, fix a separating direction d at the given exponent. It
+works throughout a small complex parameter neighbourhood. Go
+sufficiently far on the same spiral to have a common bidisc
+with a strict tail estimate. Both the coefficient recursion and
+its normally convergent sum then depend holomorphically on the
+parameters. The equality of the resulting character with the
+input, valid in the open strip, extends to the boundary by the
+identity theorem. Use a single local logarithm for the chosen
+eigenvalue. This argument excludes integral resonances and does
+not assert radial convergence on the principal sheet.
+
+For the comparison in connection_oblique.jl use Picard's solution
+with periods 1 and τ, argument a+bτ and the usual normalization
+by the two half-period values. The first term of the Fourier
+expansion of ℘ gives −4 exp(2πia) (t/16)^(2b), since the elliptic
+nome is t/16+O(t²). Thus b=ρ/2 and exp(2πia)=−A 16^ρ/4.
+Turning t adds twice the number of turns to τ. The numerical
+oracle uses ℘ itself at the lifted argument, including all powers.

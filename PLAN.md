@@ -93,6 +93,7 @@ makes them harder.
 | K15 | Full decay sectors with one vanishing shear, PI and PII | `examples/connection_sectors.jl`, 256 bits | Both boundary constructions meet at radius 48, combined state errors below 3.03e-50. Across five angles the PII Airy ratio agrees within 7.30e-54. |
 | K16 | An unbounded chart for unequal complex waves, including a growing harmonic | `examples/connection_complex_rays.jl`, 256 bits | PI and PII at −256 and −10⁶, Im b=0.2. At −10⁶ the state agrees across orders to 4.71e-66. At −256 independent transverse continuation agrees to 2.94e-73. |
 | K17 | Direct spectral charts for the first complex PII pole strings | `examples/connection_pole_array.jl`, two entrance paths per pole | Both signs and a rotated ray. Cells 1000, 1001 and 10000 of a complex PII(1/7) germ, largest combined radius 2.27e-46. `examples/connection_wave_chart.jl` glues the unbounded WaveTail to finite charts for I through V and reads at 10⁶ within 8.08e-55. |
+| K18 | Critical charts on spirals with Re σ = 0 and 1 | `examples/connection_oblique.jl`, Picard ℘ | VI traces ±3, 32 and 48 turns. At 1e-72 and 1e-96 the interval comparison gives relative difference ≤5.97e-74. |
 
 ## S: the science the package is for
 
