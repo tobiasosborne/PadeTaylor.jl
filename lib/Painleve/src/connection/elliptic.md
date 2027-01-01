@@ -165,3 +165,25 @@ The derivative bound proves injectivity in the entire disc.
 Consequently the radius test proves exactly one simple zero
 of q there and one double pole of y. Enclose its position by
 mapping the whole time ball to the physical variable.
+
+## Through turning points
+
+Real data put the real axis on a row of poles and half periods.
+The first integral does not determine the derivative sign at a
+turning point. To read there, enter from the closest horizontal
+line at relative height (2j+1)H/8. Divide the vertical segment of
+length d into equal subsegments. The same centre bounds for p,p′
+as above with radius equal to half a subsegment give suprema P,W
+on the entire segment. Reject the read if a tube cannot close.
+
+For κ=√(12P+1) use the maximum norm with weights 1,κ for
+(v−p,w−p′). On a tube of radius 1/6 the nonlinear term satisfies
+6|v²−p²|≤(12P+1)|v−p|. Hence the Lipschitz bound relative to
+the elliptic solution is κ+1/T and the defect is bounded by
+(2P+3W/κ)/(5T), T=Re t. Gronwall with the entrance errors gives
+the bound U used in `pi_elliptic_read`. Require U<1/6, which
+precludes a first exit. In the equation for B−β the forcing
+has absolute value ≤(8U+sup|β|/T)/5 and the coefficient has
+absolute value ≤1/(5T). One more application of Gronwall bounds
+the correction, retaining its accuracy independently of the
+large factor t in its definition.

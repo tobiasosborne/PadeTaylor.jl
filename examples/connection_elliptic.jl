@@ -39,6 +39,9 @@ function far_end()
         println(k," = ",y)
         @assert Nemo.overlaps(parent(w)(y),w) && Nemo.radius(real(y))+Nemo.radius(imag(y))<1//big(10)^30
     end
+    a = pi_elliptic_read(big(10)^38*L.Ω,L)
+    println("Turning point row   v = ",a.scaled,"   w = ",a.slope)
+    @assert Nemo.contains_zero(a.slope) && abs(a.slope)<1//big(10)^30
     p,q = (pi_elliptic_pole(Z,big(10)^36;row=1) for Z in (L,M))
     println("Double pole in cell 10^36 on the real row at ",p.position)
     @assert Nemo.overlaps(parent(q.position)(p.position),q.position)

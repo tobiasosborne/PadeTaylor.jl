@@ -213,5 +213,7 @@ end
     p = pi_elliptic_pole(L,big(10)^36;row=1)
     @test p.multiplicity==2 && contains_zero(imag(p.position))
     @test radius(real(p.position))+radius(imag(p.position)) < 1//big(10)^38
+    a = pi_elliptic_read(big(10)^38*L.Ω,L)
+    @test contains_zero(a.slope) && abs(a.slope)<1//big(10)^30
     @test_throws DomainError pi_elliptic_parameters((im,0,0,im,im))
 end

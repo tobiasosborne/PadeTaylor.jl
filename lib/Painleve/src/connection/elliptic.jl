@@ -210,3 +210,52 @@ function pi_elliptic_pole(L,n::Integer;row::Integer=0,tiles=512)
     position = ω*exp(4log(5time/4)/5)
     return (;position,time,index=n,row,multiplicity=2,shift_error=err)
 end
+
+export pi_elliptic_read
+
+"""
+    pi_elliptic_read(t,L; steps=64,tiles=512,width=1//256)
+
+Enclose the PI elliptic state also on a row of poles or turning
+points. Use a short vertical path from a regular horizontal line.
+This permits real reads of real data. The segment must avoid poles,
+and the error test must close. Use `pi_elliptic_pole` at a pole.
+"""
+function pi_elliptic_read(t,L;steps::Integer=64,tiles::Integer=512,width=1//256)
+    steps>0 || throw(DomainError(steps))
+    K,R = parent(L.τ),parent(L.Ω)
+    t = K(t)
+    T = real(t)
+    s = _reduce_real(L,t-L.shift)
+    j = round(BigInt,BigFloat(4imag(s)/L.H-1//2))
+    h = K(im)*((2j+1)*L.H/8-imag(s))
+    a = pi_elliptic_state(t+h,L;tiles,width)
+    d = abs(h)
+    δ = d/(2steps)
+    P,W = zero(BigFloat),zero(BigFloat)
+    for k in 1:steps
+        p,w = _elliptic_point(L,s+h*((2k-1)//(2steps)))
+        V = abs(w)+δ*(6*(abs(p)+1)^2+1)
+        V*δ<1 || throw(DomainError(t,"Refine the vertical mesh or move away from the pole"))
+        P = max(P,BigFloat(abs(p)+δ*V,RoundUp))
+        W = max(W,BigFloat(V,RoundUp))
+    end
+    P,W = R(P),R(W)
+    p₀,w₀ = _elliptic_point(L,s+h)
+    β₀ = _elliptic_beta(L,s+h)
+    κ = sqrt(12P+1)
+    E₀ = abs(a.scaled-p₀)+abs(a.slope-w₀)/κ
+    U = (E₀+d*(2P+3W/κ)/(5T))*exp((κ+1/T)*d)
+    6U<1 || throw(DomainError(t,"Vertical error bound too large"))
+    B = abs(β₀)+d*(8P+6abs(L.A))/5
+    D = (abs(a.correction-β₀)+d*(8U+B/T)/5)*exp(d/(5T))
+    p,w = _elliptic_point(L,s)
+    scaled,slope = _widen(p,U),_widen(w,κ*U)
+    correction = _widen(_elliptic_beta(L,s),D)
+    ω = exp(2K(im)*_pi(t)*L.ray/5)
+    x = exp(4log(5t/4)/5)
+    value = sqrt(x)*scaled/ω^2
+    derivative = exp(3log(x)/4)*slope/ω^3
+    all(isfinite,(value,derivative,correction)) || throw(DomainError(t,"Unresolved vertical read"))
+    return (;z=ω*x,value,derivative,scaled,slope,correction,value_error=U,correction_error=D)
+end
