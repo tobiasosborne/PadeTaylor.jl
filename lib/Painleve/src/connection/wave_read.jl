@@ -4,9 +4,12 @@ function _invert_waves(residual,goal,order,bits,tol)
     R = Nemo.ArbField(bits)
     u = _mid.(goal)
     for n in (6,8,12,16,order,order,order)
-        f(z) = residual(z,n)
-        v0 = f(u)
-        δ = R(exp2(BigFloat(-min(2n+2,bits÷3))))
+        # Only the centre needs the final accuracy. The secants and
+        # the Cauchy majorant include truncation at their own order.
+        m = min(n,18)
+        f(z) = residual(z,m)
+        v0 = residual(u,n)
+        δ = R(exp2(BigFloat(-min(max(20,2m+2),bits÷3))))
         J = _inv2(_frame((f((u[1]+δ,u[2])) .- v0)./δ,(f((u[1],u[2]+δ)) .- v0)./δ))
         all(isfinite,J) || error("Unresolved waves. Increase |z| or change the order")
         if n==order

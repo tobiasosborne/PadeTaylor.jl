@@ -30,7 +30,7 @@ function _inverse_check(f, c, f0, inverse, δ, R, tol)
     RR = parent(real(c[1]))
     bound = _size1(inverse)
     r = RR(BigFloat(4bound*_size1(f0),RoundUp)+eps(BigFloat))
-    2r < R && r < tol || return nothing
+    0 < δ < R && 2r < R && r < tol || return nothing
     M = _size1(f(_widen.(c,R)) .- f0)
     L(t) = M*(t/R)^2/(1-t/R)
     if bound*(_size1(f0)+L(2r)+4r*L(δ)/δ) < r/2

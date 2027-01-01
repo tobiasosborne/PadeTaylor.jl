@@ -46,3 +46,12 @@ the two asymptotic parameters conditional on that continuation.
 The method is for the oscillatory end around $-2z/3$. For example,
 a real pole-bearing solution on that same ray can fail the wave
 test even with an accurately known bulk germ.
+
+Only the center evaluation needs the requested absolute accuracy.
+For secants and for the Cauchy majorant it suffices to enclose the
+same function at a lower order, with the full tail of that order.
+The Volterra construction selects the same solution by uniqueness
+on the common end. In particular the interval subtraction for each
+secant includes the two different truncation errors. The test
+requires both the secant step and twice the candidate radius to
+be strictly smaller than the Cauchy radius.
