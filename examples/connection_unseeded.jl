@@ -14,7 +14,7 @@ end
 # The real oscillatory logarithm hits the cut for Hastings–McLeod.
 # Enter from the next ray instead, then certify with the spectral map.
 f = airy_fredholm(0)
-check(PII(0),0,(-1,1,0),(f.q,f.dq);ray=1)
+check(PII(0),0,(-1,1,0),(f.q,f.dq))
 for (e,t,state) in ((PII(1//12),0,(0.125+0.03125im,0.0625+0.015625im)),
                     (PIII(1//5,1//3,1,-1),0.5,(1+im/8,9/8+im/4)),
                     (PIV(1//4,-1//8),0,(1//2,1//4)),

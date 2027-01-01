@@ -141,31 +141,48 @@ end
 export pii_wave_atlas, pi_wave_atlas
 
 """
-    pii_wave_atlas(e, data, z; ray=0, radius=48, order=48, bits=256, ...)
-    pi_wave_atlas(data, z; ray=0, radius=48, order=48, bits=256, ...)
+    pii_wave_atlas(e, data, z; ray=:auto, radius=48, order=48, bits=256, ...)
+    pi_wave_atlas(data, z; ray=:auto, radius=48, order=48, bits=256, ...)
 
 Start from the Stokes multipliers, certify the wave state near
 −ω radius, then cover the segment to z with a pole-bearing atlas.
-Choose a ray whose wave logarithm avoids its cut. The atlas has the
+By default try the rotated rays in order until the wave logarithm
+and residual tests succeed. Use an integer ray to fix the path. The atlas has the
 usual continuation estimates. For a certified local inverse in the
 bulk use `inverse_monodromy(e,z,data;ray)` on the full tuple.
 """
 pii_wave_atlas(e::Equation{2},data,z;kwargs...) = _wave_atlas(e,data,z;kwargs...)
 pi_wave_atlas(data,z;kwargs...) = _wave_atlas(PI(),data,z;kwargs...)
 
-function _wave_atlas(e,data,z;ray=0,radius=48,order=48,bits=256,
+function _wave_atlas(e,data,z;ray=:auto,radius=48,order=48,bits=256,
         tol=big"1e-24",germ_tol=tol*big"1e-10",kernel=PadeKernel(30,30),maxcharts=10000)
     n = e isa Equation{1} ? 5 : 3
     length(data)==n || throw(DimensionMismatch("Supply $n multipliers"))
     K = Nemo.AcbField(bits)
-    w = e isa Equation{1} ? pi_waves(K.(data);ray) : pii_waves(K.(data);ray)
-    ω = exp(2K(im)*_pi(w.plus)*w.ray/n)
-    start = _ordinary(-K(radius)*ω)
-    # Evaluate at the represented centre, including the small rotation
-    # error in the high precision germ.
-    x = -K(start)/ω
-    f = e isa Equation{1} ? pi_wave_state(x,w;order,bits) : pii_wave_state(e,x,w;order,bits)
-    g = _enclosed_germ(start,f)
+    function seed(j)
+        w = e isa Equation{1} ? pi_waves(K.(data);ray=j) : pii_waves(K.(data);ray=j)
+        ω = exp(2K(im)*_pi(w.plus)*w.ray/n)
+        start = _ordinary(-K(radius)*ω)
+        # Evaluate at the represented centre, including the small rotation
+        # error in the high precision germ.
+        x = -K(start)/ω
+        f = e isa Equation{1} ? pi_wave_state(x,w;order,bits) : pii_wave_state(e,x,w;order,bits)
+        return _enclosed_germ(start,f)
+    end
+    local g
+    if ray === :auto
+        for j in 0:n-1
+            try
+                g = seed(j)
+                break
+            catch err
+                err isa DomainError && j<n-1 || rethrow()
+            end
+        end
+    else
+        g = seed(ray)
+    end
+    start = g.z
     A = Atlas(ODE(e),g;tol,germ_tol,kernel,scale=one(BigFloat))
     if z!=start
         r = cover!(A,Segment(start,Complex{BigFloat}(z));maxcharts,tasks=1)
@@ -175,7 +192,7 @@ function _wave_atlas(e,data,z;ray=0,radius=48,order=48,bits=256,
 end
 
 function inverse_monodromy(e::Equation{2},z,data::Tuple{Any,Any,Any};
-        ray=0,radius=48,order=48,bits=256,indices=_indices(e),kwargs...)
+        ray=:auto,radius=48,order=48,bits=256,indices=_indices(e),kwargs...)
     K = Nemo.AcbField(bits)
     s = K.(data)
     # A full set supplies both a starting solution and two local

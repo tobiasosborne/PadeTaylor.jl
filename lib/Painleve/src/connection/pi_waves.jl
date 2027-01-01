@@ -94,7 +94,7 @@ function pi_wave_state(x,waves;order=48,bits=256)
 end
 
 function inverse_monodromy(e::Equation{1},z,data::NTuple{5,Any};
-        ray=0,radius=48,order=48,bits=256,indices=_indices(e),kwargs...)
+        ray=:auto,radius=48,order=48,bits=256,indices=_indices(e),kwargs...)
     K = Nemo.AcbField(bits)
     s = K.(data)
     for j in 1:5
