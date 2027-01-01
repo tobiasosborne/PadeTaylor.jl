@@ -54,7 +54,8 @@
 .sheet .words { display: flex; flex-wrap: wrap; gap: 12px 48px; margin: 6px 48px 0; }
 .sheet .about { margin: 0; flex: 1 1 300px; max-width: 34em; }
 .sheet .about a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .18em; }
-@media (min-width: 1001px) { .sheet.long .hud.tl { width: 560px; } .sheet.long .hud.tr { left: auto; right: 48px; top: 34px; width: 430px; } .sheet.long #window { width: auto; } .sheet.long #key { width: 350px; } }
+@media (min-width: 901px) { .sheet.long .hud.tl { width: 560px; } .sheet.long .hud.tr { left: auto; right: 48px; top: 34px; width: 430px; } .sheet.long #window { width: auto; } .sheet.long #key { width: 350px; } }
+.sheet.short .hud.tl { top: 20px; } .sheet.short .hud.tl h1 { font-size: 30px; margin-bottom: 8px; } .sheet.short #caps { font-size: 15px; } .sheet.short #half { margin-bottom: 0; }
 @media (max-width: 720px) {
   .sheet .hud.tl { left: 20px; right: 20px; top: 18px; width: auto; } .sheet .hud.tl h1 { font-size: 30px; margin-bottom: 8px; }
   .sheet #caps { font-size: 14px; } .sheet #half { font-size: 13px; }
@@ -213,11 +214,23 @@ const minus = s => s.replace(/-/g, '−');
 const cplx = (x, y, d) => minus(x.toFixed(d)) + (y < 0 ? ' − ' : ' + ') + Math.abs(y).toFixed(d) + 'i';
 const cplxP = (x, y, d) => minus(x.toPrecision(d)) + (y < 0 ? ' − ' : ' + ') + minus(Math.abs(y).toPrecision(d)) + 'i';
 const num = x => minus(String(+x.toFixed(2)));
-// The keys stand under the title, which has one to three lines
+// The keys stand under the title, which has one to three lines, and above the words of a read, which has up to four. Where a window is too
+// low for both, the ring of the key gives way: it gets smaller, and then it goes. Left here is the radius that fits, out of 76.
+const HOVER = 88;
+let keyRing = 76;
 const placeKey = () => {
-  $('page').classList.toggle('long', kind === 'strip'); if (kind === 'strip' && stage.clientWidth > 1000) { $('legend').parentNode.style.top = ''; return; }
-  $('legend').parentNode.style.top = sheetly() && stage.clientWidth > 720 ? Math.max(216, $('half').offsetTop + $('half').offsetHeight + 64) + 'px' : ''; };
-document.fonts?.ready.then(placeKey);
+  const box = $('legend').parentNode, page = $('page').classList, high = stage.clientHeight, beside = sheetly() && stage.clientWidth > 720;
+  page.toggle('long', kind === 'strip'); page.toggle('short', beside && high < 620); box.style.top = ''; keyRing = 76;
+  if (!beside || !meta) return;
+  const long = kind === 'strip' && stage.clientWidth > 900, under = $('half').offsetTop + $('half').offsetHeight + $('half').offsetParent.offsetTop;
+  if (long) return;
+  const text = $('legendText').offsetHeight + 8 + ($('window').textContent ? $('window').offsetHeight + 10 : 0), room = high - HOVER - under - text;   // for the key itself and the gap over it
+  const gap = clamp(room - 264, 14, 30);
+  box.style.top = Math.max(room > 400 ? 216 : 0, under + gap) + 'px';
+  keyRing = clamp(((room - gap) * 236 / 210 - 148) / 2, 0, 76); if (keyRing < 24) keyRing = 0;
+};
+const fitKey = () => { drawLegend(); const before = keyRing; placeKey(); if (keyRing !== before || sheetly()) drawLegend(); };   // the caption is measured first
+document.fonts?.ready.then(() => { if (meta) fitKey(); });
 // The words for a solution with sheets
 function describeSheets() {
   const s = meta.stats, n = x => x.toLocaleString('en'), checked = `${n(s.reads)} reads of these charts against ${meta.oracle}: at most ${sci(s.read_err)} apart on the sphere.`;
@@ -235,7 +248,7 @@ function describeSheets() {
       : `In log z the branch point at 0 is infinitely far away and the sheets lie side by side, one for each turn. The heavy lines are their borders. Were the solution single-valued, the strips would be the same. `) +
       `${n(s.poles)} of ${n(s.poles_exact)} poles found, positions within ${sci(s.pole_err)}. ${checked}`;
   }
-  $('facts').textContent = $('sub').textContent; placeKey();
+  $('facts').textContent = $('sub').textContent; fitKey();
   $('about').innerHTML = `This page holds no picture. It fetched the ${n(s.charts)} charts of this solution (${Math.round(size / 1024)} KB, built to ${sci(meta.tol)}) and evaluates them here, ` +
     `as <a href="https://github.com/tobiasosborne/PadeTaylor.jl">PadeTaylor.jl</a> does. ` + (check ? `Its reads at ${check.reads} points agree with Julia’s within ${sci(Math.max(check.worst, 1e-17))} on the sphere. ` : '') +
     (kind === 'stack' ? 'Scroll to come nearer.' : `Scroll to zoom in, up to ${deepest()} times: the atlas is read again over the new window.`);
@@ -253,7 +266,7 @@ function describe() {
     : `${s.charts} ${pade} cover ${box}, and ${s.with_pole} of them hold a pole. `) +
     `${s.poles} of ${s.poles_exact} poles found, positions within ${sci(s.pole_err)}. ` +
     `${s.reads.toLocaleString('en')} reads against ${meta.oracle}: at most ${sci(s.read_err)} apart on the sphere, stated at most ${sci(s.stated_max)}.`;
-  $('facts').textContent = $('sub').textContent; placeKey();
+  $('facts').textContent = $('sub').textContent; fitKey();
   $('about').innerHTML = `This page holds no picture. It fetched the ${s.charts} charts of this solution (${Math.round(size / 1024)} KB) and evaluates them here, ` +
     `as <a href="https://github.com/tobiasosborne/PadeTaylor.jl">PadeTaylor.jl</a> does: a point is read from the disc it lies deepest in, as a pair P : Q that stays finite at a pole. ` +
     (check ? `Its reads at ${check.reads} points agree with Julia's within ${sci(Math.max(check.worst, 1e-17))} on the sphere. ` : '') +
@@ -322,8 +335,9 @@ function drawKey() {
     svg.setAttribute('viewBox', '0 0 236 48'); svg.innerHTML = `<style>${sheet.css}</style>` + sheet.sides(2, 4, 232, 24, S, SETS[opt.set].range[2]); svg.style.display = own ? 'none' : '';
     $('legendText').textContent = own ? 'One tone for each branch.' : 'Height is Re u, and the tint Im u. Red: u is real, solid where positive.'; return;
   }
-  svg.setAttribute('viewBox', err ? '0 0 236 62' : flat ? '0 0 350 124' : opt.up ? '0 0 236 300' : '0 0 236 286');
-  svg.innerHTML = `<style>${sheet.css}</style>` + (own ? '' : err ? sheet.errorKey(2, 6, 232, 26, S) : (flat ? sheet.ring(70, 62, 40, 11) : sheet.ring(118, 104, 76, S)) + sheet.stair(flat ? 140 : 2, flat ? 36 : 228, flat ? 208 : 232, 46, S, { unit: base, up: !!opt.up }));
+  const R = keyRing, y = R ? 2 * R + 76 : opt.up ? 0 : 16;   // the ring, and the stair under it
+  svg.setAttribute('viewBox', err ? '0 0 236 62' : flat ? '0 0 350 124' : `0 0 236 ${opt.up ? y + 72 : y + 58}`);
+  svg.innerHTML = `<style>${sheet.css}</style>` + (own ? '' : err ? sheet.errorKey(2, 6, 232, 26, S) : (flat ? sheet.ring(70, 62, 40, 11) : R ? sheet.ring(118, R + 28, R, S) : '') + sheet.stair(flat ? 140 : 2, flat ? 36 : y, flat ? 208 : 232, 46, S, { unit: base, up: !!opt.up }));
   svg.style.display = own ? 'none' : '';
   $('legendText').textContent = own ? 'One tone for each chart.' : err ? (opt.color === 2 ? 'Error the atlas states, on the sphere.' : 'Error against the oracle, on the sphere.') :
     `${opt.up ? 'Height' : 'Depth'} is |u|${kind === 'disc' ? ', lower towards the rim as the tiles are' : ''}. Red: u is real, solid where positive.` + (meta && meta.poles.some(p => p[5] !== null && p[5] < 0) ? ' Open rings: residue −1.' : '');
@@ -721,10 +735,12 @@ function zoom(f, at) {
 const coordinate = () => kind === 'strip' ? 'log z' : kind === 'disc' ? 'w' : 'z';
 const places = () => clamp(Math.ceil(-Math.log10(win.half / 20000)), 2, 15);
 function describeWindow() {
+  const had = !!$('window').textContent;
   if (kind === 'stack') { $('window').textContent = ''; return; }
   const d = Math.max(1, places() - 2), f = x => minus(x.toFixed(d)), z = home.half / win.half;
   $('window').textContent = z < 1.0005 ? '' : `Re ${coordinate()} ∈ [${f(win.cx - win.half * ratio)}, ${f(win.cx + win.half * ratio)}]${sheetly() ? '\n' : '   '}Im ${coordinate()} ∈ [${f(win.cy - win.half)}, ${f(win.cy + win.half)}]   × ${z < 100 ? z.toPrecision(2) : Math.round(z)}` +
     (fit[1] > 1.05 ? `, heights × ${fit[1] < 100 ? fit[1].toPrecision(2) : Math.round(fit[1])}` : '') + (finer && opt.contours ? `, contours × ${2 ** finer}` : '');
+  if (had !== !!$('window').textContent) fitKey();
 }
 // The address of this view
 function link() {
@@ -737,11 +753,11 @@ function link() {
 const FOV = 30 * Math.PI / 180, BASE = -0.45;
 const cam = {};
 // On a wide sheet the words stand at the left, and the block is moved to the right of them
-const shift = () => SETS[opt.set].shift && stage.clientWidth > 1000 ? SETS[opt.set].shift : sheetly() && stage.clientWidth > 1000 ? [0.21, 0.07] : sheetly() && stage.clientWidth <= 720 ? [0, 0.24] : [0, 0];
+const shift = () => SETS[opt.set].shift && stage.clientWidth > 900 ? SETS[opt.set].shift : sheetly() && stage.clientWidth > 900 ? [0.21, 0.07] : sheetly() && stage.clientWidth <= 720 ? [0, 0.17] : [0, 0];
 // Far enough for the whole slab, whatever the shape of the frame
-const fitDistance = () => Math.max(42, 17.2 / (Math.tan(FOV / 2) * Math.max(0.3, stage.clientWidth / Math.max(1, stage.clientHeight)))) * (SETS[opt.set].near || (sheetly() && stage.clientWidth > 1000 ? 1.12 : 1));
+const fitDistance = () => Math.max(42, 17.2 / (Math.tan(FOV / 2) * Math.max(0.3, stage.clientWidth / Math.max(1, stage.clientHeight)))) * (SETS[opt.set].near || (sheetly() && stage.clientWidth > 900 ? 1.12 : 1));
 function setCamera(o) { cam.az = o.az * Math.PI / 180; cam.el = o.el * Math.PI / 180; zoomed = 1; cam.dist = fitDistance(); cam.tz = kind === 'stack' ? 0.42 * o.relief : sheetly() ? 1.2 : 0.1; }
-const fitStage = () => { if (standalone) stage.style.height = Math.max(420, window.innerHeight - $('controls').offsetHeight - (sheetly() ? 8 : $('about').offsetHeight + 36)) + 'px'; };
+const fitStage = () => { if (standalone) stage.style.height = Math.max(sheetly() && window.innerWidth <= 720 ? 710 : 420, window.innerHeight - $('controls').offsetHeight - (sheetly() ? 8 : $('about').offsetHeight + 36)) + 'px'; };
 fitStage(); setCamera(opt);
 const eye = () => { const c = Math.cos(cam.el); return [cam.dist * c * Math.cos(cam.az), cam.dist * c * Math.sin(cam.az), cam.tz + cam.dist * Math.sin(cam.el)]; };
 const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -1019,7 +1035,7 @@ dress();
 const firstWindow = () => sheetly() && SETS[opt.set].first || [home.cx, home.cy, home.half];
 function reset() { setCamera(defaults); setWindow(...firstWindow()); refresh(false); link(); }
 $('reset').addEventListener('click', reset);
-window.addEventListener('resize', () => { fitStage(); cam.dist = fitDistance() * zoomed; dirty = true; });
+window.addEventListener('resize', () => { fitStage(); if (meta) fitKey(); cam.dist = fitDistance() * zoomed; dirty = true; });
 if (window.ResizeObserver) new ResizeObserver(() => { cam.dist = fitDistance() * zoomed; dirty = true; }).observe(stage);
 
 // ---- a solution: its charts, then its error maps
