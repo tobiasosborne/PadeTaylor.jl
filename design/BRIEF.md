@@ -11,6 +11,27 @@ proposed, and "whether the audience is right"):
 
 > yes and yes. go for it
 
+The night of 2027-01-01, before any candidate had been shown to him:
+
+> Once the launch packages land use the first one based on atlas sheets to design a rich engaging readme, use the design language to build custom shaders to style the github pages 3d vis. And create a print document of some 5-10 pages with the typefaces and images explaining the architecture and functioning of the library. (Do keep the other leads going, we can always change later if i like them more.)
+
+> push and commit regularly
+
+## The choice
+
+**Lead: the atlas sheets** (`candidates/finlande`: *Atlas de Finlande*, 1910, with the Monaco bathymetric chart, 1905; support:
+Marey). It is the owner's choice, made in advance in the words above. He had seen the board of references, not the candidates.
+The other two leads are kept whole, with their renders, so that he can change his mind.
+
+**No grafts yet.** To offer him, one feature each:
+
+- from `candidates/lithographe`: the proof, one ink at a time, as a control of the viewer and as the order of the film.
+- from `candidates/simultane`: to be named when it is built.
+
+**What is published where** (decided by Fable, who runs the project, not by the owner): the package, the pointer in `AGENTS.md`
+and the things built from the package go to `main`. This brief, `DIRECTION.md`, the collections, the candidates and `CHECKS.md`
+stay on the branch `t3/launch-design-package`, because they hold his words as he typed them.
+
 ## Subject
 
 PadeTaylor.jl computes the Painlevé transcendents in the complex plane. A solution is an **atlas of charts**: overlapping
