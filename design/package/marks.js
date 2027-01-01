@@ -73,7 +73,7 @@
       else if (n === 8 || n === 7) link(T(), L()); else if (n === 3 || n === 12) link(L(), R()); else if (n === 6 || n === 9) link(B(), T());
       else if (n === 5) { link(L(), B()); link(R(), T()); } else { link(B(), R()); link(T(), L()); }
     }
-    const out = [], used = new Set(), walk = (k0) => {
+    const out = [], used = new Set(); out.tol = Math.min(0.004, 0.25 * F.h); const walk = (k0) => {
       const line = [pts.get(k0)]; let k = k0; used.add(k);
       for (;;) { const n = next.get(k).find(q => !used.has(q)); if (n === undefined) break; used.add(n); line.push(pts.get(n)); k = n; }
       if (next.get(k).includes(k0) && line.length > 2) line.closed = true;
@@ -99,7 +99,7 @@
   }
   const span = l => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, y] of l) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } return b - a + d - c; };
   // specks smaller than a tenth of a unit come from saddles that fall within a cell of a level
-  const path = (ls, tol = 0.004) => ls.filter(l => span(l) > 0.1).map(l => 'M' + thin(l, tol).map(q => q[0].toFixed(3) + ' ' + q[1].toFixed(3)).join('L') + (l.closed ? 'Z' : '')).join('');
+  const path = (ls, tol = ls.tol ?? 0.004) => ls.filter(l => span(l) > 0.1).map(l => 'M' + thin(l, tol).map(q => q[0].toFixed(3) + ' ' + q[1].toFixed(3)).join('L') + (l.closed ? 'Z' : '')).join('');
   // The regions |u| > level (closed, for filling with evenodd), and the land
   const deeper = (F, u) => path(lines(F, n => F.l[n], Math.log2(u), { pad: -99 }));
   const land = (F, part) => path(lines(F, n => -F.d[n], -Math.log2(part), { pad: -99 }));

@@ -1,0 +1,100 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Specimen of the design of PadeTaylor.jl</title>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="print.css">
+<style>
+.opening h1 { font-size: 28pt } .col { position: absolute }
+.map text { fill: var(--ink) } .cap { position: absolute; font: 600 7.6pt/1.4 var(--font-title); letter-spacing: .02em }
+.soot { background: var(--soot); color: var(--trace) } .soot svg { --ink: var(--trace) } .soot .over { --ink: #0000 }
+.words { position: absolute; left: 14mm; right: 14mm; top: 110mm; display: flex; justify-content: space-between; font: 500 11pt/1 var(--font-title); letter-spacing: var(--track); text-transform: uppercase }
+img { display: block; position: absolute }
+</style>
+
+<section class="page opening"><svg class="map" id="p1" viewBox="0 0 210 297"></svg>
+<div class="col" style="left:14mm;top:229mm;width:84mm"><h1>PadeTaylor.jl.</h1><p class="caps">The tritronquée solution<br>of Painlevé I,</p><p class="half">from the equation and one condition.</p></div>
+<div class="col" style="left:118mm;top:231mm;width:78mm"><p>A solution is an atlas of charts. Each chart is good on its own disc, and states how good. Here 2234 of them cover the sheet, with 124 poles.</p></div></section>
+
+<section class="page"><svg class="map" id="p2" viewBox="0 0 210 297"></svg>
+<div class="col" style="left:14mm;top:112mm;width:84mm"><h2>The chart.</h2>
+<p>A chart is one local approximant that owns its centre, its scale and its error, and can be evaluated at any point. Solving is growing an atlas until it covers what was asked. Evaluating is reading the chart a point sits deepest inside.</p>
+<p>At a centre <i>c</i> the equation</p>
+<math display="block"><mrow><msup><mi>u</mi><mo>″</mo></msup><mo>=</mo><mn>6</mn><msup><mi>u</mi><mn>2</mn></msup><mo>−</mo><mi>z</mi></mrow></math>
+<p style="margin-top:2.4mm">gives the Taylor coefficients of <i>u</i>, and they give a quotient of two polynomials in <i>t</i> = (<i>z</i> − <i>c</i>)/<i>h</i>:</p>
+<math display="block"><mrow><mi>u</mi><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mo>≈</mo><mfrac><mrow><munderover><mo movablelimits="false">∑</mo><mrow><mi>k</mi><mo>=</mo><mn>0</mn></mrow><mn>20</mn></munderover><msub><mi>p</mi><mi>k</mi></msub><msup><mi>t</mi><mi>k</mi></msup></mrow><mrow><munderover><mo movablelimits="false">∑</mo><mrow><mi>k</mi><mo>=</mo><mn>0</mn></mrow><mn>20</mn></munderover><msub><mi>q</mi><mi>k</mi></msub><msup><mi>t</mi><mi>k</mi></msup></mrow></mfrac></mrow></math>
+<p style="margin-top:2.4mm">A pole is a zero of the denominator. The pair stays finite there, so a chart may contain its poles.</p></div>
+<div class="col" style="left:112mm;top:112mm;width:84mm"><h2>The sheet.</h2><p class="half">Re <i>z</i> from −21 to 9, Im <i>z</i> from −15 to 15.</p>
+<table><tr><td>Charts, 10 of them from the series<td>2234<tr><td>Poles<td>124 of 124<tr><td>Reads against an independent reference<td>160,000<tr><td>Largest distance from it, on the sphere<td>2.7 × 10<sup>−14</sup><tr><td>Largest error stated<td>6.9 × 10<sup>−14</sup></table>
+<pre style="margin-top:6mm">equation = ODE((z, u, p) -> 6u^2 - z; order = 2)
+condition = Asymptotic(equation, -1/sqrt(6), 1//2)
+<span class="c"># tol is a distance on the Riemann sphere</span>
+atlas = Atlas(condition; tol = 1e-13)
+cover!(atlas, Box(-20.0, 10.0, -15.0, 15.0))
+atlas(-3.0 + 2.0im)</pre>
+<p class="label">A solution in five lines of Julia.</p></div></section>
+
+<section class="page"><svg class="map" id="p3" viewBox="0 0 210 297"></svg>
+<div class="col" style="left:118mm;top:172mm;width:78mm"><h2>What it says, and what is so.</h2><p>Three plates of one sheet, at one scale. The first is the solution. The second is the error that the atlas states at each point. The third is the true error, against the τ function of this solution to 36 digits.</p><p>At none of the 40,000 points of these plates is the true error above the one stated.</p></div></section>
+
+<section class="page" style="background:var(--depth-2)"><svg class="map" id="p4" viewBox="0 0 210 297"></svg></section>
+
+<section class="page soot"><svg class="map" id="p5" viewBox="0 0 210 297"></svg>
+<p class="cap" style="left:14mm;top:127mm;width:86mm">A frame of the film. 1200 charts are placed. Grey: no chart yet.</p>
+<div class="col" style="left:14mm;top:212mm;width:84mm"><h2>Growth.</h2><p>Charts are placed one after another, each from the one that gives it the least error. The line counts the poles they hold. One wave is 50 charts.</p></div>
+<div class="col" style="left:112mm;top:212mm;width:84mm"><p>In a film the map keeps its day colours. The band under it is soot, and carries the time, in the palest tint.</p><p><span class="n" style="color:var(--stylus-night)">−2.3841687695688165</span><br>The first pole.</p></div></section>
+
+<section class="page"><svg class="map" id="p6" viewBox="0 0 210 297"></svg>
+<img src="renders/block.webp" style="left:0;top:8mm;width:150mm"><img src="renders/phone.webp" style="left:147mm;top:155mm;width:49mm">
+<p class="cap" style="left:14mm;top:119mm;width:86mm">The block. Height is |u|.</p>
+<div class="col" style="left:150mm;top:16mm;width:46mm"><h2>One window, three media.</h2><p>The shader and the sheet take their steps and lines from the same rules.</p></div>
+<p class="cap" style="left:147mm;top:264mm;width:49mm">The phone. The whole viewer.</p></section>
+
+<section class="page"><div class="words"><span>Charts.</span><span>Overlaps.</span><span>Poles.</span><span>Sheets.</span></div></section>
+
+<script src="/web/atlas.js"></script><script src="marks.js"></script>
+<script>
+window.designReady = (async () => {
+  const D = await marks.load('/web/data/tritronquee'), A = D.atlas, $ = id => document.getElementById(id), css = `<style>${sheet.css}</style>`;
+  const turned = (U, x, y, s) => `<g transform="translate(${x} ${y}) matrix(0 ${U} ${U} 0 0 0)">${s}</g>`;   // −Re z is up (R6)
+  const num = n => (n < 0 ? '−' : '') + Math.abs(n);
+  { // the opening: the map runs off three sides, and its tip points into the land
+    const U = 10.5, X = 105, Y = 20.2 * U, F = marks.field(A, -21, 4, -10.1, 10.1, 1300), end = 1.1;
+    let g = turned(U, X, Y, sheet.ground(F) + sheet.graticule([-21, end, -10.1, 10.1]) + sheet.real(F) + sheet.poles(D));
+    for (const j of [-15, -10, -5]) g += `<text class="m" x="3" y="${Y + U * j - 1}" font-size="2.7">${num(j)}</text>`;
+    for (const i of [-5, 0, 5]) g += `<text class="m" x="${X + U * i + 1}" y="${Y + U * end - 1}" font-size="2.7">${num(i)}${i ? 'i' : ''}</text>`;
+    g += sheet.name('NO POLES', 7, 143, 54, 62, 8) + sheet.name('ONE FORMULA', 153, 206, -54, 66, 8);
+    $('p1').innerHTML = css + g;
+  }
+  { // the section along the line Re z = −6.97, over the full width
+    const S = sheet.section(D, { X: 0, Y: 22, W: 210, H: 74, per: 4.6, at: t => [-6.9716515890919935, -10 + 20 * t] });
+    $('p2').innerHTML = css + S.svg + `<path class="line" stroke-width=".9" d="M0 20.6H210"/><path class="line" stroke-width=".25" d="M0 22H210"/><text class="m" x="14" y="17.4" font-size="2.7">Re z = −6.97. Im z from −10 to 10. In section, 4.6 mm = 1.</text>`;
+  }
+  { // three plates, one scale
+    const U = 86 / 30, F = marks.field(A, ...D.box, 800), at = (x, y, s, id, gaps) => `<clipPath id="${id}"><rect x="${x}" y="${y}" width="86" height="86"/></clipPath><g clip-path="url(#${id})">${turned(U, x + 43, y + 21 * U, s)}</g>` + sheet.frame(x, y, 86, 86, .95, gaps);
+    const lab = (x, y, s) => `<text class="m" x="${x}" y="${y}" font-size="2.7">${s}</text>`;
+    $('p3').innerHTML = css + at(14, 24, sheet.ground(F, { rule: .15, w: .02 }) + sheet.real(F, .07) + sheet.poles(D, .18), 'a') + at(110, 24, sheet.errors(D, 0), 'b') + at(14, 172, sheet.errors(D, 1), 'c') +
+      sheet.stair(14, 126, 86, 15, 3) + lab(14, 153.5, 'Depth is |u|.') + sheet.errorKey(110, 123, 86, 8, 3) + lab(110, 142, 'The error stated, on the sphere.') + sheet.errorKey(14, 271, 86, 6, 3) + lab(118, 262, 'The true error, in the same steps.');
+  }
+  { // close up: all phases, the charts round the first poles and the digits they state
+    const U = 27, X = 105, Y = 7.6 * U, W = [-7.7, 3.5, -3.95, 3.95], F = marks.field(A, ...W, 1300), first = D.meta.poles.slice().sort((a, b) => b[0] - a[0]).slice(0, 3);
+    const C = sheet.charts(D, W, { w: .011, dot: .024, skip: k => first.every(p => Math.hypot(A.cx[k] - p[0], A.cy[k] - p[1]) > A.radius[k]) });
+    let g = turned(U, X, Y, sheet.ground(F, { rule: .037, w: .006 }) + sheet.graticule([-8, 1.9, -4, 4], .005) + sheet.fan(F, .018, sheet.sea(F)) + C.list.map(c => `<path class="lens" d="${marks.disc(c.x, c.y, c.r)}"/>`).join('') + sheet.poles(D, .045) + C.svg);
+    for (const c of C.list) g += `<text class="n halo" stroke-width=".7" x="${X + U * c.y + 1.2}" y="${Y + U * c.x + 1.1}" font-size="3">${c.digits.toFixed(1)}</text>`;
+    g += sheet.ring(36, 267, 18, 3) + sheet.stair(118, 264, 78, 12, 3) + `<text class="m" x="118" y="283" font-size="2.7">Depth is |u|. Red: the phase of u, every 30°.</text><text class="m" x="118" y="287" font-size="2.7">15.0: this chart states an error of 10<tspan dy="-.9" font-size="2">−15.0</tspan><tspan dy=".9">.</tspan></text>`;
+    $('p4').innerHTML = css + g;
+  }
+  { // growth: what is uncovered by the first N charts
+    const F = marks.field(A, -21, 9, -7.2, 7.2, 1100), map = `<g class="over" style="--ink:${getComputedStyle(document.documentElement).getPropertyValue('--ink')}">${sheet.ground(F) + sheet.real(F) + sheet.poles(D)}</g>`;
+    const shot = (id, N, x, y, w) => {
+      const U = w / 24.6, h = w * 9 / 16; let p = '', q = '';
+      for (let k = 0; k < N; k++) { p += marks.disc(A.cx[k], A.cy[k], A.radius[k]); if (k > N - 60) q += marks.disc(A.cx[k], A.cy[k], A.radius[k]); }
+      return `<clipPath id="${id}"><path d="${p}"/></clipPath><clipPath id="${id}f"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath><g clip-path="url(#${id}f)"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="var(--unread)"/><g transform="translate(${x + 20.6 * U} ${y + h / 2}) scale(${U} ${-U})"><g clip-path="url(#${id})">${id === 'f1' ? `<g id="themap">${map}</g>` : '<use href="#themap"/>'}</g><path class="trace" stroke-width=".035" d="${q}"/></g></g>`;
+    };
+    const when = D.meta.poles.map(p => { let k = 0; while (Math.hypot(A.cx[k] - p[0], A.cy[k] - p[1]) > A.radius[k]) k++; return k; }), count = new Float64Array(A.count);
+    for (const k of when) count[k]++; for (let k = 1; k < count.length; k++) count[k] += count[k - 1];
+    $('p5').innerHTML = css + shot('f1', 1200, 0, 0, 210) + sheet.trace(count.map(c => c / 124), 14, 190, 182, 42, { beat: 50, t: .45 }) + `<text class="n" x="196" y="145" text-anchor="end" font-size="3.4">124</text><text class="m" x="14" y="206" font-size="2.7">0</text><text class="m" x="196" y="206" text-anchor="end" font-size="2.7">2234 charts.</text>`;
+  }
+  { // the same window flat
+    const U = 27.5, W = [-8.2, -3.8, -2.2, 2.2], F = marks.field(A, ...W, 900), x = 14, y = 134;
+    $('p6').innerHTML = css + `<clipPath id="w"><rect x="${x}" y="${y}" width="${4.4 * U}" height="${4.4 * U}"/></clipPath><g clip-path="url(#w)"><g transform="translate(${x + 2.2 * U} ${y + 8.2 * U}) matrix(0 ${U} ${U} 0 0 0)">${sheet.ground(F, { rule: .037, w: .006, land: false }) + sheet.graticule(W, .005) + sheet.fan(F, .018) + sheet.poles(D, .045)}</g></g>` + sheet.frame(x, y, 4.4 * U, 4.4 * U) + `<text class="m" x="14" y="${y + 4.4 * U + 8}" font-size="2.7">The sheet, turned: −Re z is up. Depth is |u|.</text>`;
+  }
+  await Promise.all([...document.fonts].map(f => f.load()));
+})();
+</script></html>

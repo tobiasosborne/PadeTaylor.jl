@@ -13,7 +13,7 @@ p { margin: 0 0 12px; text-wrap: pretty; }
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .18em; }
 a:hover { text-decoration-thickness: 2px; }
 math { font-family: var(--font-math); font-size: 1.04em; }
-.n { font: italic 500 .9em/1.4 var(--font-sounding); white-space: nowrap; }
+.n:not(text, tspan) { font: italic 500 .9em/1.4 var(--font-sounding); white-space: nowrap; }
 code, pre { font-family: var(--font-code), var(--font-text); }
 code { font-size: .92em; }
 pre { font-size: 15px; line-height: 23px; margin: 16px 0; padding: 10px 0; border: solid var(--ink); border-width: 1px 0; overflow-x: auto; }
