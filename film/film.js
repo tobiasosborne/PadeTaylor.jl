@@ -145,12 +145,12 @@ void main() { gl_Position = vec4(float(gl_VertexID & 1) * 4.0 - 1.0, float(gl_Ve
   }
 
   // ---- the shots
-  const PX = 690, PY = 800, S = 150;                 // the pole on the screen, and pixels to a unit, from 0 to 14 s and at the end
+  const PX = 690, PY = 1000, S = 150;                 // the pole on the screen, and pixels to a unit, from 0 to 10 s and at the end
   const polepoint = () => `<circle cx="${PX}" cy="${PY}" r="13" fill="var(--stylus-night)"/>`;
   const axis = v => [PX - (v - data.solver.pole) * S, PY];
   const tall = u => PY - 75 * u;
   const same = () => ({ x: PX, y: PY, at: [data.solver.pole, 0], e: LEFT, upp: 1 / S });
-  // 0 – 6: the solver. A new piece of the line for each step it accepts, by the cubic through the values and slopes it computed
+  // 0 – 4: the solver. A new piece of the line for each step it accepts, by the cubic through the values and slopes it computed
   function solver(t) {
     clear('soot'); const run = data.solver.runs.find(r => r.start === 1.5 && r.rtol === 1e-5), n = cues.solver_steps.filter(s => s <= t + 1e-6).length;
     let line = '', dots = '', ticks = '';
@@ -161,7 +161,7 @@ void main() { gl_Position = vec4(float(gl_VertexID & 1) * 4.0 - 1.0, float(gl_Ve
     }
     svg(`<path d="${ticks}" stroke="var(--trace)" stroke-width="2.5" fill="none"/><path d="${line}" stroke="var(--trace)" stroke-width="5" fill="none" stroke-linejoin="round"/><g fill="var(--trace)">${dots}</g>` + polepoint());
   }
-  // 6 – 10: the Taylor polynomials at 0. Where the polynomial of order n is within 1/100 of the solution, relative to it, as a curve
+  // 4 – 6: the Taylor polynomials at 0. Where the polynomial of order n is within 1/100 of the solution, relative to it, as a curve
   const ring = k => once('ring' + k, () => {
     const c = data.taylor.jet, n = 3 * (k + 1), N = 300, h = 3.4 * 2 / N, l = new Float32Array(N * N), F = { x0: -3.4, y0: -3.4, h, nx: N, ny: N };
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -176,7 +176,7 @@ void main() { gl_Position = vec4(float(gl_VertexID & 1) * 4.0 - 1.0, float(gl_Ve
     for (let k = 0; k < n; k++) d += ring(k);
     svg(`<path transform="translate(${X} ${Y}) scale(${-S} ${S})" d="${d}" fill="none" stroke="var(--trace)" stroke-width="2.6" vector-effect="non-scaling-stroke"/><circle cx="${X}" cy="${Y}" r="7" fill="var(--trace)"/>` + polepoint());
   }
-  // 10 – 14: the chart of the same jet, printed plate by plate
+  // 6 – 10: the chart of the same jet, printed plate by plate
   function chart(t) {
     clear('soot'); const v = same(), A = data.chart, [X, Y] = onto(v, A.cx[0], A.cy[0]), n = cues.chart_plates.filter(s => s <= t + 1e-6).length, R = A.radius[0] / v.upp;
     const pg = once('plates', () => flat(HEAD, [['vec3 tint(float l, float w) {', 'uniform float uPlates; vec3 tint(float l, float w) {'], ['for (int i = 0; i < 6; i++) c = mix', 'for (int i = 0; i < 6; i++) if (float(i) < uPlates) c = mix'],
@@ -184,15 +184,19 @@ void main() { gl_Position = vec4(float(gl_VertexID & 1) * 4.0 - 1.0, float(gl_Ve
     field(v, A.read); paint(pg, v, { uPlates: n - 1, uContours: n > 6 ? 1 : 0, uReds: n > 7 ? 1 : 0, uFan: n > 7 ? 1 : 0, uGrid: 1 });
     svg(`<circle cx="${X}" cy="${Y}" r="${R}" fill="none" stroke="var(--trace)" stroke-width="5"/><circle cx="${X}" cy="${Y}" r="8" fill="var(--ink)"/>` + polepoint());
   }
-  // 14 – 30: the atlas, chart by chart
-  const U0 = 1 / 62, U1 = .24, FIX = [1306, 13.5];
-  const back = t => ({ x: W / 2, y: FIX[0], at: [FIX[1], 0], e: UP, upp: U0 * (U1 / U0) ** (clamp(t - T[5], 0, 10) / 10) });
-  const charted = t => t < T[5] ? cues.first_charts.filter(s => s <= t + 1e-6).length : Math.round(12 * (cues.flood.charts_to / 12) ** (clamp(t - T[5], 0, 10) / 10));
+  // 10 – 30: the atlas, chart by chart, then its poles
+  const U0 = 1 / 62, U1 = .264, TIP = 1130, LONG = T[6] - T[5];          // the scales at both ends, where 0 lies at the end, the time between
+  const FIX = (x => [480 + x / U0, x])((TIP - 480) / (1 / U0 - 1 / U1)), part = t => clamp((t - T[5]) / LONG, 0, 1);   // the point that stands still while the camera goes back
+  const back = t => ({ x: W / 2, y: FIX[0], at: [FIX[1], 0], e: UP, upp: U0 * (U1 / U0) ** part(t) });
+  const charted = t => t < T[5] ? cues.first_charts.filter(s => s <= t + 1e-6).length : Math.round(12 * (cues.flood.charts_to / 12) ** part(t));
   function atlas(t) {
-    clear('soot'); const A = data.plane, v = back(t); A.upto = charted(t); map(v, A.read);
+    clear('soot'); const A = data.plane, v = back(t); A.upto = charted(t);
+    // From 26 s the camera goes down from the field into the land, at a constant speed
+    if (t >= T[7]) v.y -= (TIP - 210) * (t - T[7]) / (T[8] - T[7]);
+    map(v, A.read);
     if (t >= T[6]) {                                 // the last plate: every pole
-      const P = data.poles, r = 1.55; over.fillStyle = css('stylus'); over.beginPath();
-      for (let k = 0; k < P.length; k += 2) { const [x, y] = onto(v, P[k], P[k + 1]); if (x > -3 && x < W + 3 && y > -3) { over.moveTo(x + r, y); over.arc(x, y, r, 0, TAU); } }
+      const P = data.poles, r = 1.5, n = 2 * Math.round(P.length / 2 * clamp((t - T[6]) / (cues.poles.to - cues.poles.from), 0, 1)); over.fillStyle = css('stylus'); over.beginPath();
+      for (let k = 0; k < n; k += 2) { const [x, y] = onto(v, P[k], P[k + 1]); if (x > -3 && x < W + 3 && y > -3) { over.moveTo(x + r, y); over.arc(x, y, r, 0, TAU); } }
       over.fill(); return;
     }
     // the rims (R35), as long as a chart is wide enough to be one
@@ -204,21 +208,18 @@ void main() { gl_Position = vec4(float(gl_VertexID & 1) * 4.0 - 1.0, float(gl_Ve
       if (r > 26) { over.beginPath(); over.arc(x, y, clamp(r / 22, 1.5, 7), 0, TAU); over.fill(); }
     }
   }
-  // 30 – 34: the land
-  function land(t) {
-    clear('soot'); const A = data.plane; A.upto = A.count;
-    map({ x: W / 2, y: 560 - 240 * (t - T[7]), at: [-2.384168769569, 0], e: UP, upp: 1 / 70 }, A.read);
-  }
-  // 34 – 40: over the field, in relief
+  // 30 – 36: over the field, in relief
   const FLY = { x0: -185, x1: -75, y: 42 };
+  // R34: a pole is a red disc, here the top of its peak
+  const CAP = ['if (o < 0.0) col = uUnread;', 'col = mix(col, uRed, clamp((vLog - 4.3) / wl + 0.5, 0.0, 1.0)); if (o < 0.0) col = uUnread;'];
   function flight(t) {
-    clear('ground'); const A = data.plane; A.upto = A.count; const q = SS > 1 ? 18 : 10, N = Math.round((FLY.x1 - FLY.x0) * q) + 1, M = Math.round(2 * FLY.y * q) + 1, mid = (FLY.x0 + FLY.x1) / 2;
+    clear('ground'); const A = data.plane; A.upto = A.count; const q = SS > 1 ? 24 : 10, N = Math.round((FLY.x1 - FLY.x0) * q) + 1, M = Math.round(2 * FLY.y * q) + 1, mid = (FLY.x0 + FLY.x1) / 2;
     hold('flight', N, M, FLY.x0, FLY.x1, -FLY.y, FLY.y, A.read);
-    const s = (t - T[8]) / 6, x = FLY.x1 - 5 - 44 * s, h = 7.2 - 2.4 * s, vp = look([x - mid, 0, h], [x - 12 - mid, 0, 0], 62);
-    const g = grids(N, M), u = common(once('relief', () => { const b = sea.surface(HEAD); return program(b.vs, b.fs); }), { uRelief: 2.6, uLnS: Math.log(4), uUnit: 2, uK: 1, uCentre: [mid, 0], uL: [(FLY.x1 - FLY.x0) / 2, FLY.y], uFan: 1 });
+    const s = (t - T[8]) / 6, x = FLY.x1 - 5 - 46 * s, h = 7.6 - 3.4 * s, a = .42 * (s - .5), y = 9 * s - 4, vp = look([x - mid, y, h], [x - 12 * Math.cos(a) - mid, y + 12 * Math.sin(a), 0], 62);
+    const g = grids(N, M), u = common(once('relief', () => { const b = sea.surface(HEAD); return program(b.vs, swap(b.fs, [CAP])); }), { uRelief: 2.6, uLnS: Math.log(4), uUnit: 2, uK: 1, uCentre: [mid, 0], uL: [(FLY.x1 - FLY.x0) / 2, FLY.y], uFan: 1 });
     gl.uniform2i(u.uN, N, M); gl.uniformMatrix4fv(u.uVP, false, vp); gl.bindVertexArray(g.array); gl.drawElements(gl.TRIANGLES, g.count, gl.UNSIGNED_INT, 0); gl.bindVertexArray(null);
   }
-  // 40 – 46: log z rolled up into a stair about the branch point. One turn is one storey.
+  // 36 – 42: log z rolled up into a stair about the branch point. One turn is one storey.
   const STOREY = 3.4, reach = x => 4.2 * Math.exp(.52 * (x - 2.5));
   function stair(t) {
     clear('soot'); const A = data.strip, n = A.meta.turns, x0 = A.meta.x0, x1 = A.meta.x1, N = SS > 1 ? 420 : 210, M = SS > 1 ? 3601 : 1801, Y = Math.PI * n, cx = (x0 + x1) / 2;
@@ -231,19 +232,19 @@ void main() { gl_Position = vec4(float(gl_VertexID & 1) * 4.0 - 1.0, float(gl_Ve
     const g = grids(N, M), u = common(pg, { uRelief: 1.5, uLnS: 0, uUnit: 1, uK: 1, uCentre: [cx, 0], uL: [(x1 - x0) / 2, Y] });
     gl.uniform2i(u.uN, N, M); gl.uniformMatrix4fv(u.uVP, false, vp); gl.bindVertexArray(g.array); gl.drawElements(gl.TRIANGLES, 6 * (N - 1) * rows, gl.UNSIGNED_INT, 0); gl.bindVertexArray(null);
   }
-  // 46 – 50: seven branches over one plane
+  // 42 – 46: seven branches over one plane
   function branches(t) {
-    clear('soot'); const A = data.klein, L = 7.2, rim = 1.8, K = .8 * L / rim, n = cues.branches.filter(s => s <= t + 1e-6).length, relief = 12.5, range = [-3, 4, .8];
+    clear('soot'); const A = data.klein, L = 7.2, rim = 1.8, K = .8 * L / rim, n = cues.branches.filter(s => s <= t + 1e-6).length, relief = 10, range = [-3, 4, .8];
     const pile = once('pile', () => riemann.stackGrid(A, A.sheets.length, rim, K)), PRE = '#version 300 es\nprecision highp float; precision highp int;\n';
     const pg = once('stack', () => program(PRE + riemann.stack.vs, PRE + riemann.stack.fs));
     const buf = once('pile buffer', () => { const a = gl.createVertexArray(), b = gl.createBuffer(), c = gl.createBuffer(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, pile.v, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, c); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, pile.index, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.bindVertexArray(null); return { a, b }; });
-    const az = .5 + .5 * (t - T[10]), el = .30, d = 39, vp = look([d * Math.cos(el) * Math.cos(az), d * Math.cos(el) * Math.sin(az), .46 * relief + d * Math.sin(el)], [0, 0, .46 * relief], 34);
+    const az = .5 + .6 * (t - T[10]), el = .5, d = 37, vp = look([d * Math.cos(el) * Math.cos(az), d * Math.cos(el) * Math.sin(az), .46 * relief + d * Math.sin(el)], [0, 0, .46 * relief], 34);
     const u = common(pg, { uRelief: relief, uK: K, uCentre: [.5, 0], uRange: range, uStep: .25, uLines: 1 }); gl.uniform1i(u.uNight, 0);
     gl.uniformMatrix4fv(u.uVP, false, vp); gl.bindVertexArray(buf.a); gl.bindBuffer(gl.ARRAY_BUFFER, buf.b);
     for (let b = 0; b < n; b++) { const at = 32 * pile.size * b; gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, at); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, at + 16); gl.drawElements(gl.TRIANGLES, pile.index.length, gl.UNSIGNED_INT, 0); }
     gl.bindVertexArray(null);
   }
-  // 50 – 56: the disc. uMove carries the disc of the screen to that of τ.
+  // 46 – 56: the disc. uMove carries the disc of the screen to that of τ.
   const mul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]], inv = a => { const d = a[0] * a[0] + a[1] * a[1]; return [a[0] / d, -a[1] / d]; };
   // τ → τ + s in the coordinate w = (τ − i)/(τ + i), after a turn by the angle r: w → (a w + b)/(b* w + a*)
   const carry = (s, r) => { const c = [Math.cos(r / 2), Math.sin(r / 2)], a = mul([1, -s / 2], c), b = mul([0, s / 2], [c[0], -c[1]]); return [...a, ...b]; };
@@ -256,33 +257,33 @@ vec4 host(vec2 w) { return dot(w, w) < 1.0 ? walk(moved(w), true) : vec4(-1.0, 1
     frag = vec4(mix(uUnread, uPale, max(0.42 * cover(abs(b.y) / ws, 1.4) * smoothstep(0.45, 0.12, ws) * step(far, 1.0), cover(abs(1.0 - far) / wr, 3.0))), 1.0); return; }`];
   function disc(t) {
     clear('soot'); const A = data.sheets, words = A.meta.words, g = cues.generations.filter(s => s <= t + 1e-6).length - 1, most = g >= 4 ? 99 : g;
-    const m = carry(1.6 * Math.max(t - cues.generations[4], 0), .16 * (t - T[11])), [ar, ai, br, bi] = m;
+    const m = carry(t < cues.rise ? 1.5 * Math.max(t - cues.generations[4], 0) : -5.5 + 1.5 * (t - cues.rise), .16 * (t - T[11])), [ar, ai, br, bi] = m;
     const read = (x, y, out) => { if (x * x + y * y >= 1) return -1; const p = mul([ar, ai], [x, y]), q = mul([br, -bi], [x, y]), w = mul([p[0] + br, p[1] + bi], inv([q[0] + ar, q[1] - ai])), k = A.read(w[0], w[1], out); return k >= 0 && words[A.sheet].length > most ? -1 : k; };
     const tree = new Int32Array(A.next); words.forEach((w, k) => { if (w.length >= most) tree.fill(-1, 4 * k, 4 * k + 4); });
     gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, once('tree', () => gl.createTexture())); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32I, words.length, 1, 0, gl.RGBA_INTEGER, gl.INT, tree);
-    if (t < cues.rise) { const v = { x: W / 2, y: 800, at: [0, 0], e: [1, 0], upp: 1 / 520 }; field(v, read); paint(once('disc', () => flat(TILES(), [BARE])), v, { uMove: m, uCusp: A.meta.height }); return; }
+    if (t < cues.rise) { const v = { x: W / 2, y: 980, at: [0, 0], e: [1, 0], upp: 1 / 520 }; field(v, read); paint(once('disc', () => flat(TILES(), [BARE])), v, { uMove: m, uCusp: A.meta.height }); return; }
     // the same disc in relief
-    const N = SS > 1 ? 1201 : 701, L = 6, s = t - cues.rise, az = -1.57 + .35 * s, el = .74, d = 17.5, g3 = grids(N, N); held = null;
+    const N = SS > 1 ? 1201 : 701, L = 6, s = t - cues.rise, az = -1.57 + .12 * s, el = .78, d = 19.5 * .64 ** (s / 6), g3 = grids(N, N); held = null;
     hold('disc ' + t, N, N, -1, 1, -1, 1, read);
     const pg = once('disc relief', () => { const b = sea.surface(TILES()); return program(b.vs, swap(b.fs, [BARE, ['cover(min(rim.x, rim.y), 2.6)', '0.0']])); });
     const u = common(pg, { uMove: m, uCusp: A.meta.height, uRelief: 2.6, uK: L, uL: [L, L] });
-    gl.uniform2i(u.uN, N, N); gl.uniformMatrix4fv(u.uVP, false, look([d * Math.cos(el) * Math.cos(az), d * Math.cos(el) * Math.sin(az), d * Math.sin(el)], [0, 0, 0], 50, [0, .17]));
+    gl.uniform2i(u.uN, N, N); gl.uniformMatrix4fv(u.uVP, false, look([d * Math.cos(el) * Math.cos(az), d * Math.cos(el) * Math.sin(az), d * Math.sin(el)], [0, 0, 0], 50, [0, .02]));
     gl.bindVertexArray(g3.array); gl.drawElements(gl.TRIANGLES, g3.count, gl.UNSIGNED_INT, 0); gl.bindVertexArray(null);
   }
   function end() { clear('soot'); svg(polepoint()); }
 
-  const shots = [[solver, ['solver']], [solver, ['solver']], [taylor, ['solver', 'taylor', 'chart']], [chart, ['solver', 'chart']], [atlas, ['plane']], [atlas, ['plane']], [atlas, ['plane', 'poles']], [land, ['plane']], [flight, ['plane']],
+  const shots = [[solver, ['solver']], [solver, ['solver']], [taylor, ['solver', 'taylor', 'chart']], [chart, ['solver', 'chart']], [atlas, ['plane']], [atlas, ['plane']], [atlas, ['plane', 'poles']], [atlas, ['plane', 'poles']], [flight, ['plane']],
     [stair, ['strip']], [branches, ['klein']], [disc, ['sheets']], [end, []]];
-  const DAY = new Set([6, 7]), HIGH = new Set([5, 9]);  // the shots in which the words stand on land, and where the bare part is above
+  const DAY = new Set([6, 7]);                       // the shots in which the words stand on land
   let still = -1;
   window.seek = async t => {
     let k = 0; while (k + 1 < shots.length && t >= T[k + 1] - 1e-6) k++;
-    if ((k === 6 || k === 12) && still === k) return; still = k;   // a shot that stands
+    const stands = k === 12 || k === 6 && t > cues.poles.to ? k : -1; if (stands >= 0 && still === stands) return; still = -1;   // a shot that stands is drawn once
     const [draw, needs] = shots[k]; for (const n of needs) data[n] = data[n] || await load[n]();
     svg(''); over.setTransform(OS, 0, 0, OS, 0, 0); over.clearRect(0, 0, W, H); draw(t); if (k !== 8 && k !== 9) held = null;
-    const w = cues.words.find(([a, b]) => t >= a - 1e-3 && t < b - 1e-3); $('word').textContent = w ? w[2] : ''; $('word').className = (DAY.has(k) ? 'day ' : '') + (HIGH.has(k) ? 'high' : '');
-    gl.finish(); const e = gl.getError(); if (e) console.error('WebGL error ' + e + ' at ' + t);
+    const w = cues.words.find(([a, b]) => t >= a - 1e-3 && t < b - 1e-3); $('word').textContent = w ? w[2] : ''; $('word').className = DAY.has(k) ? 'day' : '';
+    still = stands; gl.finish(); const e = gl.getError(); if (e) console.error('WebGL error ' + e + ' at ' + t);
   };
   window.designReady = (async () => { await document.fonts.load('650 92px "Work Sans"'); })();
   window.filmReady = true;
