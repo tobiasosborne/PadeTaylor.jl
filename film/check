@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Measure the finished film: length, streams, loudness, the cuts in the picture against film/cues.json, and the wordiest moment.
+set -euo pipefail
+cd "$(dirname "$0")/.."; f=${1:-film/build/padetaylor-final.mp4}
+ffmpeg -hide_banner -i "$f" 2>&1 | grep -E "Duration|Stream" || true
+ffmpeg -hide_banner -nostats -i "$f" -map 0:a -af ebur128=peak=true -f null - 2>&1 | tail -14 | grep -E "I:|LRA:|Peak:"
+# frames whose mean difference from the one before stands out, near each cut
+ffmpeg -hide_banner -nostats -i "$f" -map 0:v -vf "scale=180:-1,tblend=all_mode=difference,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-" -f null - 2>/dev/null > film/build/difference.txt
+python3 - <<'P'
+import json, re
+c = json.load(open("film/cues.json")); d = {}
+for line in open("film/build/difference.txt"):
+    if m := re.search(r"pts_time:([\d.]+)", line): t = float(m[1])
+    elif m := re.search(r"YAVG=(\S+)", line): d[round(t * 30)] = float(m[1])
+for cut in c["cuts"][1:-1]:
+    near = {k: d.get(k, 0) for k in range(cut * 30 - 4, cut * 30 + 5)}; k = max(near, key=near.get)
+    print(f"cut at {cut:2d} s: largest change at frame {k} ({(k - cut * 30) / 30 * 1000:+.0f} ms), {near[k]:.1f} against {sorted(near.values())[4]:.1f}")
+print("most words at once:", max((len(w[2].split()), w[2]) for w in c["words"]))
+P
