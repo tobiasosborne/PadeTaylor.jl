@@ -255,6 +255,12 @@
     for (const [i, e] of [[1, -16], [3, -15], [5, -14]]) s += `<text class="n" x="${x + w * i / 7}" y="${y + h + size * 1.15}" font-size="${size}" text-anchor="middle">10<tspan font-size="${size * .7}" dy="${-size * .36}">−${-e}</tspan></text>`;
     return s + `<path class="line" stroke-width="${size * .06}" d="M${x} ${y}h${w}v${h}h${-w}Z"/>`;
   }
+  // The key of Im u for a stack of branches (R56): seven tints side by side, and the red line in the middle one
+  function sides(x, y, w, h, size = 3.3, q = 1) {
+    let s = ''; for (let i = 0; i < 7; i++) s += `<rect class="d${i}" x="${x + w * i / 7}" y="${y}" width="${w / 7}" height="${h}"/>`;
+    for (const i of [-2.5, -.5, .5, 2.5]) s += `<text class="n" x="${x + w * (i + 3.5) / 7}" y="${y + h + size * 1.15}" font-size="${size}" text-anchor="middle">${String(+(i * q).toPrecision(2)).replace('-', '−')}</text>`;
+    return s + `<path class="line" stroke-width="${size * .06}" d="M${x} ${y}h${w}v${h}h${-w}Z"/><path class="red" stroke-width="${size * .16}" d="M${x + w / 2} ${y}v${h}"/>`;
+  }
   // The ring: the plane of u itself, with the tint of its modulus and the line of its phase (R39). It is the whole code.
   function ring(x, y, R, size = 3.3) {
     const r = u => R * (Math.log2(u) + 3) / 8, step = [32, 16, 8, 4, 2, 1, .5]; let s = '';
@@ -290,5 +296,5 @@
     for (let i = 0; i < Math.floor(beats * p); i++) k += `${i ? '' : `M${f(x)} ${f(y + 3.4 * a)}`}q${f(W / 4)} ${f(-2 * a)} ${f(W / 2)} 0t${f(W / 2)} 0`;
     return `<path class="trace" stroke-width="${t}" stroke-linejoin="round" d="${s}"/><path class="trace" stroke-width="${t * .7}" d="${k}"/>`;
   }
-  root.sheet = { css, PART, ERRORS, ground, real, fan, poles, section, sea, charts, graticule, errors, stair, errorKey, ring, name, frame, trace };
+  root.sheet = { css, PART, ERRORS, ground, real, fan, poles, section, sea, charts, graticule, errors, stair, errorKey, sides, ring, name, frame, trace };
 })(globalThis);

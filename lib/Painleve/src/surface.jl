@@ -198,3 +198,29 @@ function _words(n)
     end
     return out
 end
+
+"""
+    disc_sheets(ε) -> Vector{SheetWord}
+
+The sheets that can be seen on the disc `w = (τ - i)/(τ + i)`, where the whole surface of a Painlevé VI solution is one picture: those whose tile, an
+ideal quadrilateral, is wider than `ε`. Use them as the `words` of [`pvi_surface`](@ref).
+"""
+function disc_sheets(ε::Real)
+    ε > 0 || throw(ArgumentError("The width must be positive."))
+    function width(word)
+        cusps = map(((p, q),) -> begin # the turns of `turn` on the rational point p/q
+            for k in reverse(word.letters)
+                p, q = abs(k) == 1 ? (p + 2sign(k) * q, q) : (p, q - 2sign(k) * p)
+            end
+            complex(p, -q) / complex(p, q)
+        end, ((-1, 1), (0, 1), (1, 1), (1, 0)))
+        return maximum(abs(a - b) for a in cusps for b in cusps)
+    end
+    out = [SheetWord()]
+    layer = out
+    while !isempty(layer)
+        layer = [SheetWord([w.letters; k]) for w in layer for k in (1, -1, 2, -2) if isempty(w.letters) || last(w.letters) != -k]
+        append!(out, filter!(w -> width(w) > ε, layer))
+    end
+    return out
+end

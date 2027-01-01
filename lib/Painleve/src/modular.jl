@@ -104,3 +104,20 @@ function turn(::Modular, τ, word)
     return τ
 end
 
+"""
+    unturn(Modular(), τ) -> (τ₀, word)
+
+The inverse of `turn`: the sheet on which a point of the upper half-plane lies. `τ₀` is in the domain `|Re τ| ≤ 1`,
+`|τ ± 1/2| ≥ 1/2` and `turn(Modular(), τ₀, word)` is `τ`.
+"""
+function unturn(::Modular, τ)
+    imag(τ) > 0 || throw(DomainError(τ, "The modular coordinate lives in the upper half-plane."))
+    word, half = Int[], one(real(τ)) / 2
+    while true
+        k = real(τ) > 1 ? 1 : real(τ) < -1 ? -1 : abs(τ + half) < half ? 2 : abs(τ - half) < half ? -2 : 0
+        # On a side, rounding can ask for the turn back
+        (iszero(k) || !isempty(word) && last(word) == -k) && return τ, word
+        push!(word, k)
+        τ = turn(Modular(), τ, (-k,))
+    end
+end

@@ -67,6 +67,9 @@ is kept with the launch design work and not on `main`. No grafts.
 - **R53** In a film charts are placed in the order in which they were computed, one after another. Nothing fades, eases or slides. ← finlande/T13
 - **R54** A page moves only when the reader moves it, apart from the slow turn of the block, which stops at the first touch and does not start for a reader who asks for less motion. ← need: the reader is in charge
 
+- **R55** A surface with many sheets is drawn over the coordinate that makes it single-valued. The sides between sheets are ink lines of 3 px, which stand in for the graticule. On a disc heights and lines shrink with the tiles. Where no sheet was computed the page shows through, and only hairlines go on, until they are too dense to tell apart. `sea.surface` with `HOST` ← R50, need: a picture of an unbounded surface has to say where it ends
+- **R56** Branches stacked over the plane of z: Re u is the height, Im u has the seven tints, with zero in the middle one, and the red line keeps its meaning. This is the one picture where a tint is not |u|, so its key says so. `sheet.sides` ← R22, R23
+
 ## Voice
 
 - **R60** A caption says what is encoded and the unit, in ten words at most, and ends with a full stop. Before: "This beautiful plot visualises the magnitude of the solution." After: "Depth is |u|. In section, 5 mm = 1." ← finlande/T14

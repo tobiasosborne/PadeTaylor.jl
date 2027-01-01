@@ -24,6 +24,16 @@ const M = Modular()
     end
 end
 
+@testset "the sheets on the disc" begin
+    words = disc_sheets(0.2)
+    @test length(words) == 41 && allunique(words) && issubset(SheetWord.([[1], [-1], [2], [-2]]), words)
+    for w in words, τ in (0.1 + 1.1im, -0.7 + 0.8im, 0.5 + 0.6im)
+        t, word = unturn(M, turn(M, τ, w.letters))
+        @test word == w.letters && abs(t - τ) < 1e-10
+    end
+    @test unturn(M, 1.0 + 1.0im) == (1.0 + 1.0im, Int[]) # a side belongs to the sheet at hand
+end
+
 @testset "no ground beyond the cusps" begin
     parts = Painleve._sheet_region(Float64, 2.0).parts
     touches(b) = any(Painleve._in_sheet(complex(x, y), 2.0) for x in range(b.x0, b.x1; length=9), y in range(b.y0, b.y1; length=9))

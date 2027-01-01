@@ -10,7 +10,7 @@ node check.js
 site=$(mktemp -d)
 trap 'rm -rf "$site"' EXIT
 mkdir -p "$site/data" "$site/design/shaders"
-cp index.html atlas.js "$site"
+cp index.html atlas.js riemann.js "$site"
 cp -r design/tokens.css design/marks.js design/fonts "$site/design"      # design is a link to design/package
 cp design/shaders/sea.js "$site/design/shaders"
 cp data/*.json data/*.bin "$site/data"

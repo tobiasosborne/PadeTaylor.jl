@@ -25,7 +25,7 @@ data = "\n".join(f'<script type="application/octet-stream" data-file="{f.name}">
 out = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else here / "atlas.html"
 # web/design is design/package: its tokens with the faces inside, its marks and its shaders
 put('<link rel="stylesheet" href="design/tokens.css">', "<style>\n" + re.sub(r'url\("(fonts/[^"]+)"\)', font, (here / "design/tokens.css").read_text()) + "</style>")
-for name in ("design/marks.js", "design/shaders/sea.js", "atlas.js"):
+for name in ("design/marks.js", "design/shaders/sea.js", "riemann.js", "atlas.js"):
     put(f'<script src="{name}"></script>', (data + "\n" if name == "atlas.js" else "") + "<script>\n" + (here / name).read_text() + "</script>")
 out.write_text(page)
 print(f"{out}: {out.stat().st_size / 1e6:.1f} MB, {len(files)} files inside")

@@ -1,9 +1,13 @@
 // The solution as a block cut out of the sea (R50 to R52), for WebGL 2.
 //
 // The host keeps its own geometry. It gives `head`, GLSL that declares
-//     uniform sampler2D uData;      // N × N: log|u|, cos and sin of the phase, the owning chart (-1: no chart)
-//     uniform int uN; uniform float uL, uRelief;      // the grid, its half width, the height of the block
+//     uniform sampler2D uData;      // N.x × N.y: log|u|, cos and sin of the phase, the owning chart (-1: no chart)
+//     uniform ivec2 uN; uniform vec2 uL; uniform float uRelief;      // the grid, its half widths, the height of the block
 //     float hmap(float logu);       // 0 … 1, growing with |u|
+// For a picture of a Riemann surface (R55) the head also defines HOST and then declares
+//     float swell(vec2 z);          // a factor of the height at z
+//     vec4 host(vec2 z);            // x: negative where the surface ends. y: zero on a side between two sheets.
+//                                   // z, w: zero on the hairlines, which stand in for the graticule
 // and sets the uniforms that are listed in the two sources. sea.inks(gl, u) sets every colour, from tokens.css.
 // There is no lamp: a fragment has one of the seven tints, and lines of a fixed width on the screen.
 (function (root) {
@@ -15,7 +19,12 @@ uniform float uUnit;                 // the steps of depth are at uUnit × 1/2, 
 uniform vec2 uCentre; uniform float uK;   // z = uCentre + position / uK
 uniform int uLand;                   // 1 for the tritronquée: land where u is −√(z/6) to 1 part in 100 (R20)
 uniform vec3 uDepth[7], uInk, uShore, uGround, uRed, uPale, uUnread;
-float level(float h) { return (uUp == 1 ? h : 1.0 - h) * uRelief; }`;
+float level(float h) { return (uUp == 1 ? h : 1.0 - h) * uRelief; }
+#ifdef HOST
+float level(float h, vec2 p) { return level(h) * swell(uCentre + p / uK); }
+#else
+float level(float h, vec2 p) { return level(h); }
+#endif`;
   const MARKS = `
 float cover(float d, float w) { return 1.0 - smoothstep(0.5 * w - 0.5, 0.5 * w + 0.5, d); }   // a line w pixels wide, d pixels away
 vec3 tint(float l, float w) {        // the seven steps, with an edge one pixel soft
@@ -30,11 +39,11 @@ float ashore(vec2 p, float l, vec2 cs) {   // log2 of the distance of u from −
   const surface = head => ({
     vs: head + COMMON + `
 out vec3 vPos, vNrm; out vec2 vCS; out float vLog;
-float H(ivec2 p) { return level(hmap(texelFetch(uData, clamp(p, ivec2(0), ivec2(uN - 1)), 0).x)); }
+float H(ivec2 p) { p = clamp(p, ivec2(0), uN - 1); return level(hmap(texelFetch(uData, p, 0).x), vec2(p) * 2.0 * uL / vec2(uN - 1) - uL); }
 void main() {
-  ivec2 p = ivec2(gl_VertexID % uN, gl_VertexID / uN); vec4 d = texelFetch(uData, p, 0); float dx = 2.0 * uL / float(uN - 1);
+  ivec2 p = ivec2(gl_VertexID % uN.x, gl_VertexID / uN.x); vec4 d = texelFetch(uData, p, 0); float dx = 2.0 * uL.x / float(uN.x - 1);
   vNrm = vec3(H(p - ivec2(1, 0)) - H(p + ivec2(1, 0)), H(p - ivec2(0, 1)) - H(p + ivec2(0, 1)), 2.0 * dx);
-  vPos = vec3(vec2(p) * dx - uL, level(hmap(d.x))); vCS = d.yz; vLog = d.x;
+  vec2 at = vec2(p) * 2.0 * uL / vec2(uN - 1) - uL; vPos = vec3(at, level(hmap(d.x), at)); vCS = d.yz; vLog = d.x;
   gl_Position = uVP * vec4(vPos, 1.0);
 }`,
     fs: head + COMMON + MARKS + `
@@ -45,9 +54,9 @@ uniform int uColor;                  // 0 depth, 1 owning chart, 2 stated error,
 uniform float uContours, uCells, uFiner, uGrid, uFan;   // uGrid: the step of the graticule in z. uFan: all twelve phases (R33)
 uniform vec4 uHi;                    // the chart under the pointer: centre, radius, number
 in vec3 vPos, vNrm; in vec2 vCS; in float vLog; out vec4 frag;
-float own(ivec2 q) { return texelFetch(uData, clamp(q, ivec2(0), ivec2(uN - 1)), 0).w; }
+float own(ivec2 q) { return texelFetch(uData, clamp(q, ivec2(0), uN - 1), 0).w; }
 void main() {
-  vec2 uv = (vPos.xy + uL) / (2.0 * uL); ivec2 q = ivec2(floor(uv * float(uN - 1) + 0.5)); float o = own(q);
+  vec2 uv = (vPos.xy + uL) / (2.0 * uL); ivec2 q = ivec2(floor(uv * vec2(uN - 1) + 0.5)); float o = own(q);
   float wl = max(length(vec2(dFdx(vLog), dFdy(vLog))), 1e-7);
   float c = vCS.x, s = vCS.y;
   vec2 gp = vec2(c * dFdx(s) - s * dFdx(c), c * dFdy(s) - s * dFdy(c)) / max(c * c + s * s, 1e-6); float wp = max(length(gp), 1e-7);
@@ -75,10 +84,20 @@ void main() {
     col = mix(col, uInk, uContours * 0.70 * smoothstep(3.0, 9.0, DL / wl) * (uFiner < 1.0 ? max(0.5 * cover(near, 0.8), cover(full, 1.2)) : cover(near, 1.0)));
   }
   col = mix(uGround, col, water);
+#ifdef HOST
+  float fine = clamp(1.6 * swell(uCentre + vPos.xy / uK), 0.45, 1.0);   // lines thin out with the tiles
+  vec4 own4 = host(uCentre + vPos.xy / uK); vec4 wh = max(vec4(length(vec2(dFdx(own4.x), dFdy(own4.x))), length(vec2(dFdx(own4.y), dFdy(own4.y))),
+    length(vec2(dFdx(own4.z), dFdy(own4.z))), length(vec2(dFdx(own4.w), dFdy(own4.w)))), vec4(1e-7));
+  if (own4.x < 0.0) discard;
+  vec4 away = abs(own4) / wh;
+  col = mix(col, uInk, max(max(0.30 * max(cover(away.z, 0.9), cover(away.w, 0.9)), cover(away.y, 3.0 * fine) * smoothstep(0.5, 0.12, wh.y)), cover(away.x, 1.6)));
+#else
+  const float fine = 1.0;
   // the graticule: every unit, each fifth heavier (R36)
   vec2 z = (uCentre + vPos.xy / uK) / uGrid, wz = max(vec2(length(vec2(dFdx(z.x), dFdy(z.x))), length(vec2(dFdx(z.y), dFdy(z.y)))), vec2(1e-6));
   vec2 g1 = abs(mod(z + 0.5, 1.0) - 0.5) / wz, g5 = abs(mod(z + 2.5, 5.0) - 2.5) / wz;
   col = mix(col, mix(uShore, uInk, water), max(0.26 * max(cover(g1.x, 0.9), cover(g1.y, 0.9)), 0.42 * max(cover(g5.x, 1.5), cover(g5.y, 1.5))));
+#endif
   if (uLand == 1 && sea) col = mix(col, uShore, cover(abs(f) / wf, 1.8));   // the coast (R31)
   // where u is real: solid where it is positive, dashed where negative (R32). The dash is measured in log|u|.
   float clear = water * smoothstep(5.0, 12.0, 3.1415926536 / wp), dash = exp2(ceil(log2(13.0 * wl))), d = abs(s) / max(wp, 1e-6);
@@ -89,7 +108,7 @@ void main() {
     float thin = s > 0.0 ? 1.0 : step(abs(fract(vLog / dot1) - 0.5), 0.25);
     col = mix(col, uRed, uFan * uContours * water * thin * smoothstep(6.0, 14.0, DP / wp) * cover(p, 1.0));
   }
-  col = mix(col, uRed, clear * on * cover(d, 2.4));
+  col = mix(col, uRed, clear * on * cover(d, 2.4 * fine));
   if (uCells > 0.0 || uColor == 1) {
     float e = float(own(q + ivec2(1, 0)) != o) + float(own(q + ivec2(0, 1)) != o);
     col = mix(col, uInk, 0.8 * min(e, 1.0));
@@ -111,21 +130,21 @@ void main() {
   const wall = head => ({
     vs: head + COMMON + `
 uniform int uSide; uniform float uBase; uniform vec3 uEye;
-out vec3 vPos; out vec2 vCS, vAlong; out float vLog, vBed; flat out int vWater;
+out vec3 vPos, vAlong; out vec2 vCS; out float vLog, vBed; flat out int vWater;
 void main() {
-  int t = gl_VertexID >> 1, m = uN - 1; ivec2 p; vec2 n;
-  if (uSide == 0) { p = ivec2(t, 0); n = vec2(0, -1); } else if (uSide == 1) { p = ivec2(m, t); n = vec2(1, 0); }
-  else if (uSide == 2) { p = ivec2(t, m); n = vec2(0, 1); } else { p = ivec2(0, t); n = vec2(-1, 0); }
-  bool front = dot(n, uEye.xy) > uL; vWater = uUp == 1 || !front ? 1 : 0;
-  vec4 d = texelFetch(uData, p, 0); vBed = level(hmap(d.x));
+  int t = gl_VertexID >> 1; ivec2 p, m = uN - 1; vec2 n;
+  if (uSide == 0) { p = ivec2(t, 0); n = vec2(0, -1); } else if (uSide == 1) { p = ivec2(m.x, t); n = vec2(1, 0); }
+  else if (uSide == 2) { p = ivec2(t, m.y); n = vec2(0, 1); } else { p = ivec2(0, t); n = vec2(-1, 0); }
+  bool front = dot(n, uEye.xy) > dot(abs(n), uL); vWater = uUp == 1 || !front ? 1 : 0;
+  vec4 d = texelFetch(uData, p, 0); vec2 at = vec2(p) * 2.0 * uL / vec2(m) - uL; vBed = level(hmap(d.x), at);
   float end = uUp == 1 || front ? uBase : uRelief;
-  vPos = vec3(vec2(p) * (2.0 * uL / float(m)) - uL, (gl_VertexID & 1) == 0 ? vBed : end);
-  vCS = d.yz; vLog = d.x; vAlong = vec2(float(t) * 2.0 * uL / float(m), end);
+  vPos = vec3(at, (gl_VertexID & 1) == 0 ? vBed : end);
+  vCS = d.yz; vLog = d.x; vAlong = vec3(abs(n.y) * (at.x + uL.x) + abs(n.x) * (at.y + uL.y), end, 2.0 * dot(abs(n.yx), uL));
   gl_Position = uVP * vec4(vPos, 1.0);
 }`,
     fs: head + COMMON + MARKS + `
 uniform int uSide, uBare;            // uBare: no tint, beside a top that shows something other than u (R24)
-in vec3 vPos; in vec2 vCS, vAlong; in float vLog, vBed; flat in int vWater; out vec4 frag;
+in vec3 vPos, vAlong; in vec2 vCS; in float vLog, vBed; flat in int vWater; out vec4 frag;
 void main() {
   float s = vAlong.x, ws = max(fwidth(s), 1e-6), wz = max(fwidth(vPos.z), 1e-6), wl = max(fwidth(vLog), 1e-7), deep = abs(vPos.z - vBed);
   float shade = uSide == 1 || uSide == 2 ? 0.16 : 0.06; vec3 col;
@@ -143,9 +162,12 @@ void main() {
       else { vec2 g = vec2(mod(s + (deep > 0.2 ? 0.085 : 0.0), 0.17) - 0.085, mod(deep, 0.2) - 0.1); col = mix(col, uInk, step(deep, 0.4) * (1.0 - smoothstep(0.026, 0.036, length(g)))); }
     }
   }
+  #ifdef HOST
+  if (vLog < -59.0 || any(greaterThan(abs(vPos.xy), uL + 1e-3))) discard;
+#endif
   if (vLog < -59.0) col = uUnread;
   float edge = min(deep, abs(vPos.z - vAlong.y)) / wz;
-  col = mix(col, uShore, max(cover(edge, 2.6), cover(min(s, 2.0 * uL - s) / ws, 2.6)));
+  col = mix(col, uShore, max(cover(edge, 2.6), cover(min(s, vAlong.z - s) / ws, 2.6)));
   frag = vec4(col, 1.0);
 }`
   });
