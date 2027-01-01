@@ -360,11 +360,16 @@ end
 _wide_point(::Type{Z}, z) where {Z} = _widen(convert(Z, z))
 _wide_point(::Type{ComplexF64}, z::Complex{Twofold}) = z # not rounded: a germ from another sheet lies between the floats
 const PairChart = Chart{<:Affine,<:Approximant,<:ErrorProfile,<:Any,<:Any,<:Any,<:Any,<:GermDomain}
+# The state of a germ at z, without its errors
+function _germ_state(eq, c::PairChart, z)
+    d = c.germ_domain
+    x = _wide_point(typeof(d.disc.center), z)
+    return eq isa ODE ? derivatives(only(d.models), x, d.order) : map(m -> m(x), d.models)
+end
 function germ_at(eq, c::PairChart, z; sheet=_sheet_at(c, z))
     d = c.germ_domain
-    x, z = _wide_point(typeof(d.disc.center), z), _narrow(z)
+    u, z = _germ_state(eq, c, z), _narrow(z)
     v = d.order
-    u = eq isa ODE ? derivatives(only(d.models), x, v) : map(m -> m(x), d.models)
     e = map(p -> state_errors(p, _localparameter(p, z), v), d.profiles)
     f = map(p -> state_errors(p, _localparameter(p, z), v)[3], _sphere_profiles(_unscaled(c.profile)))
     own = eq isa ODE ? only(e)[1] .+ only(e)[2] : map(x -> only(x[1]) + only(x[2]), e)

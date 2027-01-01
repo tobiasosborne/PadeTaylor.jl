@@ -85,8 +85,7 @@ function _airy_named(make, name, k; T::Type = Float64, left = nothing, isreal = 
         function states(y)
             setprecision(BigFloat, bits) do
                 x = big(y)
-                g = germ_at(_PII, A[owner(A, complex(x))], complex(x))
-                u, v = real.(g.state)
+                u, v = real.(PadeTaylor._germ_state(_PII, A[owner(A, complex(x))], complex(x)))
                 e = 10.0^-digits
                 return (u, v, e * abs(u), e * abs(v))
             end
