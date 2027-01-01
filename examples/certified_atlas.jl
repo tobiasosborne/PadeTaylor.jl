@@ -54,7 +54,7 @@ function check_box(name)
         if name=="PI"
             certify_box(name,pi_tritronquee(),g,(-3.,.5,-1.,1.))
         elseif name=="HM"
-            certify_box(name,hastings_mcleod(),g,(-2.5,1.,-2.8,2.8))
+            certify_box(name,hastings_mcleod(),g,(-2.5,1.,-3.2,3.2))
         elseif name=="edge"
             certify_box(name,airy_edge(-8.0+0.07),g,(-6.,0.,-.25,.25);order=108,digits=70)
         end

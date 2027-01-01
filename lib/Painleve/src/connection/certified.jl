@@ -212,6 +212,8 @@ function _continuation_equation(eq)
     eq === _PII && return PII(0)
     return eq.rhs.f
 end
+_nominal(f::_FirstPole,e) = f
+_nominal(f::_SimplePole,e) = _SimplePole(e,f.A isa _CB ? midpoint(f.A) : f.A)
 function PadeTaylor.makechart(m::CertifiedContinuation,eq::ODE{2},g::Germ;tol=1e-10,germ_tol=tol/100)
     z = Complex{BigFloat}(g.z)
     absbound(_CB(g.z)-_CB(z))==0 || throw(ArgumentError("Use an exactly representable germ centre"))
@@ -229,10 +231,10 @@ function PadeTaylor.makechart(m::CertifiedContinuation,eq::ODE{2},g::Germ;tol=1e
             lifts = map(σ->_pole_lift(_disc_equation(e),g,σ),(1,-1))
         end
         f,y = argmin(p->absbound(last(last(p))),lifts)
-        if f isa Union{_FirstPole,_SimplePole{<:Equation{2}}}
-            A = f isa _FirstPole ? 1 : f.A
-            if absbound(first(f(_CB(z),y))-A)<0.6
-                nominal = f isa _FirstPole ? f : _pole_field(e,f.A)
+        if f isa Union{_FirstPole,_SimplePole}
+            A = first(f(_CB(z),(_CB(0),_CB(0))))
+            if absbound(first(f(_CB(z),y))-A)<0.6abs(A).lo
+                nominal = _nominal(f,e)
                 return _tube_chart(m,System(nominal,2),f,z,y,g,tol,germ_tol,true)
             end
         else
@@ -252,7 +254,7 @@ function PadeTaylor._child(m::CertifiedContinuation,A,g,i,ws)
         f = a.field
         y = enclose_state(a.solution,g.z)
         if absbound(y[1]) < 1
-            nominal = f isa _FirstPole ? f : _pole_field(_continuation_equation(A.problem),f.A)
+            nominal = _nominal(f,_continuation_equation(A.problem))
             return _tube_chart(m,System(nominal,2),f,Complex{BigFloat}(g.z),y,g,t,h,true)
         end
     end
