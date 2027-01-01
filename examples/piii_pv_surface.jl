@@ -17,24 +17,7 @@ const O = PathOracle
 const parameters = Dict(3 => (0.25 + 0.5im, -0.75 + 0.125im, 0.75 + 0.5im, -1 + 0.25im), 5 => (0.5 + 0.125im, -0.25 + 0.25im, 0.625 - 0.375im, -0.5 + 0.25im))
 const seed = (0.125 + 0.25im, (0.75 + 0.5im, 0.25 - 0.375im))
 
-# Gauss–Legendre on [0, 1]
-function gauss(n)
-    x, w = zeros(n), zeros(n)
-    for k in 1:n
-        t = cos(pi * (k - 0.25) / (n + 0.5))
-        d = 1.0
-        for _ in 1:50
-            a, b = 1.0, t
-            for j in 2:n
-                a, b = b, ((2j - 1) * t * b - (j - 1) * a) / j
-            end
-            d = n * (t * b - a) / (t^2 - 1)
-            t -= b / d
-        end
-        x[k], w[k] = (1 + t) / 2, 1 / ((1 - t^2) * d^2)
-    end
-    return x, w
-end
+include("oracles/gauss.jl")
 
 pair(u) = (u, one(u))
 function against(A, n, ζ) # a read and its stated error against the oracle
