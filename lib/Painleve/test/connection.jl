@@ -190,3 +190,18 @@ end
     @test a.panels>0
     @test radius(real(a.value))<1e-12
 end
+
+@testset "Whole certified continuation" begin
+    # q=1/z, q″=2q³+zq−1. Starting on the ordinary branch,
+    # force growth across the pole and read on the other side.
+    eq = ODE(PII(-1))
+    g = Germ(Complex{BigFloat}(1), (one(BigFloat),-one(BigFloat)))
+    m = CertifiedContinuation(;order=48,digits=32,radius=1//2)
+    B = Atlas(eq,g;maker=m,tol=big"1e-10")
+    @test iscovered(cover!(B,Segment(complex(big"1.0"),complex(big"-0.5"));maxcharts=80))
+    p = only(poles(B))
+    @test abs(p.location)<=p.error<1e-10
+    @test -2 in enclosure(B[owner(B,-1//2)],-1//2)
+    @test B[owner(B,0)].approximant isa Painleve._PoleModel
+    @test 0 in reciprocal_enclosure(B[owner(B,0)],0)
+end

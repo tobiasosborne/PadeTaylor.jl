@@ -160,8 +160,7 @@ end
 
 # Bound q′−d on the entire physical disc, including the derivative
 # of the omitted series. A sufficient condition for global injectivity.
-function _pole_features(f,a,r)
-    Z = _CB(a.centre)
+function _pole_region(a,r)
     ρ = Ball(r)/Ball(a.radius)
     coeffs = a.series[1]
     d = midpoint(coeffs[1]/Ball(a.radius))
@@ -172,9 +171,16 @@ function _pole_features(f,a,r)
         D += abs(k*coeffs[k]/Ball(a.radius))*ρ^(k-1)
     end
     K = (D+abs(coeffs[1]/Ball(a.radius)-_CB(d)))/abs(_CB(d))
+    return coeffs[0],d,K
+end
+function _pole_features(f,a,r)
+    Z = _CB(a.centre)
+    region = _pole_region(a,r)
+    isnothing(region) && return nothing
+    q0,d,K = region
     K.hi < 1 || return nothing
     found = PadeTaylor.Feature[]
-    abs(coeffs[0]).lo > (abs(_CB(d))*(1+K)*r).hi && return found
+    abs(q0).lo > (abs(_CB(d))*(1+K)*r).hi && return found
     x = midpoint(Z)
     for _ in 1:10
         absbound(_CB(x)-Z)<r || return nothing

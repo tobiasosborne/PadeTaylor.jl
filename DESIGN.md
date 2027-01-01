@@ -216,6 +216,22 @@ Float64, and passes on 32-digit germs. So nothing but the germ tolerance limits 
 accumulates. With Float64 germs the noise of a jet beyond the nearest pole is multiplied by
 `(r/ρ)^(m+n)`.
 
+**Certified continuation.** In the Painlevé library `CertifiedContinuation`
+carries balls for both entries of a germ through `cover!`. On a disc
+it substitutes an ordinary polynomial jet into the equation, clears
+the denominators and bounds the polynomial defect. A Lipschitz bound
+in a tube gives a Gronwall enclosure from the entire incoming error
+and the integrated defect. Near a pole it works in a regular reciprocal
+or inverse square root coordinate. A derivative test and a contraction
+disc prove the pole count and the positional bound. Consecutive pole
+charts can pass on the two regular coordinates directly. The resulting
+bound holds along the whole lineage, conditional on the seed enclosure
+and its sheet. This can require extra precision on long lineages.
+[The proof](lib/Painleve/src/connection/certified.md) explains the
+distinction between the enclosure and the covariance estimate above.
+`certified_discrepancy` compares a scalar read or a pole position with
+its enclosure and returns an interval for the ratio to the reported error.
+
 There is **one error profile and two tolerances**. The *read* tolerance is what
 the user asked for. The *germ* tolerance is much tighter, because a germ's error
 is inherited by every descendant. A chart's read domain is the sublevel set of
