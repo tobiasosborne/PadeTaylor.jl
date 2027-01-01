@@ -1,0 +1,55 @@
+One atlas, E = 1: from the tail at x = 19.9 to x = -282.0, covered with 1690 charts in 78.8 s on one core, poles in 7.1 s
+  1006 poles, where (2/3π)|x|^(3/2) = 1005.0. Largest |Im x| 9e-193, largest | |residue| - 1 | 4e-57, stated errors at most 9e-45
+
+[688472] signal 15: Terminated
+┌ Warning: Forcibly interrupting busy workers
+│   exception = TypeError: non-boolean (Nothing) used in boolean context
+└ @ Distributed ~/.julia/juliaup/julia-1.13.3+0.x64.linux.gnu/share/julia/stdlib/v1.13/Distributed/src/cluster.jl:1269
+│   exception =
+│    schedule: Task not runnable
+│    Stacktrace:
+│      [1] error(s::String)
+│        @ Base ./error.jl:44
+│      [2] schedule(t::Task, arg::Any; error::Bool)
+│        @ Base ./task.jl:1079
+│      [3] schedule
+│        @ ./task.jl:1071 [inlined]
+│      [4] uv_writecb_task(req::Ptr{Nothing}, status::Int32)
+│        @ Base ./stream.jl:1215
+│      [5] process_events
+│        @ ./libuv.jl:133 [inlined]
+│      [6] wait()
+│        @ Base ./task.jl:1280
+│      [7] uv_write_wait(uvw::Ptr{Nothing})
+│        @ Base ./stream.jl:1087
+│      [8] uv_write
+│        @ ./stream.jl:1066 [inlined]
+│      [9] unsafe_write(s::Base.PipeEndpoint, p::Ptr{UInt8}, n::UInt64)
+│        @ Base ./stream.jl:1157
+│     [10] unsafe_write
+│        @ ./io.jl:827 [inlined]
+│     [11] write(s::Base.PipeEndpoint, A::Vector{UInt8})
+│        @ Base ./io.jl:861
+│     [12] macro expansion
+│        @ ./lock.jl:376 [inlined]
+│     [13] handle_message(logger::Base.CoreLogging.ConsoleLogger, level::Base.CoreLogging.LogLevel, message::Any, _module::Any, group::Any, id::Any, filepath::Any, line::Any; kwargs...)
+│        @ Base.CoreLogging ./logging/ConsoleLogger.jl:194
+│     [14] #invokelatest_gr#232
+│        @ ./reflection.jl:1350 [inlined]
+│     [15] invokelatest_gr
+│        @ ./reflection.jl:1342 [inlined]
+│     [16] handle_message_nothrow(logger::Any, level::Any, msg::Any, _module::Any, group::Any, id::Any, file::Any, line::Any; kwargs...)
+│        @ Base.CoreLogging ./logging/logging.jl:434
+│     [17] macro expansion
+│        @ ./logging/logging.jl:419 [inlined]
+│     [18] terminate_all_workers()
+│        @ Distributed ~/.julia/juliaup/julia-1.13.3+0.x64.linux.gnu/share/julia/stdlib/v1.13/Distributed/src/cluster.jl:1269
+│     [19] _atexit(exitcode::Int32)
+│        @ Base ./initdefs.jl:488
+│     [20] wait()
+│        @ Base ./task.jl:1297
+│     [21] wait_forever()
+│        @ Base ./task.jl:1196
+└ @ Distributed ~/.julia/juliaup/julia-1.13.3+0.x64.linux.gnu/share/julia/stdlib/v1.13/Distributed/src/cluster.jl:1269
+┌ Warning: rmprocs: process 1 not removed
+└ @ Distributed ~/.julia/juliaup/julia-1.13.3+0.x64.linux.gnu/share/julia/stdlib/v1.13/Distributed/src/cluster.jl:1065
