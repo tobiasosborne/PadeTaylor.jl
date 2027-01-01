@@ -1,0 +1,82 @@
+# Enclosures on discs containing movable poles
+
+The maker uses the engine's outward-rounded Taylor system. It takes
+either an ordinary germ with error bounds on both derivatives or an
+exact pole position and a free initial coordinate p. The equation and
+the centre are physical. On its proved disc the homogeneous value is
+(1,qᵐ), where q and p are holomorphic, and m is the order of the pole.
+Consequently the principal chart has no loss of accuracy when q vanishes.
+
+## Algebra at the accessible divisors
+
+For I, and more generally u″ = 6u² + az + b, set u = 1/q². Then
+
+    q q″ = 3(q′²−1) − (az+b)q⁴/2.
+    H = az+b + a q + 4q²p,
+    q′ = 1 + q⁴H/4,
+    p′ = −q(az+b+2a q+12q²p)H/16.
+
+The last line follows by differentiating the preceding line and
+cancelling q⁷. At an ordinary point either square root works, with p
+fixed by q′. Use the one with smaller |p|. At q=0 the derivative is 1.
+For ℘ take a=0, b=−g₂/2. Then q′²=1−g₂q⁴/4−g₃q⁶/4 by the first
+integral, so p=−g₃/8 at the pole. Equivalently substitution shows
+the first integral is constant and has that limit there.
+
+For II through VI set q=1/u, v=q′=−u′q². If the scalar field is
+u″=D u′²+E u′+G, the equation in these variables is
+
+    v′ = (2/q−D/q²)v² + E v − q²G,
+
+with the coefficients evaluated at u=1/q. Put v=F+qⁿp. The table
+lists n and F. Either sign of a square root gives one chart.
+
+| Equation | n | F |
+|---|---|---|
+| II | 4 | A + Az q²/2 + (Aα+1/2)q³, A=±1 |
+| III | 2 | A + (1+α/A)q/z, A²=γ≠0 |
+| IV | 3 | A + 2Az q + (2−2Aα)q², A=±1 |
+| V | 1 | A/z, A²=2α≠0 |
+| VI | 1 | A/(z(z−1)), A²=2α≠0 |
+
+To obtain the table, cancel the coefficient of 1/q first. The coefficient
+of v² has principal part n/(2q), so the coefficient multiplying a
+new term Fⱼqʲ of F in v′−F_z−F_q v is (n−j)F₀Fⱼ at order j−1.
+This determines the entries through j=n−1. The next order vanishes.
+The remaining right hand side for p′ is the regular quotient
+
+    (v′−F_z−F_q v−n qⁿ⁻¹ v p)/qⁿ.
+
+In V and VI use ((1−cq)⁻¹−1)/q = c/(1−cq) before evaluation.
+These are the expressions in pole_disc.jl. Substitution back proves the
+scalar ODE wherever the original field is defined. The holomorphic
+coordinate system itself never divides by q, including at the free
+pole germ (q,p)=(0,p₀). The Picard box must avoid all remaining
+denominators. The simple poles have leading coefficient 1/F₀.
+
+## Completeness of the pole list
+
+Use the proof of validated_taylor in the engine, with existence radius
+R and read radius r<R. Write q=Σ aₖ ((z−c)/R)ᵏ, ρ=r/R.
+If M bounds |q′| on the Picard box, the derivative tail after term n
+is bounded on the closed read disc by Mρⁿ/(1−ρ). Take a nonzero
+midpoint d of a₁/R. Require
+
+    K = (|a₁/R−d| + Σ₂ⁿ k|aₖ|ρᵏ⁻¹/R + Mρⁿ/(1−ρ)) / |d| < 1.
+
+Integrating along segments shows that z−q(z)/d contracts, so there is
+at most one zero anywhere in the disc. If |q(c)|>(1+K)|d|r there is
+none. Otherwise find an approximate zero x by Newton iteration and
+use only the residual for certification. With E=|q(x)/d|/(1−K),
+require |x−c|+E<r. The contraction maps the closed E-ball into
+itself and proves existence and the reported location error. If
+neither test succeeds, reduce the radius or fail. This proves the
+count for every initial state in the germ enclosure.
+
+At any requested point evaluate the interval Taylor polynomials and
+add their Cauchy tails before raising q to the power m. For the
+homogeneous pair (1,Q) the scale-s chordal distance to (1,Q̃)
+is bounded by s²|Q−Q̃|. Absolute state queries use interval division
+only away from a zero. The chart inherits the precise meaning of the
+input error. Feeding it an empirical Padé germ gives a conditional
+bound, while a chain of enclosed germs preserves the theorem.

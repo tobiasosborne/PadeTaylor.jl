@@ -124,3 +124,29 @@ end
     @test contains_zero(f.value-g.value) && contains_zero(f.derivative-g.derivative)
     @test radius(f.derivative)<1e-45
 end
+
+@testset "Validated pole charts" begin
+    # q = 1/z² and q = 1/z are exact solutions in the elliptic
+    # degeneration and in PII(−1), respectively.
+    c = elliptic_disc(0,0,0;order=24)
+    @test 0 in reciprocal_enclosure(c,0)
+    @test 1024 in enclosure(c,1//32)
+    @test only(singularities(c)).multiplicity==2
+    g = Germ(1//128,(128,-16384))
+    a = makechart(PoleDisc(;order=36),ODE(PII(-1)),g)
+    @test 0 in a
+    @test -128 in enclosure(a,-1//128)
+    @test abs(only(singularities(a)).location)<=only(singularities(a)).error
+    @test chordal_error_at(a,0) < 1e-20
+    @test_throws DomainError pole_disc(PV(0,1,2,3),2,0)
+    @test_throws DomainError pole_disc(PIII(1,2,0,3),2,0)
+end
+
+@testset "Two banks of the decay sector" begin
+    e = PII(0)
+    s = (-1//3,1//3,0)
+    a = tronquee_state(e,48,s;bank=:upper)
+    b = tronquee_state(e,48,s;bank=:lower)
+    @test contains_zero(a.value-b.value) && contains_zero(a.derivative-b.derivative)
+    @test_throws DomainError tronquee_state(e,48,(0,1,-1))
+end
