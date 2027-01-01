@@ -281,6 +281,12 @@ over or the pole field begins, where they stop to grow. With germs all along the
 came back, and a box of half width 40 was out of reach. From the one at the origin, 80 takes 83,578 charts
 with an inherited error of `8e-15`.
 
+**One member of a family.** A tronquée has a power of `z` at infinity along a ray and one exponential beyond it, and the power alone does not fix its
+amplitude. The reference is the mean of the two tritronquées that the next rays on either side single out, since there
+neighbours oscillate. Both are brought to the ray at a distance where `exp(-t₀)` is below the tolerance, a multiple of the decaying solution of the
+linearised equation is added, and the sum goes in to the origin. Errors grow by `exp(t₀)` twice, so this takes three times the
+digits. All of it follows from the equation, the power and the ray (`tronquee` in `lib/Painleve`).
+
 **Solutions known otherwise.** A rational or classical solution can be evaluated anywhere from its closed form, but its neighbours
 leave it by up to nine orders within one chart, so no single germ covers a large box. `Known` is a maker that takes germs from the
 closed form. In a `Dispatch`, growth continues as long as the errors of germs are small and takes a fresh germ where

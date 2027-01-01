@@ -62,6 +62,91 @@ Base.:^(x::Formal, n::Integer) = n < 0 ? inv(x)^(-n) : Base.power_by_squaring(x,
 # d/dz of s^m is -(m/q) s^(m+q)
 _ddz(x::Formal{T}, q) where {T} = Formal(x.v + q, x.b, T[-c * (x.v + x.b * (j - 1)) / q for (j, c) in enumerate(x.c)])
 
+# The same series with one more coefficient at a time. A right-hand side called with these leaves a tape of its operations, and the n-th
+# coefficient of each costs n products, so N coefficients of a solution cost N² of them and not N³.
+struct OnlineSeries{T}
+    v::Int
+    b::Int
+    c::Vector{T}
+    rule::Any # n -> c[n], from the coefficients up to the n-th of earlier ones
+    tape::Vector{Any}
+end
+function _online(rule, x::OnlineSeries{T}, v) where {T}
+    y = OnlineSeries{T}(v, x.b, T[], rule, x.tape)
+    push!(x.tape, y)
+    _advance!(y, 1)
+    return y
+end
+_advance!(y::OnlineSeries{T}, n) where {T} = (length(y.c) < n && push!(y.c, zero(T)); isnothing(y.rule) || (y.c[n] = y.rule(n)); nothing)
+_coefficient(x::OnlineSeries{T}, n) where {T} = n >= 1 ? x.c[n] : zero(T)
+function _sum_online(x, y, σ)
+    v = min(x.v, y.v)
+    all(w -> iszero(mod(w.v - v, x.b)), (x, y)) || throw(ArgumentError("The exponents of the series are not commensurate."))
+    i, j = (x.v - v) ÷ x.b, (y.v - v) ÷ x.b
+    return _online(n -> _coefficient(x, n - i) + σ * _coefficient(y, n - j), x, v)
+end
+Base.:+(x::OnlineSeries, y::OnlineSeries) = _sum_online(x, y, 1)
+Base.:-(x::OnlineSeries, y::OnlineSeries) = _sum_online(x, y, -1)
+Base.:-(x::OnlineSeries) = -1 * x
+Base.:+(x::OnlineSeries) = x
+Base.:*(x::OnlineSeries, y::OnlineSeries) = _online(n -> sum(i -> x.c[i] * y.c[n + 1 - i], 1:n), x, x.v + y.v)
+function Base.inv(x::OnlineSeries)
+    iszero(x.c[1]) && throw(DivideError()) # the leading terms cancel, see `_formal_solution`
+    h = inv(x.c[1])
+    c = [h]
+    return _online(n -> (n == 1 && return h; resize!(c, n); c[n] = -h * sum(i -> x.c[i] * c[n + 1 - i], 2:n)), x, -x.v)
+end
+Base.:/(x::OnlineSeries, y::OnlineSeries) = x * inv(y)
+Base.:*(a::Number, x::OnlineSeries{T}) where {T} = (k = T(a); _online(n -> k * x.c[n], x, x.v))
+Base.:*(x::OnlineSeries, a::Number) = a * x
+Base.:/(x::OnlineSeries{T}, a::Number) where {T} = inv(T(a)) * x
+Base.:/(a::Number, x::OnlineSeries) = a * inv(x)
+_constant(x::OnlineSeries{T}, a) where {T} = (k = T(a); _online(n -> n == 1 ? k : zero(T), x, 0))
+for f in (:+, :-)
+    @eval Base.$f(x::OnlineSeries, a::Number) = iszero(a) ? x : $f(x, _constant(x, a))
+    @eval Base.$f(a::Number, x::OnlineSeries) = iszero(a) ? $f(x) : $f(_constant(x, a), x)
+end
+Base.zero(x::OnlineSeries) = _constant(x, 0)
+Base.one(x::OnlineSeries) = _constant(x, 1)
+Base.:^(x::OnlineSeries, n::Integer) = n < 0 ? inv(x)^(-n) : iszero(n) ? one(x) : Base.power_by_squaring(x, n)
+_ddz(x::OnlineSeries, q) = _online(n -> -x.c[n] * (x.v + x.b * (n - 1)) / q, x, x.v + q)
+
+# The N coefficients of the formal solution x z^(a/q) (1 + …) in powers of z^(-b/q). A change of u changes the residual by g s^v times it at the leading order.
+function _formal_solution(f, x::T, a, q, b, N, v, g) where {T}
+    try
+        tape = Any[]
+        u = OnlineSeries{T}(-a, b, [x], nothing, tape)
+        z = OnlineSeries{T}(-q, b, [one(T)], nothing, tape)
+        p = _ddz(u, q)
+        r = f(z, u, p) - _ddz(p, q)
+        o = (u.v + v - r.v) ÷ b
+        o >= 0 && iszero(mod(u.v + v - r.v, b)) || throw(DivideError())
+        for n in 2:N
+            # The coefficient n - 1 is right now, and those from n on are zero so far.
+            for j in (n - 1):(n + o)
+                foreach(y -> length(y.c) < j && push!(y.c, zero(T)), (u, z))
+                foreach(y -> _advance!(y, j), tape)
+            end
+            u.c[n] = -r.c[n + o] / g
+        end
+        return u.c[1:N]
+    catch e
+        e isa DivideError || rethrow()
+    end
+    # Leading terms that cancel in a denominator are only seen in whole series. Each step makes one more coefficient right, so the
+    # n-th needs n of them.
+    u = Formal(-a, b, [x, zero(T)])
+    for n in 1:(N + 1)
+        k = min(N, n + 2)
+        u = Formal(u.v, b, [u.c[1:min(k, end)]; zeros(T, k - min(k, length(u.c)))])
+        z = Formal(-q, b, [j == 1 ? one(T) : zero(T) for j in 1:k])
+        p = _ddz(u, q)
+        r = f(z, u, p) - _ddz(p, q)
+        u = u - Formal(r.v - v, b, r.c / g)
+    end
+    return u.c
+end
+
 """
     Asymptotic(eq, c, α; direction=1, digits=80, amplitude=nothing)
 
@@ -157,7 +242,10 @@ function Asymptotic(eq::ODE{2}, c::Number, α::Union{Integer,Rational}; directio
         b = isempty(steps) ? 1 : gcd(steps)
         β = -v // (2q) + 1
         β > 0 || throw(ArgumentError("Infinity is not an irregular singularity here."))
-        w = -g * ω^(-v // q)
+        w = -g * ω^(-v // q) * ω^2 # (dt/d|z|)² along the ray
+        # The ray itself, if the direction was given in fewer digits
+        θ = angle(family ? -w : w)
+        abs(θ) < 1e-12 && (ω *= cis(-θ / (2β)); w = -g * ω^(-v // q) * ω^2)
         abs(imag(w)) <= sqrt(tiny) * abs(w) && (family ? real(w) < 0 : real(w) > 0) || throw(ArgumentError(family ?
             "Neighbouring solutions do not differ by a real exponential along this ray." :
             "Neighbouring solutions do not oscillate along this ray, so the condition does not single one out."))
@@ -165,14 +253,7 @@ function Asymptotic(eq::ODE{2}, c::Number, α::Union{Integer,Rational}; directio
         iszero(c) && return Asymptotic(eq, q, a, 1, ω, [x], C, β, [-Inf], [1.0], Float64(amplitude))
         # The smallest term is exp(-|t|) at |t| = p.
         N = ceil(Int, 1.3 * digits * log(10) * Float64(β) * q / b) + 2
-        z = monomial(1, -q, b, N)
-        u = monomial(x, -a, b, N)
-        # Each step makes one more coefficient right.
-        for _ in 1:(N + 1)
-            r = residual(u, z)
-            u = u - Formal(r.v - v, b, r.c / g)
-        end
-        cs = u.c
+        cs = _formal_solution(f, x, a, q, b, N, v, g)
         powers = [(n + 1) * b / (q * Float64(β)) for n in 0:(N - 2)]
         logs = map(0:(N - 2)) do n
             p, y = powers[n + 1], abs(cs[n + 2] / cs[1])

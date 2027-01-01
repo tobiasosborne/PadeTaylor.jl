@@ -14,7 +14,7 @@ using PadeTaylor: Series, ODE
 
 export Equation, PI, PII, PIII, PIV, PV, PVI, parameters, coordinate, label
 export PVISurface, pvi_surface, seams
-export hastings_mcleod, ablowitz_segur, pii_airy_tail, pii_airy, pi_tritronquee, pi_tronquee, airy_edge, airy_edge_poles, airy_edge_curves
+export hastings_mcleod, ablowitz_segur, pii_airy_tail, pii_airy, pi_tritronquee, tronquee, pi_tronquee, pii_tronquee, pii_tronquee_left, piv_tronquee, airy_edge, airy_edge_poles, airy_edge_curves
 export named_solutions
 export pii_rational, piii_rational, piv_hermite, piv_okamoto, pv_rational, pvi_rational
 export pii_classical, piii_classical, piv_classical, pv_classical, pvi_classical

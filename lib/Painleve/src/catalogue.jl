@@ -12,6 +12,9 @@ parameters of the solution, and then as keywords the number type `T` (`Float64` 
 named_solutions() = NamedSolutions([
     ("pi_tritronquee()", "u″ = 6u² - z", "u ~ -√(z/6) in the sector |arg z| < 4π/5"),
     ("pi_tronquee(s)", "u″ = 6u² - z", "u ~ +√(z/6) as z → +∞, with the Stokes multiplier s"),
+    ("pii_tronquee(α, k)", "P II(α)", "u ~ -α/z as z → +∞, and k Ai(z)"),
+    ("pii_tronquee_left(α, h)", "P II(α)", "u ~ √(-z/2) as z → -∞, and h times the decaying exponential"),
+    ("piv_tronquee(α, β, h)", "P IV(α, β)", "u ~ -2z, -2z/3 or ±√(-β/2)/z, and h times the decaying exponential"),
     ("hastings_mcleod()", "q″ = xq + 2q³", "q ~ Ai(x) as x → +∞, q ~ √(-x/2) as x → -∞"),
     ("ablowitz_segur(k)", "q″ = xq + 2q³", "q ~ k Ai(x) as x → +∞, 0 < |k| < 1"),
     ("pii_airy(k)", "q″ = xq + 2q³", "q ~ k Ai(x) as x → +∞, any real k, along the real axis"),
