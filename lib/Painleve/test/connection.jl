@@ -97,3 +97,10 @@ end
     w = piv_waves(PIV(0,-2//9),h;order=12,tol=big"1e-18")
     @test contains_zero(w.plus) && contains_zero(w.minus)
 end
+
+@testset "Constant irregular ends of PIII and PV" begin
+    r = piii_wave_state(PIII(1,-1,-1,1),250,0,0;order=12)
+    @test contains_zero(r.value-1) && contains_zero(r.derivative)
+    q = pv_wave_state(PV(1,-1,0,-2),250,0,0;order=12)
+    @test contains_zero(q.value+1) && contains_zero(q.derivative)
+end

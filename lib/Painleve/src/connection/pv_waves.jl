@@ -1,11 +1,11 @@
 # The polynomial identity, delay and majorant are in pv_waves.md.
 export pv_wave_state
 
-function _pv_wave_rows(u,v,g,d,k,N)
+function _irregular_wave_rows(u,v,g,d,k,N;third=false)
     K = parent(u)
     R,Z = Nemo.polynomial_ring(K,"Z";cached=false)
-    b,i = u*v,K(im)
-    W,V,L,H,J,Y = ntuple(_->[zero(R) for n in 0:N],6)
+    b,i = (third ? d/2-g-u*v : u*v),K(im)
+    W,V,L,H,J,Y = ntuple(_->[zero(R) for n in 0:N+1],6)
     W[1] = v+u*Z^2
     coeff(n,j) = n<0 || abs(j)>n+1 ? zero(u) : Nemo.coeff(W[n+1],n+1+j)
     function lower(n,j)
@@ -24,6 +24,14 @@ function _pv_wave_rows(u,v,g,d,k,N)
         Y[n+1] = H[n+1]-_product_row(V,V,n)
     end
     function source(n)
+        if third
+            f = _product_row(V,V,n-1)-H[n]*K(1//2)-_product_row(W,L,n-1)
+            n==1 && (f += g*Z^2)
+            n>=2 && (f += d*W[n-1]*Z^2-_product_row(W,H,n-2))
+            n>=3 && (f += (3k*H[n-2]-_product_row(W,V,n-3))*Z^2-J[n-2]*K(1//4))
+            n>=4 && (f += k*_product_row(W,H,n-4)*Z^2-W[n-3]*Z^4*K(1//4))
+            return f
+        end
         f = n==1 ? g*Z^2 : n==3 ? d*Z^4 : zero(R)
         if n>=2
             f += _product_row(H,L,n-2)+_product_row(W,Y,n-2)
@@ -35,23 +43,32 @@ function _pv_wave_rows(u,v,g,d,k,N)
         n>=5 && (f += g*J[n-4]*Z^2+d*H[n-4]*Z^4)
         return f
     end
-    products!(0)
-    for n in 1:N
+    function fillrow!(n)
         F = source(n)
         for j in -n-1:2:n+1
             abs(j)==1 && continue
             Nemo.setcoeff!(W[n+1],n+1+j,(Nemo.coeff(F,n+1+j)-lower(n,j))/(1-j^2))
         end
+    end
+    products!(0)
+    for n in 1:N
+        fillrow!(n)
         if iseven(n)
             products!(n)
+            if third
+                fillrow!(n+1)
+                products!(n+1)
+            end
             G = source(n+2)
             f = lower(n+2,1)-Nemo.coeff(G,n+4)
             h = lower(n+2,-1)-Nemo.coeff(G,n+2)
-            Nemo.setcoeff!(W[n+1],n+2,((2b-i*n)*f-2u^2*h)/n^2)
-            Nemo.setcoeff!(W[n+1],n,((2b+i*n)*h-2v^2*f)/n^2)
+            sign = third ? -1 : 1
+            Nemo.setcoeff!(W[n+1],n+2,((2sign*u*v-i*n)*f-2sign*u^2*h)/n^2)
+            Nemo.setcoeff!(W[n+1],n,((2sign*u*v+i*n)*h-2sign*v^2*f)/n^2)
         end
         products!(n)
     end
+    pop!(W)
     return W
 end
 
@@ -72,7 +89,7 @@ function _pv_bound(A,C,L,y,g,d,k,N,τ,H)
     return ρ
 end
 
-function _pv_wave_sum(P,b,g,d,k,T;centered=false)
+function _irregular_wave_sum(P,b,g,d,k,T;centered=false,third=false)
     i,N = parent(b)(im),length(P)-1
     τ = T-abs(b)
     λ = (N-1)//2
@@ -101,7 +118,8 @@ function _pv_wave_sum(P,b,g,d,k,T;centered=false)
         C += row*((n+1)+Z^2*(m/τ))
         L += row*((1+(n+1)^2)+Z^2*(2(n+1)*m/τ)+Z^4*(m*(m+1)/τ^2))
     end
-    ρ = _pv_bound(A,C,L,Z*inv(sqrt(τ)),abs(g),abs(d),abs(k),N,τ,H)
+    bound = third ? _piii_bound : _pv_bound
+    ρ = bound(A,C,L,Z*inv(sqrt(τ)),abs(g),abs(d),abs(k),N,τ,H)
     return _widen(W,ρ),_widen(V,ρ)
 end
 
@@ -120,8 +138,8 @@ function pv_wave_state(e::Equation{5},t,plus,minus;order=36,bits=256)
     T>0 && order>=1 && !Nemo.contains_zero(ω) || throw(DomainError((t,order,δ)))
     g,d,k = γ/(2ω),2*(α+β),4*(α-β)-K(1//4)
     u,v = K(plus),K(minus)
-    P = _pv_wave_rows(u,v,g,d,k,2order)
-    W,V = _pv_wave_sum(P,u*v,g,d,k,T)
+    P = _irregular_wave_rows(u,v,g,d,k,2order)
+    W,V = _irregular_wave_sum(P,u*v,g,d,k,T)
     y = W/sqrt(T)
     return (;z=T/ω,value=(y+1)/(y-1),derivative=-2ω*(V-W/(2T))/(sqrt(T)*(y-1)^2))
 end
@@ -151,8 +169,8 @@ function pv_waves(e::Equation{5},germ::Germ;order=32,bits=256,tol=big"1e-30")
     amplitudes(y,z) = ((y-i*z)/2,(y+i*z)/2)
     goal = amplitudes(W,V)
     function residual((u,v),n)
-        P = _pv_wave_rows(u,v,g,d,k,2n)
-        y,z = _pv_wave_sum(P,u*v,g,d,k,T;centered=true)
+        P = _irregular_wave_rows(u,v,g,d,k,2n)
+        y,z = _irregular_wave_sum(P,u*v,g,d,k,T;centered=true)
         return amplitudes(y,z) .- goal
     end
     U,V = _invert_waves(residual,goal,order,bits,tol)

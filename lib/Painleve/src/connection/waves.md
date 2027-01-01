@@ -196,3 +196,31 @@ point gives uniform convergence and holomorphic dependence.
 Continue the identity from real translations. A fixed positive
 angular aperture is still subject to the residual test, since
 one of the two exponentials can be very large.
+
+## Consistency when the evaluation point moves
+
+This is useful also for III, IV and V where one need not know a
+closed spectral formula. Two choices of positive start T in
+$ζ(s)=s+b\log(s/T)$ give contours differing by a constant.
+For large s the truncated approximation is bounded uniformly in
+the whole connecting strip, since the phase changes by a bounded
+amount. On any fixed-width tube around this approximation the
+oscillator right sides and their first derivatives are uniformly
+bounded there. For the rational equations the small denominators
+in the wave computations tend uniformly to one.
+
+Transport the exact solution and the approximate one to the
+adjacent contour along the straight segment of bounded length.
+Gronwall for the difference, including the integrated residual,
+keeps the error $O(s^{-λ})$ there, by a first-exit argument on
+the tube. The transported solution satisfies the integral equation
+on the common end: the free boundary term tends to zero because
+$λ>|\Im b|$. Use the slower of the two allowed decay rates and
+the smaller-order successful Lipschitz bound on this end (the
+approximations differ only in higher rows). In this last argument
+the two contours can first be joined in arbitrarily short steps:
+the strict contraction inequalities persist locally under a small
+translation. Equivalently compare at higher common order sufficiently
+far out, which gives contraction uniformly throughout a compact set
+of translations. This proves equality by uniqueness on the common
+end and ordinary analytic continuation back to either starting point.
