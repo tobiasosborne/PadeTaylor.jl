@@ -85,8 +85,8 @@ function pi_wave_state(x,waves;order=48,bits=256)
     a = sqrt(X/6)
     w = sqrt(12a)
     t = 4w*X/5
-    real(X)>0 && real(t)>0 && order>=2 || throw(DomainError((x,order)))
     u,v = K(waves.plus),K(waves.minus)
+    real(X)>0 && (iszero(u*v) || real(t)>0) && order>=2 || throw(DomainError((x,order)))
     P = _pi_wave_rows(u,v,2order)
     W,V = _wave_tail(P,2u*v,t,2;quadratic=true)
     ω = exp(2K(im)*_pi(u)*waves.ray/5)
@@ -106,4 +106,35 @@ function inverse_monodromy(e::Equation{1},z,data::NTuple{5,Any};
     A = pi_wave_atlas(s,z;ray,radius,order,bits)
     seed = germ_at(A,Complex{BigFloat}(z)).state
     return inverse_monodromy(e,z,monodromy_coordinates(e,s;indices);seed,bits,indices,kwargs...)
+end
+
+export tronquee_state
+
+"""
+    tronquee_state(e, z, s; ray=0, bank=:auto, order=48, bits=256)
+
+Read a one-parameter PI or PII tronquée on a decay sector, including
+its edges when the tail test succeeds. For ray zero the centres are
+negative real (PI, s[1]=0) and positive real (PII, s[3]=0).
+The array s lists the Stokes multipliers in the original marking.
+Rotate the sector by 2π ray/n for n=5 or 3. Use an exact zero for the
+vanishing multiplier. Either adjacent oscillator gives an independent
+read at the centre, selected by bank=:upper or :lower. See sectors.md.
+"""
+function tronquee_state(e::Union{Equation{1},Equation{2}},z,s;
+        ray::Integer=0,bank=:auto,order=48,bits=256)
+    n = e isa Equation{1} ? 5 : 3
+    K = Nemo.AcbField(bits)
+    data = Tuple(K.(s))
+    length(data)==n || throw(DimensionMismatch("Supply $n multipliers"))
+    iszero(data[mod1((n==5 ? 1 : 3)-2ray,n)]) ||
+        throw(DomainError(s,"The sector multiplier must vanish exactly"))
+    ω(j) = exp(2K(im)*_pi(data[1])*mod(j,n)/n)
+    X = (n==5 ? -K(z) : K(z))/ω(ray)
+    bank===:auto && (bank = imag(X)<0 ? :lower : :upper)
+    bank in (:upper,:lower) || throw(ArgumentError("Unknown bank"))
+    j = mod(ray+(bank===:upper ? 1 : -1)*(n==5 ? 1 : -1),n)
+    x = -K(z)/ω(j)
+    return n==5 ? pi_wave_state(x,pi_waves(data;ray=j);order,bits) :
+        pii_wave_state(e,x,pii_waves(data;ray=j);order,bits)
 end

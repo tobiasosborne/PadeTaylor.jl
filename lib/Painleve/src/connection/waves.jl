@@ -84,7 +84,16 @@ function _wave_tail(P,b,T,step;quadratic=false,centered=false)
     i,N = K(im),length(P)-1
     φ = centered ? zero(b) : T-b*log(quadratic ? T : 3T/2)
     S = real(T)
-    τ,κ,weight = _wave_contour(T,b,(N+1-step)//step)
+    λ = (N+1-step)//step
+    if iszero(b) && 2S<abs(T) && λ>1
+        # The horizontal half-line also works at and a little
+        # beyond the boundary Re T=0. See sectors.md.
+        r = sqrt(1+min(S,zero(S))/abs(T))
+        r>0 || throw(DomainError(T))
+        τ,κ,weight = r*abs(T),zero(S),sqrt(_pi(T)/(2*(λ-1)))/r
+    else
+        τ,κ,weight = _wave_contour(T,b,λ)
+    end
     W,V = zero(b),zero(b)
     A = [zero(S) for _ in 0:N]
     h = 2÷step
@@ -134,8 +143,8 @@ coefficients of `pii_waves`. The tail includes the inhomogeneous term.
 function pii_wave_state(e::Equation{2},x,waves;order=48,bits=256)
     K = Nemo.AcbField(bits)
     X = K(x)
-    real(X)>0 && real(X*sqrt(X))>0 && order>=1 || throw(DomainError((x,order)))
     u,v = K(waves.plus),K(waves.minus)
+    real(X)>0 && (iszero(u*v) || real(X*sqrt(X))>0) && order>=1 || throw(DomainError((x,order)))
     α = K(only(parameters(e)))
     step = iszero(α) ? 1 : 2
     P = _wave_rows(u,v,α,step*order,step)
