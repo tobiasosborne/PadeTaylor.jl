@@ -56,6 +56,13 @@ intersections. At a pole chart the solution extended here is
 the regular coordinate pair. Its first derivative lies in the
 range of F₁ on the tube. This gives the derivative test in
 pole_disc.md directly, including the error of the approximant.
+If the constant coefficient of q dominates its variation and
+error we can exclude a pole without the derivative test. This
+also allows continuation across ordinary stationary points.
+For a reciprocal ball r the homogeneous read has error at most
+s² times its radius at scale s. For a finite nonzero rounded
+scalar read u, also bound s² times the distance from 1/u to
+every point of r and take the larger of the two bounds.
 
 The proof uses the actual received germ errors in the initial
 discrepancy. No statistical independence, geometric tail prediction

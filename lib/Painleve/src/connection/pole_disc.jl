@@ -132,8 +132,18 @@ PadeTaylor.enclose_state(c::_PoleChart,z) = enclose_state(c.approximant,z)
 PadeTaylor.value_scale(::_PoleChart) = 1
 function PadeTaylor.chordal_error_at(c::_PoleChart,z,s=1)
     s>0 || throw(DomainError(s))
+    isinf(s) && return error_at(c,z)
     S = Ball{BigFloat}(s)
-    return min(S.hi,(S^2*Ball(ballradius(reciprocal_enclosure(c,z)))).hi)
+    r = reciprocal_enclosure(c,z)
+    u = inv(midpoint(r))
+    # Bound both the homogeneous read and the rounded scalar reciprocal.
+    # In reciprocal coordinates the chordal metric is at most s² |Δr|.
+    e = ballradius(r)
+    if isfinite(u)
+        iszero(u) && return S.hi
+        e = max(e,absbound(r-inv(_CB(u))))
+    end
+    return min(S.hi,(S^2*Ball(e)).hi)
 end
 function PadeTaylor.error_at(c::_PoleChart,z)
     r = reciprocal_enclosure(c,z)

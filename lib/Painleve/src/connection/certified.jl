@@ -96,6 +96,18 @@ function _pole_region(a::_Tube,r)
     return q0,d,K
 end
 
+function _tube_features(field,a,r)
+    # When q turns around away from zero there is no need to prove
+    # injectivity. Requiring it there can shrink a whole chain of discs
+    # to the stationary point. The path and its uniform error suffice.
+    P = a.path[1]
+    R = parent(a.error[1])
+    if abs(Nemo.coeff(P,0)) > _variation(P,R(r))+a.error[1]
+        return PadeTaylor.Feature[]
+    end
+    return _pole_features(field,a,r)
+end
+
 function _validate_path(field,z,y,path,R,b)
     K = parent(Nemo.coeff(path[1],0))
     k = parent(real(K(0)))
@@ -188,7 +200,7 @@ function _tube_chart(m,problem,field,z,y,g,tol,germ_tol,pole)
         a = _validate_path(field,z,y,path,r,b)
         if !isnothing(a)
             radius = r*(1-big"1e-10")
-            ps = pole ? _pole_features(field,a,radius) : ()
+            ps = pole ? _tube_features(field,a,radius) : ()
             if !isnothing(ps)
                 model = pole ? _PoleModel(field,a,ps) : a
                 profile = ErrorProfile(BigFloat(a.error[1],RoundUp);tol,germ_tol)

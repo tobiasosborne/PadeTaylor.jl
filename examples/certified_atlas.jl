@@ -20,7 +20,7 @@ function certify_box(name,A,g,limits;order=96,digits=58)
     box = Box(limits...)
     B = Atlas(A.problem,g;maker=CertifiedContinuation(;order,digits),tol=big"1e-17",scale=big"1.0")
     for F in (A,B)
-        report = cover!(F,box;maxcharts=8000)
+        report = cover!(F,box;maxcharts=25000)
         println(name,"  ",typeof(F.maker).name.name,"  ",length(F)," charts  ",report.reason)
         flush(stdout)
         @assert iscovered(report)
@@ -48,7 +48,7 @@ function check_box(name)
         # n=0 mod 3 gives q(0)=q′(0)=0 by the Yablonskii–Vorob'ev powers.
         n = 6
         g = Germ(Complex{BigFloat}(0),(zero(Complex{BigFloat}),zero(Complex{BigFloat})))
-        certify_box(name,pii_rational(n),g,(-6.,6.,-6.,6.);order=110,digits=79)
+        certify_box(name,pii_rational(n),g,(-6.,6.,-6.,6.);order=156,digits=72)
     else
         g = spectral_seed(name,320)
         if name=="PI"

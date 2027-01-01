@@ -224,7 +224,9 @@ in a tube gives a Gronwall enclosure from the entire incoming error
 and the integrated defect. Near a pole it works in a regular reciprocal
 or inverse square root coordinate. A derivative test and a contraction
 disc prove the pole count and the positional bound. Consecutive pole
-charts can pass on the two regular coordinates directly. The resulting
+charts can pass on the two regular coordinates directly. A reciprocal
+chart bounds both its homogeneous read and the rounding of its scalar
+reciprocal in the chordal metric. The resulting
 bound holds along the whole lineage, conditional on the seed enclosure
 and its sheet. This can require extra precision on long lineages.
 [The proof](lib/Painleve/src/connection/certified.md) explains the
