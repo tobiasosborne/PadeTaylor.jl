@@ -1,6 +1,6 @@
 # Tables of the Painlevé transcendents
 
-The values come from the functions of the library in `lib/Painleve`. Every printed digit has been compared with an oracle that shares no code with them, which each table names: the last one may be off by one unit. `examples/tables.jl` makes the tables and fails if a digit is wrong.
+The values come from the functions of the library in `lib/Painleve`. Every printed digit has been compared with a value computed in another way, which each table names. For most tables that is an oracle with no code in common with the library. Two use parts of it: the connection table its recurrences for the waves, and the table of the rational solutions its exact polynomials and root isolation. The atlases and the connection formula that they check do not enter. In every table the last one may be off by one unit. `examples/tables.jl` makes the tables and fails if a digit is wrong.
 
 - [The Hastings–McLeod solution of Painlevé II](hastings-mcleod.md)
 - [Ablowitz–Segur solutions of Painlevé II](ablowitz-segur.md)

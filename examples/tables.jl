@@ -332,7 +332,7 @@ function index()
         isfile(f) || return nothing
         "- [$(strip(readline(f)[3:end]))]($name.md)"
     end
-    write(joinpath(OUT, "README.md"), "# Tables of the Painlevé transcendents\n\nThe values come from the functions of the library in `lib/Painleve`. Every printed digit has been compared with an oracle that shares no code with them, which each table names: " *
+    write(joinpath(OUT, "README.md"), "# Tables of the Painlevé transcendents\n\nThe values come from the functions of the library in `lib/Painleve`. Every printed digit has been compared with a value computed in another way, which each table names. For most tables that is an oracle with no code in common with the library. Two use parts of it: the connection table its recurrences for the waves, and the table of the rational solutions its exact polynomials and root isolation. The atlases and the connection formula that they check do not enter. In every table " *
         "the last one may be off by one unit. `examples/tables.jl` makes the tables and fails if a digit is wrong.\n\n" * join(filter(!isnothing, titles), "\n") * "\n")
 end
 function main(names)
