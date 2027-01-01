@@ -104,3 +104,15 @@ end
     q = pv_wave_state(PV(1,-1,0,-2),250,0,0;order=12)
     @test contains_zero(q.value+1) && contains_zero(q.derivative)
 end
+
+@testset "Rotated projections of the multiplier varieties" begin
+    K = AcbField(256)
+    # A rotated Hastings–McLeod triple loses the (1,3) projection.
+    s = (-1,0,1)
+    @test Painleve._regular_indices(PII(0),K.(s)) == (1,2)
+    @test contains_zero(pii_waves(s).minus)
+    # The default (3,4) PI pair is singular for this rotation.
+    r = (0,0,im,im,im)
+    @test Painleve._regular_indices(PI(),K.(r)) == (1,2)
+    @test contains_zero(pi_waves(r;ray=1).plus)
+end

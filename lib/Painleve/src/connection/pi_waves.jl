@@ -3,13 +3,14 @@
 export pi_waves, pi_wave_state
 
 """
-    pi_waves(s; ray=0)
+    pi_waves(s; ray=0, bits=256)
 
 Two complex Fourier coefficients at the oscillatory PI end from the
 five Stokes multipliers. With ω=exp(2πi ray/5), the chart describes
 ω²q(−ω x) near −√(x/6). See `pi_wave_state`.
 """
-function pi_waves(s;ray::Integer=0)
+function pi_waves(s;ray::Integer=0,bits=256)
+    eltype(s)<:_AC || (s = map(Nemo.AcbField(bits),s))
     a,c = ntuple(j->s[mod1(j+2-2ray,5)],2)
     K,p = parent(a),_pi(a)
     i = K(im)
@@ -94,13 +95,14 @@ function pi_wave_state(x,waves;order=48,bits=256)
 end
 
 function inverse_monodromy(e::Equation{1},z,data::NTuple{5,Any};
-        ray=:auto,radius=48,order=48,bits=256,indices=_indices(e),kwargs...)
+        ray=:auto,radius=48,order=48,bits=256,indices=nothing,kwargs...)
     K = Nemo.AcbField(bits)
     s = K.(data)
     for j in 1:5
         Nemo.contains_zero(1+s[j]*s[mod1(j+1,5)]+K(im)*s[mod1(j+3,5)]) ||
             throw(ArgumentError("Stokes data violate the PI five-column relation"))
     end
+    isnothing(indices) && (indices = _regular_indices(e,s))
     A = pi_wave_atlas(s,z;ray,radius,order,bits)
     seed = germ_at(A,Complex{BigFloat}(z)).state
     return inverse_monodromy(e,z,monodromy_coordinates(e,s;indices);seed,bits,indices,kwargs...)

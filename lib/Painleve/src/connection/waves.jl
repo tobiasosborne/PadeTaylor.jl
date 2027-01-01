@@ -3,14 +3,15 @@
 export pii_waves, pii_wave_state
 
 """
-    pii_waves(s; ray=0)
+    pii_waves(s; ray=0, bits=256)
 
 Two complex leading Fourier coefficients of the PII oscillator from
 the multipliers s. The ray is z=−ω x, ω=exp(2πi ray/3), x>0.
 The chosen logarithm requires 1+s₀s₁ off the negative real axis
 after rotating the marking. See waves.md for the connection formula.
 """
-function pii_waves(s;ray::Integer=0)
+function pii_waves(s;ray::Integer=0,bits=256)
+    eltype(s)<:_AC || (s = map(Nemo.AcbField(bits),s))
     a,c = ntuple(j->s[mod1(j-2ray,3)],2)
     K,p = parent(a),_pi(a)
     i = K(im)
@@ -191,14 +192,27 @@ function _wave_atlas(e,data,z;ray=:auto,radius=48,order=48,bits=256,
     return A
 end
 
+# On the cubic or pentagon, solving for the other shears divides
+# by 1+a*c. Retain the usual coordinates unless that divides by zero.
+function _regular_indices(e,s)
+    i,j = _indices(e)
+    !Nemo.contains_zero(1+s[i]*s[j]) && return i,j
+    for t in eachindex(s)
+        k = mod1(t+1,length(s))
+        !Nemo.contains_zero(1+s[t]*s[k]) && return t,k
+    end
+    throw(DomainError(s,"No resolved adjacent coordinate pair"))
+end
+
 function inverse_monodromy(e::Equation{2},z,data::Tuple{Any,Any,Any};
-        ray=:auto,radius=48,order=48,bits=256,indices=_indices(e),kwargs...)
+        ray=:auto,radius=48,order=48,bits=256,indices=nothing,kwargs...)
     K = Nemo.AcbField(bits)
     s = K.(data)
     # A full set supplies both a starting solution and two local
     # coordinates. Reject triples that cannot lie on this cubic.
     Nemo.contains_zero(sum(s)+prod(s)-2K(im)*sinpi(K(only(parameters(e))))) ||
         throw(ArgumentError("Stokes data violate the PII cubic"))
+    isnothing(indices) && (indices = _regular_indices(e,s))
     A = pii_wave_atlas(e,s,z;ray,radius,order,bits)
     seed = germ_at(A,Complex{BigFloat}(z)).state
     return inverse_monodromy(e,z,monodromy_coordinates(e,s;indices);seed,bits,indices,kwargs...)
