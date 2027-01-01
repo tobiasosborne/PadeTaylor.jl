@@ -90,3 +90,25 @@ starts at $0.063$, stays below 14 and has derivative
 $1.01(B+0.001)(1+3(B+0.001)/16)$, strictly above
 $B+B/(4q^4)+B^2/(2q)+0.6272/q^7$. This proves regularity throughout
 the exterior. The compact certificate includes the seam.
+
+## Lean proof map
+
+All the following declarations live in
+[`PadeTaylor.Validated.Tritronquee.Boutroux`](../../lean/PadeTaylor/Validated/TritronqueeBoutroux.lean).
+
+| Step | Declaration |
+|---|---|
+| Equations of motion | [dD and dJ](../../lean/PadeTaylor/Validated/TritronqueeBoutroux.lean), [dp and dm](../../lean/PadeTaylor/Validated/TritronqueeOscillators.lean) |
+| Meromorphic continuation and scalar comparison | [safe_closed, advance and fence](../../lean/PadeTaylor/Validated/TritronqueeAdvance.lean) |
+| Terminal terms and horizontal majorants | [incoming_bound and horizontal_limit](../../lean/PadeTaylor/Validated/TritronqueeIntegrating.lean), [east_bounds and west_bound](../../lean/PadeTaylor/Validated/TritronqueePrimitives.lean) |
+| Tail on each horizontal line | [axis_weak](../../lean/PadeTaylor/Validated/TritronqueeExterior.lean), [weak_of_axis](../../lean/PadeTaylor/Validated/TritronqueeLift.lean) |
+| Uniform estimate on the right | [sharpen and right_of_weak](../../lean/PadeTaylor/Validated/TritronqueeRight.lean) |
+| Corrected residuals and uniform extension to the left | [Gn_le and GP_le](../../lean/PadeTaylor/Validated/TritronqueeCorrected.lean), [left_of_right](../../lean/PadeTaylor/Validated/TritronqueeLeft.lean) |
+| Descent and inversion | [descent](../../lean/PadeTaylor/Validated/TritronqueeDescent.lean), [preimage and reach_safe](../../lean/PadeTaylor/Validated/TritronqueeDirections.lean) |
+| Assembly with the compact sector | [sector_of_compact](../../lean/PadeTaylor/Validated/TritronqueeExterior.lean) |
+
+For a direct growth estimate, $r>10$ gives $q>3$. The bound $E\le14$
+in the whole exterior implies
+$|u(Z)|\le |R|(1+(14+4/(25q^3))/q)\le6|R|\le4(1+|Z|)$,
+formalised separately as
+[exterior_bound](../../lean/PadeTaylor/Validated/TritronqueeExterior.lean).

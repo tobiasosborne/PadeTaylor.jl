@@ -57,6 +57,7 @@ if abspath(PROGRAM_FILE) == @__FILE__
       Compact.compact (Compact.checked RealRow.origin)
     #check compactSector
     #print axioms compactSector
+    #print axioms Boutroux.exterior_bound
     /-- For u″ = 6 u² − z with the negative branch on the positive ray,
     the open sector |arg z| < 4π/5, including zero, is free of poles. -/
     theorem sector : TritronqueeSector := Boutroux.sector_of_compact compactSector

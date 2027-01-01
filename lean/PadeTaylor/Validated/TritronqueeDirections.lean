@@ -112,15 +112,22 @@ def Right (b : Scale) (u : ℂ → ℂ) : Prop :=
 def Left (b : Scale) (u : ℂ → ℂ) : Prop :=
   ∀ (s : Direction) (x y : ℝ), x ≤ 0 → 4 ≤ y → safe b u (line s x y) 0.063
 
-theorem reach (h : Tritronquee u) (hr : Right b u) (hl : Left b u)
-    (ht : t ∈ slitPlane) (hn : 10 < ‖t‖) : reg b u t := by
+theorem reach_safe (h : Tritronquee u) (hr : Right b u) (hl : Left b u)
+    (ht : t ∈ slitPlane) (hn : 10 < ‖t‖) : safe b u t 14 := by
   obtain ⟨s,e⟩ := on_line t
   rcases le_total 0 t.re with hx | hx
   · rw [← e]
-    exact (hr s _ _ hx (abs_nonneg _) (by rw [e]; linarith)).1
+    obtain ⟨h0,hp,hm⟩ := hr s _ _ hx (abs_nonneg _) (by rw [e]; linarith)
+    have hq : 1 ≤ q (line s t.re |t.im|) := by
+      rw [e]
+      nlinarith [q_pos t,q_sq ht]
+    have hi : 0.35 / q (line s t.re |t.im|)^5 ≤ 0.35 := by
+      exact div_le_self (by norm_num) (one_le_pow₀ hq)
+    exact ⟨h0,(E_le s).trans (by linarith)⟩
   rcases le_total 4 |t.im| with hy | hy
   · rw [← e]
-    exact (hl s _ _ hx hy).1
+    obtain ⟨h0,h1⟩ := hl s _ _ hx hy
+    exact ⟨h0,h1.trans (by norm_num)⟩
   have hp := abs_pos.mpr ((mem_slitPlane_iff.mp ht).resolve_left hx.not_gt)
   have hc : 4 - |t.im| ∈ Icc (0:ℝ) 4 := ⟨by linarith, by linarith⟩
   let γ := fun w : ℝ ↦ line s t.re (4-w)
@@ -136,8 +143,12 @@ theorem reach (h : Tritronquee u) (hr : Right b u) (hl : Left b u)
     nlinarith [line_sq s t.re (4-w),sq_nonneg (4-w),norm_nonneg (line s t.re (4-w))]
   have start : safe b u (γ 0) 0.063 := by
     simpa [γ] using hl s _ 4 hx le_rfl
-  have r := (descent h (by rw [norm_neg,s.unit]) hc hg hs hq start).1
+  have r := (descent h (by rw [norm_neg,s.unit]) hc hg hs hq start)
   simpa [γ,e] using r
+
+theorem reach (h : Tritronquee u) (hr : Right b u) (hl : Left b u)
+    (ht : t ∈ slitPlane) (hn : 10 < ‖t‖) : reg b u t :=
+  (reach_safe h hr hl ht hn).1
 
 theorem sector_of_sides (b : Scale)
     (compact : ∀ u, Tritronquee u → ∀ z : ℂ, ‖z‖ ≤ 4 →

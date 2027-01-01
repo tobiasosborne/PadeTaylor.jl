@@ -102,6 +102,30 @@ theorem exterior_regular (h : Tritronquee u) {z : ℂ} (hz : 4 < ‖z‖)
   have hr := right scale h
   exact reach h hr (left_of_right h hr) ht hn
 
+/-- The tube supplies an explicit growth bound in every exterior direction,
+even arbitrarily close to either bounding ray. -/
+theorem exterior_bound (h : Tritronquee u) {z : ℂ} (hz : 4 < ‖z‖)
+    (ha : |z.arg| < 4*Real.pi/5) : ‖u z‖ ≤ 4*(1+‖z‖) := by
+  obtain ⟨t,ht,rfl,hn⟩ := preimage scale hz ha
+  have hr := right scale h
+  have he := (reach_safe h hr (left_of_right h hr) ht hn).2
+  have hq : 3 ≤ q t := by nlinarith [q_pos t,q_sq ht]
+  have e : ‖4/(25*U t^3)‖ ≤ 1 := by
+    rw [norm_div,norm_mul,norm_pow,Complex.norm_ofNat,Complex.norm_ofNat]
+    change 4/(25*q t^3) ≤ 1
+    refine le_trans (b := 4/(25*(3:ℝ)^3)) ?_ (by norm_num)
+    gcongr
+  have hw : (14 + ‖4/(25*U t^3)‖) / ‖U t‖ ≤ 5 := by
+    apply (div_le_iff₀ (q_pos t)).mpr
+    linarith
+  refine (major_le he).trans ?_
+  unfold major
+  calc
+    _ ≤ ‖R scale t‖*(1+5) := by gcongr
+    _ ≤ _ := by
+      rw [Z,norm_mul,norm_pow,Complex.norm_ofNat]
+      nlinarith [sq_nonneg (2*‖R scale t‖-1)]
+
 theorem sector_of_compact
     (compact : ∀ u, Tritronquee u → ∀ z : ℂ, ‖z‖ ≤ 4 →
       |z.arg| < 4*Real.pi/5 → AnalyticAt ℂ u z) : TritronqueeSector :=

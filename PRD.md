@@ -51,9 +51,9 @@ a solution on all of a sector or all of the plane ("no pole in this sector", "ex
 this box", "every pole is real") is a finite check. Give the charts error bounds that are theorems,
 and a run of the package writes a certificate that Lean's kernel checks.
 
-Then hard results become certificates that anyone can run again: the pole-free sector of the
-tritronquée (Dubrovin's conjecture, proved by Costin, Huang and Tanveer in 2014) is the first
-candidate. Open conjectures about the pole fields of the transcendents come within reach, many at a
+Then hard results become certificates that anyone can run again. The pole-free sector of the
+tritronquée (Dubrovin's conjecture, proved by Costin, Huang and Tanveer in 2014) is one such
+example. Open conjectures about the pole fields of the transcendents come within reach, many at a
 time.
 
 The first instance is [a PI box](scripts/validated/painleve_box.md). Julia writes the
@@ -65,7 +65,11 @@ The second starts at infinity (V4). Lean's kernel checks that every real meromor
 in the closed disc `|z| ≤ 1/4`, and that `u(0)` and `u′(0)` are the known values to 50 decimal
 places. Its [first real pole](scripts/validated/tritronquee.md) lies within 10⁻³⁰ of
 −2.384168769568816639299145852449, with regularity on the entire real ray to its right.
-Run `scripts/validated/prove-tritronquee`. Existence of the solution (V3) remains outside Lean.
+The same hypotheses give the full open sector `|arg z| < 4π/5`, including zero (V7). Lean
+checks [375 discs and their reflections](scripts/validated/tritronquee_sector.md#closing-the-compact-part-with-integers)
+to radius four and [an exterior argument](scripts/validated/tritronquee_transport.md) up to
+both bounding directions. Run `scripts/validated/prove-tritronquee` for the pole and the
+sector. Existence of the solution (V3) remains outside Lean.
 
 ### 2. The inversion: from singularities to the law
 
