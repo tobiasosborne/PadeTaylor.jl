@@ -21,12 +21,12 @@ end
 (S::PVIBranches)(z::Number; branch = 1) = S.surface(z; sheet = S.branches[branch])
 
 """
-    branching(S::PVIBranches) -> (; zero, one, infinity, genus)
+    branching(S) -> (; zero, one, infinity, genus)
 
-The lengths of the cycles of branches about `z = 0`, `1` and `∞`, and the genus of the surface on which the solution is single-valued, by
+The lengths of the cycles of the branches of a [`PVIBranches`](@ref) or [`PVIOrbit`](@ref) about `z = 0`, `1` and `∞`, and the genus of the surface on which the solution is single-valued, by
 Riemann–Hurwitz.
 """
-function branching(S::PVIBranches)
+function branching(S)
     a, b = S.loops
     cycles = map((a, b, b[a])) do p
         seen, lengths = falses(length(p)), Int[]

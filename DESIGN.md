@@ -392,6 +392,9 @@ plane without them. There they are meromorphic, so the atlas needs no new kind o
 - **Finitely many branches close the surface.** An algebraic solution comes back after finitely many turns. `pvi_branches` compares the value and
   the derivative of each new germ with the sheets it has, and takes the one that agrees instead of growing another. What
   comes out is two permutations of the branches, and with them the cycles and the genus. Nothing about the solution but its germ goes in.
+- **The list of algebraic solutions is arithmetic in a group.** A triple that generates a finite group is a monodromy representation, and the turns
+  move it through a finite orbit. `pvi_finite` enumerates these orbits. `pvi_algebraic` starts at a tiny distance from 0 or 1, where
+  Jimbo's expansion needs few orders, and comes back in `τ`, where that distance is a few units.
 - **The rounding of τ is part of a read.** `S(z)` rounds `τ(z)` to the numbers of the atlas. With poles close by that moves the value by more than
   all other errors, so the stated error includes it.
 - **Seams.** `seams(S)` reads both sheets along every common side. Rounding the turned point moves the argument, and the

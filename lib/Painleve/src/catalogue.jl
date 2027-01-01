@@ -4,7 +4,7 @@
 The list of the solutions that the library hands out by name, each with its equation and the condition that defines it. All are called in the same way: the
 parameters of the solution, and then as keywords the number type `T` (`Float64` or `BigFloat`), the tolerance `tol` of reads on the sphere, and the
 `kernel`. Each returns an atlas that [`cover!`](@ref) extends, except the
-last three: those of P VI come covered, with an atlas for every sheet. `?name` in the REPL says more.
+last four: those of P VI come covered, with an atlas for every sheet. `?name` in the REPL says more.
 
     A = hastings_mcleod()
     cover!(A, Box(-10.0, 10.0, -10.0, 10.0))
@@ -33,7 +33,8 @@ named_solutions() = NamedSolutions([
     ("pvi_classical(n, a₀, a₃, a₄)", "P VI", "by Gauss's hypergeometric functions, in ζ = log(z/(1-z))"),
     ("pvi_picard(a, b)", "P VI(0, 0, 0, 1/2)", "℘(a + bτ) for the periods 1 and τ, z = λ(τ), with its sheets"),
     ("pvi_hitchin(a, b)", "P VI(1/8, -1/8, 1/8, 3/8)", "by ℘, ℘′ and ζ at a + bτ, z = λ(τ), with its sheets"),
-    ("pvi_algebraic(name)", "P VI", "algebraic, by name, with all its branches: :root, :tetrahedral, :octahedral, :dubrovin_mazzocco, :klein")])
+    ("pvi_algebraic(name)", "P VI", "algebraic, by name, with all its branches: :root, :tetrahedral, :octahedral, :dubrovin_mazzocco, :klein"),
+    ("pvi_algebraic(group, n)", "P VI", "algebraic, with the monodromy group :tetrahedral (n ≤ 4), :octahedral (11) or :icosahedral (42): pvi_finite(group)")])
 
 struct NamedSolutions <: AbstractVector{NTuple{3, String}}
     rows::Vector{NTuple{3, String}}

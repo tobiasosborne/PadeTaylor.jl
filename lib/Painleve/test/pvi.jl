@@ -39,3 +39,21 @@ end
         end
     end
 end
+
+module FinitePVI
+include("../../../examples/pvi_finite.jl")
+end
+@testset "Algebraic solutions from their monodromy group" begin
+    lists = pvi_finite.((:tetrahedral, :octahedral, :icosahedral))
+    @test length.(lists) == (4, 11, 42)
+    @test length.(lists[1]) == [2, 3, 4, 6] && length(last(lists[3])) == 72 && branching(last(lists[3])).genus == 7
+    for o in lists[2], (k, p) in enumerate(o.loops)
+        @test isperm(p)
+    end
+    # θ₀ ≠ θ₁, and expansions at 0 and at 1
+    for (group, n) in ((:tetrahedral, 2), (:octahedral, 5), (:octahedral, 10), (:icosahedral, 5))
+        @test FinitePVI.check(group, n, pvi_finite(group)[n])
+    end
+    @test_throws ArgumentError pvi_finite(:cubic)
+    @test_throws "more than 5 characters" pvi_orbit((1 // 5, 1 // 3, 1 // 7, 1 // 2), (big"0.3", big"0.4", big"0.5"); maxbranches = 5)
+end
