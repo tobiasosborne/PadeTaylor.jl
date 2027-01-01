@@ -1,18 +1,22 @@
 export jimbo_chart
 
 """
-    jimbo_chart(data; at=0, side=:lower, bits=256)
+    jimbo_chart(data; at=0, side=:lower, sheet=SheetWord(), bits=256)
 
 Enclosed two-power expansion from a generic PVI character (either
 `monodromy_data` or `PVICharacter`). Use the local variable t=z,
 1−z, 1/z at 0, 1, ∞ respectively. The chart returns q, 1−q, q/z in
 those variables. The marking and side of approach are as in
-`PadeTaylor.jimbo`. Only the nonresonant power regime is supported.
+`PadeTaylor.jimbo`. Apply the pure braids of `sheet` before changing
+coordinates. Only the nonresonant power regime is supported.
 """
-function jimbo_chart(data;at=0,side=:lower,bits=256)
+function jimbo_chart(data;at=0,side=:lower,sheet=SheetWord(),bits=256)
     K = Nemo.AcbField(bits)
     x,y,z = K.(data.pairs)
     a,b,c,d = K.(data.theta)
+    for k in sheet.letters
+        x,y,z = PadeTaylor._braid_pairs((;theta=(a,b,c,d),pairs=(x,y,z)),k)
+    end
     ta,tb,tc,td = 2 .* cospi.((a,b,c,d))
     A,B,C = ta*tb+tc*td,tb*tc+ta*td,ta*tc+tb*td
     if at == 1

@@ -37,3 +37,30 @@ with the same convention as the bulk sheets for rounded coordinates
 and equation coefficients. Only the inner power series has an Arb
 truncation proof. For a germ, propagate both component errors through
 the ordinary chain rule with ball arithmetic.
+
+## Joining the sheets
+
+For III and V take the marked datum at a positive real point of the
+base strip. On the outer side read at $ζ=\log z+2πi n$ as in
+the log-coordinate surfaces. On the inner side apply exactly the
+same shift to both initial powers. No new direct map is required to
+add turns. For VI let w be a word in the side identifications of the
+modular surface. The root character continues by the two Vieta
+involutions of each pure braid, applied in path order, with the
+same sign as the deck transformations. Perform those polynomial
+operations on balls *before* extracting the local exponents.
+
+Each sheet has four local charts. At 0 use $(t,Q)=(z,q)$, at 1
+use $(1-z,1-q)$, at infinity use $(1/z,q/z)$, separately for
+the upper and lower half planes. At the two finite cusps $q'=Q'$.
+At infinity $q'=Q-tQ'$. The argument of $1/z$ reverses the bank of
+the original slit. Signed imaginary zeros implement the boundary
+values. In particular a single Jimbo amplitude for the entire
+neighborhood of infinity on a cut sheet would be wrong.
+
+The atlas builder accepts a switch radius inside the overlap.
+The tests in `examples/connection_surface.jl` compare projective
+values along each switch circle. They also recompute spectral data
+from both sides using ordinary germs inside the overlap. This checks
+both derivatives as well as the marking. As with other atlas seams,
+the samples are a numerical check, not an enclosure of a whole circle.

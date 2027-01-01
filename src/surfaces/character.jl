@@ -162,6 +162,11 @@ Jimbo–Fricke cubic in one coordinate. A word in the standard downward
 cuts of `PuncturedPlane([0,1])` acts in path order.
 """
 function pvi_braid(χ::PVICharacter, k::Integer)
+    return PVICharacter(χ.theta, _braid_pairs(χ, k))
+end
+
+# Also used for the enclosed character in Painleve.
+function _braid_pairs(χ, k::Integer)
     x, y, z = χ.pairs
     A, B, C, _ = _fricke_coefficients(χ)
     if k == 1
@@ -179,7 +184,7 @@ function pvi_braid(χ::PVICharacter, k::Integer)
     else
         throw(ArgumentError("PVI generators are ±1 and ±2."))
     end
-    return PVICharacter(χ.theta, (x, y, z))
+    return x, y, z
 end
 pvi_braid(χ::PVICharacter, w::SheetWord) = foldl(pvi_braid, w.letters; init = χ)
 

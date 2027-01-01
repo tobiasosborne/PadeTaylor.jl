@@ -117,6 +117,15 @@ PadeTaylor.homogeneous(B::CriticalAtlas,t::Number;turns::Integer=0) = first(_cri
 PadeTaylor.chordal_error_at(B::CriticalAtlas,t::Number;turns::Integer=0) = last(_critical_read(B,t,turns))
 (B::CriticalAtlas)(t::Number;kwargs...) = /(homogeneous(B,t;kwargs...)...)
 
+function _germ_boxes(K,g)
+    L = PadeTaylor._error_factor(g.error,2)
+    R = parent(real(K(0)))
+    return ntuple(2) do j
+        δ = sum(i -> abs(K(_ordinary(L[j,i]))),axes(L,2);init=R(0))
+        _widen(K(_ordinary(g.state[j])),δ)
+    end
+end
+
 function PadeTaylor.germ_at(B::CriticalAtlas,t::Number;turns::Integer=0)
     t = Complex{BigFloat}(t)
     c = B.chart
@@ -124,8 +133,7 @@ function PadeTaylor.germ_at(B::CriticalAtlas,t::Number;turns::Integer=0)
     inner && return germ_at(c,t;turns)
     K = parent(c.exponent)
     g = germ_at(B.bridge,z)
-    err = g.error isa AbstractMatrix ? Tuple(sum(abs,row) for row in eachrow(g.error)) : (g.error,g.error)
-    f,v = map((w,r)->_widen(K(w),parent(real(c.exponent))(r)),g.state,err)
+    f,v = _germ_boxes(K,g)
     x = c.amplitude*exp(c.exponent*K(z))
     s = c.equation isa Equation{5} ? 1 : 0
     return _enclosed_germ(t,(;value=x*f+s,derivative=x*(c.exponent*f+v)/K(t)))
