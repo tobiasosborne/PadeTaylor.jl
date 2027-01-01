@@ -300,3 +300,14 @@ end
     @test contains_zero(a.offset-b.offset)
     @test contains_zero(a.derivative-b.derivative)
 end
+
+@testset "Legendre elliptic limits of III and V" begin
+    for (e,z,v,third) in ((PIII(1//2,-1//3,4,-4),.125,(1.25,0.5im),true),
+                          (PV(1//8,-1//8,1//3,-1//2),1,(-1.,.125),false))
+        data = monodromy_data(e,z,v)
+        L = third ? piii_boutroux(e,data,1//2) : pv_boutroux(e,data,1//2)
+        @test all(contains_zero,legendre_coordinates(L).-L.coordinates)
+        @test contains_zero(real(L.λ*L.Ea)) && contains_zero(real(L.λ*L.Eb))
+        @test 0.21184<real(L.A)<0.21185
+    end
+end

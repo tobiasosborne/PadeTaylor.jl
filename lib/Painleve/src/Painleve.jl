@@ -72,5 +72,6 @@ include("connection/boutroux.jl")
 include("connection/pii_elliptic.jl")
 include("connection/elliptic_atlas.jl")
 include("connection/piv_elliptic.jl")
+include("connection/legendre.jl")
 
 end
