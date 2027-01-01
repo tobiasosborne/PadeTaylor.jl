@@ -215,13 +215,16 @@ void main() { gl_Position = vec4(float(gl_VertexID & 1) * 4.0 - 1.0, float(gl_Ve
     }
   }
   // 30 – 36: over the field, in relief
-  const FLY = { x0: -185, x1: -75, y: 42 };
+  const FLY = { x0: -185, x1: -75, y: 62 };
   // R34: a pole is a red disc, here the top of its peak
   const CAP = ['if (o < 0.0) col = uUnread;', 'col = mix(col, uRed, clamp((vLog - 4.3) / wl + 0.5, 0.0, 1.0)); if (o < 0.0) col = uUnread;'];
   function flight(t) {
     clear('ground'); const A = data.plane; A.upto = A.count; const q = SS > 1 ? 24 : 10, N = Math.round((FLY.x1 - FLY.x0) * q) + 1, M = Math.round(2 * FLY.y * q) + 1, mid = (FLY.x0 + FLY.x1) / 2;
     hold('flight', N, M, FLY.x0, FLY.x1, -FLY.y, FLY.y, A.read);
-    const s = (t - T[8]) / 6, x = FLY.x1 - 5 - 46 * s, h = 7.6 - 3.4 * s, a = .42 * (s - .5), y = 9 * s - 4, vp = look([x - mid, y, h], [x - 12 * Math.cos(a) - mid, y + 12 * Math.sin(a), 0], 62);
+    // The rows of poles set the speed: one pole of the real axis leaves the frame at its lower edge on every semiquaver, six a second.
+    const row = once('rows', () => { const P = data.poles, a = []; for (let i = 0; i < P.length; i += 2) if (Math.abs(P[i + 1]) < 1e-3 && P[i] < -83) a.push(P[i]); return a.sort((p, q) => q - p); });
+    const s = (t - T[8]) / 6, n = 6 * (t - T[8]), k = Math.floor(n + 1e-6), h = 7.6 - 3.4 * s, a = .42 * (s - .5), y = 9 * s - 4, edge = h / Math.tan(Math.atan(h / 12) + 31 * Math.PI / 180);
+    const x = row[k] + (n - k) * (row[k + 1] - row[k]) + edge * Math.cos(a), vp = look([x - mid, y, h], [x - 12 * Math.cos(a) - mid, y + 12 * Math.sin(a), 0], 62);
     const g = grids(N, M), u = common(once('relief', () => { const b = sea.surface(HEAD); return program(b.vs, swap(b.fs, [CAP])); }), { uRelief: 2.6, uLnS: Math.log(4), uUnit: 2, uK: 1, uCentre: [mid, 0], uL: [(FLY.x1 - FLY.x0) / 2, FLY.y], uFan: 1 });
     gl.uniform2i(u.uN, N, M); gl.uniformMatrix4fv(u.uVP, false, vp); gl.bindVertexArray(g.array); gl.drawElements(gl.TRIANGLES, g.count, gl.UNSIGNED_INT, 0); gl.bindVertexArray(null);
   }
@@ -283,7 +286,7 @@ vec4 host(vec2 w) { return dot(w, w) < 1.0 ? walk(moved(w), true) : vec4(-1.0, 1
   }
   function end() { clear('soot'); svg(polepoint()); }
 
-  const shots = [[solver, ['solver']], [solver, ['solver']], [taylor, ['solver', 'taylor', 'chart']], [chart, ['solver', 'chart']], [atlas, ['plane']], [atlas, ['plane']], [atlas, ['plane', 'poles']], [atlas, ['plane', 'poles']], [flight, ['plane']],
+  const shots = [[solver, ['solver']], [solver, ['solver']], [taylor, ['solver', 'taylor', 'chart']], [chart, ['solver', 'chart']], [atlas, ['plane']], [atlas, ['plane']], [atlas, ['plane', 'poles']], [atlas, ['plane', 'poles']], [flight, ['plane', 'poles']],
     [stair, ['strip']], [branches, ['klein']], [disc, ['sheets']], [end, []]];
   const DAY = new Set([6, 7]);                       // the shots in which the words stand on land
   let still = -1;
