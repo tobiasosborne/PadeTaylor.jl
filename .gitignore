@@ -24,3 +24,10 @@ docs/architecture/data/
 # The film: its data, its frames and its sound (film/make)
 film/data/
 film/build/
+
+# The documentation as a website (docs/make.jl)
+docs/build/
+docs/Manifest.toml
+docs/src/tables/
+docs/src/reference/
+docs/src/assets/design/
