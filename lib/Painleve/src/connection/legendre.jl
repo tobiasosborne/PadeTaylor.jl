@@ -48,9 +48,9 @@ export pv_boutroux
 """
     pv_boutroux(e::Equation{5},data,φ;bits=256)
 
-Numerical connection of PV monodromy at positive scaled x=√(−2δ) z to the
+Connect PV monodromy at positive scaled x=√(−2δ) z to the
 elliptic sector with 0<|φ|<π/2 in x. Supply `monodromy_data`
-on this marking. The spectral phase choice remains conjectural.
+on this marking with nonzero finite coordinates P,h in legendre_matching.md.
 The shift marks a pole of (y+1)/(y−1).
 """
 function pv_boutroux(e::Equation{5},data,φ;bits=256)
@@ -199,8 +199,8 @@ export piii_boutroux_state, pv_boutroux_state
     pv_boutroux_state(t,L)
 
 Finite-distance enclosure at X=exp(iφ)t, conditional on the specified
-elliptic limits `L.shift` and `L.offset`. The spectral identification
-of these constants is numerical (see legendre.md). Require elliptic
+elliptic limits `L.shift` and `L.offset`. The III spectral identification
+is numerical. For V see the section calculation in legendre_matching.md. Require elliptic
 distance above 0.44 from the limiting poles and turning points.
 """
 piii_boutroux_state(t,L) = _legendre_state(L,t,true)

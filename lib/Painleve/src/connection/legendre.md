@@ -112,38 +112,12 @@ Indeed dQ/dX=f(1+η′)+(∂Q/∂D) k′. Require the displayed bounds
 strictly below 1 and 0.04 respectively. This closes the exit
 test, and |D−B(X−shift)|≤|k|+sup|C| |η|.
 
-## The spectral phase is still an open step
+## Spectral marking
 
-The two numerical identifications below are **conjectural**.
-`legendre_coordinates` inverts exactly these formulas. Their
-agreement with continuation is evidence for a choice of marking.
-The finite error above applies to a solution specified by the
-two limits, independently of this identification. It does not
-certify a read from monodromy alone.
-
-### V
-
-In the gauge of irregular.jl take θ₀=2u, θ₁=2v, θ∞=−2m=θ,
-where u,v,m are the three returned exponents. The paper's
-canonical sector in (2.1) uses the upper pair of columns.
-Conjugate both loops by the lower shear with entry infinity[1]
-to obtain M,N. Check (NM)₁₁=exp(−πiθ).
-Write P=M₂₁ N₁₂ and h=M₁₁ for φ<0 or exp(−πiθ)/N₁₁ for φ>0.
-The numerical prescription is
-
-    l=log P+πiθ,    x₀=−(b l+a log h)/(πi)−aθ/2,
-    shift=x₀+b,    offset=(−8l−2E_a shift+8πi)/a.
-
-The offset follows by evaluating the primitive at s=−b where
-p=0, Z(−b)=πi/a and the logarithmic derivative of the even
-theta function in §2.2 vanishes. Compared to literal substitution
-in Theorem 2.1 and the definition of β₀ there, these formulas
-replace P,h by −P,−h. This shifts x₀ by a+b modulo 2a,2b.
-For PV(1/8,−1/8,1/3,−1/2), y(1)=−1, y′(1)=1/8, φ=0.5,
-the absolute discrepancy in p at t=200 is about 1.63 with the
-literal substitution and 0.00876 with the indicated shift. The
-discrepancy is in the leading wave. One must still justify the
-two signs, including the path choices in the WKB periods.
+For V the [section calculation](legendre_matching.md) gives both
+constants, including their logarithm lifts, directly from the
+monodromy coordinates. `legendre_coordinates` inverts the matching.
+The identification for III below still needs proof.
 
 ### III
 
@@ -180,5 +154,4 @@ This choice came from inverting the measured phase and energy
 along ordinary atlases. It differs from inserting G,H as the
 paper's connection matrices. In particular P uses the other
 diagonal product after a column interchange. The spectral
-identification needs proof before using either of the III and V
-maps as an unconditional enclosure from a germ.
+identification needs proof before using the III map as an unconditional enclosure from a germ.
