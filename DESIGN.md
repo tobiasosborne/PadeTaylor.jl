@@ -448,3 +448,43 @@ basis are the Stokes data. This needs no overlap between inward and
 outward approximations at the tolerance of §3. The exterior chart has
 an integrated residual bound, derived in
 [the spectral chart notes](lib/Painleve/src/connection/bounds.md).
+
+Use `monodromy_data(e,z,(q,v))` in the direct coordinate. For P I and
+P II the result is the tuple of shears in cyclic order. P III to P VI
+retain the marked frames or character needed by the inverse. The map
+also accepts a germ and carries its uncertainty into the spectral solve.
+
+**From full data to a germ.** `inverse_monodromy(e,z,data)` has one
+initialization for each kind of linear system. P I and P II use a
+two-wave solution continued from a distant point. P III, P V and
+P VI start with convergent critical powers. P IV uses a
+[Fourier solve on a spectral circle](lib/Painleve/src/connection/circle.md).
+Each route ends with a local inclusion test for two selected spectral
+coordinates. Its proof is independent of the accuracy of the initial
+guess. The test can fail at a singular projection or outside the range
+of the initializing chart. One can also choose two coordinates and
+give an approximate germ explicitly. The certificate concerns the
+local inverse of those coordinates. At a reducible or resonant
+character additional data may be necessary to select a solution.
+
+**At infinity.** On five rays for [P I](lib/Painleve/src/connection/pi_waves.md)
+and three for [P II](lib/Painleve/src/connection/waves.md), two adjacent
+shears determine two independent complex Fourier coefficients by
+matching at one spectral saddle. A logarithmically curved contour
+controls both waves in the Volterra proof. The same test applies off
+the ray when the weighted harmonics are small enough. There is also
+[a regular reciprocal chart](lib/Painleve/src/connection/pole_ray.md)
+through the real poles of P II(0). For [P IV](lib/Painleve/src/connection/piv_waves.md)
+a polynomial pair gives the two waves around −2z/3. In each case a
+[local inverse in the wave amplitudes](lib/Painleve/src/connection/wave_read.md)
+is available at a distant germ. These charts still leave the general
+elliptic sectors open.
+
+**At a finite cusp.** `monodromy_chart(e,data)` computes the two
+critical powers by [matching at zero](lib/Painleve/src/connection/matching.md)
+for P III and P V and by the Jimbo formula for P VI. The
+[solution series and its tail](lib/Painleve/src/connection/critical.md)
+are independent of the [conformal block sums](lib/Painleve/src/connection/blocks.md)
+for τ. The overlap with an existing atlas is constructed as in §4.
+The finite continuation estimates used on this overlap retain the
+status described in §3.
