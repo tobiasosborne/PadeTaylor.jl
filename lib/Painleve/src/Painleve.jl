@@ -24,6 +24,10 @@ export Direct, Reflected, Exponential, Logistic, Modular, modular_forms, turn, l
 
 include("equations.jl")
 include("tau.jl")
+import Nemo
+include("realline.jl")
+include("transcendent.jl")
+include("store.jl")
 include("airy_tail.jl")
 include("surface.jl")
 include("backlund.jl")
@@ -73,5 +77,6 @@ include("connection/pii_elliptic.jl")
 include("connection/elliptic_atlas.jl")
 include("connection/piv_elliptic.jl")
 include("connection/legendre.jl")
+include("workload.jl")
 
 end

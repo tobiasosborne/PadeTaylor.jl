@@ -306,3 +306,5 @@ function certified_discrepancy(p::PadeTaylor.Feature,q::PadeTaylor.Feature)
     error = Ball(max(zero(r.lo),(d-r).lo),(d+r).hi)
     return (;z=p.location,error,stated=p.error,ratio=error/Ball{BigFloat}(p.error))
 end
+
+certified_discrepancy(u::Transcendent,proof::Atlas,z;kwargs...) = certified_discrepancy(atlas(u),proof,z;kwargs...)

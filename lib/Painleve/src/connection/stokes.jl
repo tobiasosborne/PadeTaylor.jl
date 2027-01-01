@@ -154,3 +154,5 @@ function clarkson_mcleod(data)
     isfinite(κ) || throw(DomainError(data,"Unresolved spectral ratio"))
     return (;right=κ,left=Nemo.contains_zero(r) ? nothing : -κ/r)
 end
+
+stokes(e::Equation,u::Transcendent,z::Number;kwargs...) = stokes(e,atlas(u),z;kwargs...)

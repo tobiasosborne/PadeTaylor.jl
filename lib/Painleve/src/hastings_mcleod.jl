@@ -3,22 +3,23 @@
 """
     hastings_mcleod(; T=Float64, tol, kernel)
 
-An atlas of the Hastings–McLeod solution of `q″ = xq + 2q³`, the one with `q ~ Ai(x)` as `x → +∞` and
+The Hastings–McLeod solution of `q″ = xq + 2q³`, the one with `q ~ Ai(x)` as `x → +∞` and
 `q ~ √(-x/2)` as `x → -∞`. It is positive and has no poles on the real line, and `exp(-∫ₛ^∞ (x - s) q(x)² dx)` is the
-Tracy–Widom distribution `F₂(s)`. [`cover!`](@ref) grows it over the plane, whose poles lie in the two
+Tracy–Widom distribution `F₂(s)`. It is a [`Transcendent`](@ref), and [`cover!`](@ref) grows its atlas over the plane, whose poles lie in the two
 sectors `π/3 < |arg x| < 2π/3`.
 
-    A = hastings_mcleod()
-    cover!(A, Box(-10.0, 10.0, -10.0, 10.0))
-    A(0.0)        # 0.36706155154807…
-    poles(A)
+    q = hastings_mcleod()
+    q(0.0)        # 0.36706155154807…
+    cover!(q, Box(-10.0, 10.0, -10.0, 10.0))
+    poles(q)
 
 Continuation along the real line leaves it both ways as `exp(2/3 |x|^(3/2))`. So `q(0)` and `q′(0)` come from one boundary value problem
 between the two conditions, with enough digits to reach the sectors about the line, and these come from the conditions, out to infinity.
 
 [`hastings_mcleod_left`](@ref) encloses the solution far out on the negative axis in ball arithmetic.
 """
-function hastings_mcleod(; T::Type = Float64, tol = T === Float64 ? 1e-13 : T(10)^-30, kernel = _kernel(T))
+hastings_mcleod(; kwargs...) = _airy_named(_hastings_mcleod, "hastings_mcleod()", 1; kwargs...)
+function _hastings_mcleod(; T::Type = Float64, tol = T === Float64 ? 1e-13 : T(10)^-30, kernel = _kernel(T))
     germ_tol, digits = _plane_tolerances(T, tol)
     left = Asymptotic(_PII, -im / sqrt(2), 1 // 2; direction = -1, amplitude = 1 / 2, digits = 2digits)
     line = setprecision(() -> _hastings_mcleod_line(left, digits), BigFloat, ceil(Int, 3.33 * 2digits) + 64)
@@ -28,8 +29,8 @@ end
 """
     ablowitz_segur(k; T=Float64, tol, kernel)
 
-An atlas of the Ablowitz–Segur solution of `q″ = xq + 2q³`, the one with `q ~ k Ai(x)` as `x → +∞`, for real `|k| < 1`. On the
-real line it has no poles and oscillates as `x → -∞`. [`cover!`](@ref) grows it over the plane. For `k = ±1` it
+The Ablowitz–Segur solution of `q″ = xq + 2q³`, the one with `q ~ k Ai(x)` as `x → +∞`, for real `|k| < 1`. On the
+real line it has no poles and oscillates as `x → -∞`. [`cover!`](@ref) grows its atlas over the plane. For `k = ±1` it
 is [`hastings_mcleod`](@ref), and [`pii_airy`](@ref) has `|k| > 1`, with poles on the real line.
 
     A = ablowitz_segur(0.5)
@@ -37,8 +38,11 @@ is [`hastings_mcleod`](@ref), and [`pii_airy`](@ref) has `|k| > 1`, with poles o
 
 [`ablowitz_segur_connection`](@ref) has the amplitude and the phase of the oscillation at `-∞`.
 """
-function ablowitz_segur(k::Real; T::Type = Float64, tol = T === Float64 ? 1e-13 : T(10)^-30, kernel = _kernel(T))
+function ablowitz_segur(k::Real; kwargs...)
     0 < abs(k) < 1 || throw(ArgumentError("Ablowitz–Segur solutions have 0 < |k| < 1. Use `hastings_mcleod` or `pii_airy` for the others."))
+    return _airy_named((; kw...) -> _ablowitz_segur(k; kw...), "ablowitz_segur($k)", k; left = T -> _pii_wave_tail(0, (-k, k, 0), T), kwargs...)
+end
+function _ablowitz_segur(k::Real; T::Type = Float64, tol = T === Float64 ? 1e-13 : T(10)^-30, kernel = _kernel(T))
     germ_tol, digits = _plane_tolerances(T, tol)
     x, g = _airy_state(k, 0.0, digits, ceil(Int, 3.33 * (1.8digits + 20)), 1e-20, T)
     return _plane_atlas(_PII, x, real.(g.state), maximum(abs, g.error), (_airy_sector(k),), T, tol, germ_tol, kernel)

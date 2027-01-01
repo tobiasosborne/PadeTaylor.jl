@@ -332,6 +332,15 @@ function _leads_on(A, m, c)
     expected = (Float64(A.germ_tol) / Float64(A.tol))^(1 / (_jet_order(m) + 1))
     return d.radius >= expected / 4 * c.domain.radius
 end
+# The chart whose germs are the closest to w, if they are so by a part of its size
+function _closer_germs(A, w, others)
+    gap(c) = (d = _germ_disc(germ_domain(c)); isnothing(d) ? Inf : Float64(abs(d.center - w) - d.radius))
+    isempty(others) && return nothing
+    g, k = findmin(x -> gap(last(x)), others)
+    a = last(others[k])
+    near = touching(A.index, Disc(w, oftype(float(a.domain.radius), 2abs(center(a) - w))))
+    return g < minimum(k -> gap(A[A.ids[k]]), near; init=Inf) - a.domain.radius / 20 ? k : nothing
+end
 function _continued_towards(A, makers, w, step, divisors, effort, axis)
     T = numbertype_of(eltype(A.index.discs))
     first_gap, first_radius = _nearest_disc(A.index, w)
@@ -460,6 +469,9 @@ function cover!(A::Atlas, target; maxcharts::Integer=10000, step=0.95, maker=A.m
             any(>(old), containing(cover.index, w)) && continue
             if isnothing(a)
                 k = findfirst(x -> extends(cover, last(x).domain), others)
+                # A chart reads farther than its germs reach. Next to a singular value of the equation the charts at the end of a large one
+                # are smaller and lie within it, and only their germs lead on.
+                isnothing(k) && effort > 1 && (k = _closer_germs(A, w, others))
                 isnothing(k) ? push!(blocked, v) : enter!(last(others[k]))
             else
                 extends(cover, a.domain) ? enter!(a) : push!(blocked, v)

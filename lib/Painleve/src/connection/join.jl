@@ -168,3 +168,5 @@ function inverse_monodromy(e::Union{Equation{3},Equation{5},Equation{6}},z,data:
     target = monodromy_coordinates(e,data;indices)
     return inverse_monodromy(e,z,target;seed,bits,indices,mark...,kwargs...)
 end
+
+connect_surface(u::Transcendent,args...;kwargs...) = connect_surface(atlas(u),args...;kwargs...)

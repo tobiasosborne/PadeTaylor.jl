@@ -8,7 +8,7 @@ let q = (1, 0.6 + 0.8im), a = 0.37 + 0.21im, b = 0.52 - 0.33im
         ("P II, Airy", () -> pii_classical(2; combination = q), airy_solution(2; combination = q), Box(-4.0, 4.0, -4.0, 4.0), nothing),
         ("P V, Kummer", () -> pv_classical(1, a, b), kummer_solution(1, a, b), Box(-1.0, 1.0, -1.0, 1.0), nothing))
     # Most of the time is compilation, which runs side by side.
-    grown = [Threads.@spawn(begin A = f(); (A, cover!(A, box)) end) for (_, f, _, box, _) in cases]
+    grown = [Threads.@spawn(begin A = atlas(f()); (A, cover!(A, box)) end) for (_, f, _, box, _) in cases]
     @testset "$name by name" for ((name, _, s, box, n), g) in zip(cases, grown)
         A, report = fetch(g)
         @test iscovered(report)

@@ -555,3 +555,7 @@ function tracy_widom(β::Integer = 2; T::Type = Float64, region = Box(T(-10), T(
     density = β == 2 ? energy : (x, s) -> (s[1] + energy(x, s)) / 2
     return tau(A, density, (Inf,); at = complex(far))
 end
+
+tau(u::Transcendent, args...; kwargs...) = tau(atlas(u), args...; kwargs...)
+_equation_of(u::Transcendent) = _equation_of(atlas(u))
+equation(A::Union{Atlas, Transcendent}) = _equation_of(A)

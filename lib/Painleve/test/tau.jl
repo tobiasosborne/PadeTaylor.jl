@@ -54,7 +54,7 @@ end
     h = 1e-4
     @test abs(H(1.0 + 1im) - (logtau(T, 1.0 + h + 1im) - logtau(T, 1.0 - h + 1im)) / 2h) < 1e-6
     # A P VI chart with a fixed singularity next to it, and zeros of τ where u = z
-    B = pvi_rational(3, 1 // 3, 1 // 5)
+    B = atlas(pvi_rational(3, 1 // 3, 1 // 5))
     cover!(B, Box(-2.0, 2.0, -3.0, 3.0))
     S = tau(B; at = 1.0 + 0im)
     @test length(zeros(S)) == 2 && all(d -> d.matches, defects(S))

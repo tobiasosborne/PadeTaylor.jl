@@ -131,7 +131,7 @@ end
 """
     pi_tronquee(s; T=Float64, tol, kernel)
 
-An atlas of a tronquée solution of Painlevé I: `u″ = 6u² - z` with `u ~ +√(z/6)` as `z → +∞`. This holds for a family of solutions with one
+A tronquée solution of Painlevé I, as a [`Transcendent`](@ref): `u″ = 6u² - z` with `u ~ +√(z/6)` as `z → +∞`. This holds for a family of solutions with one
 parameter, which differ by multiples of `exp(-t) / z^(1/8)`, `t = 4/5 24^(1/4) z^(5/4)`. In the sector `|arg z| < 2π/5` they have no
 poles far out, and in general the rest of the plane is full of them. With `T(z)` for [`pi_tritronquee`](@ref) and `ω = exp(2πi/5)`,
 
@@ -145,12 +145,13 @@ for `s = im/2 + r` with `r` real, and `s = 0` and `s = im` are two rotated tritr
 
 [`pi_tronquee_ray`](@ref) encloses the solution far out on the ray in ball arithmetic.
 """
-pi_tronquee(s::Number; kwargs...) = tronquee(_PI, 1 / sqrt(6), 1 // 2, (big(s) - big(im) / 2) / (2sqrt(big(π)) * big(24)^(1 // 8)); kwargs...)
+pi_tronquee(s::Number; kwargs...) = _named((; kw...) -> _pi_tronquee(s; kw...), "pi_tronquee($s)"; isreal = imag(s) == 1 // 2, types = typeof(s), kwargs...)
+_pi_tronquee(s; kwargs...) = tronquee(_PI, 1 / sqrt(6), 1 // 2, (big(s) - big(im) / 2) / (2sqrt(big(π)) * big(24)^(1 // 8)); kwargs...)
 
 """
     pii_tronquee(α, k; T=Float64, tol, kernel)
 
-An atlas of a solution of Painlevé II, `u″ = 2u³ + zu + α`, that decays as `z → +∞`: `u ~ -α/z`, and along this ray it differs by `k Ai(z)` from
+A solution of Painlevé II, as a [`Transcendent`](@ref), `u″ = 2u³ + zu + α`, that decays as `z → +∞`: `u ~ -α/z`, and along this ray it differs by `k Ai(z)` from
 the mean of the two tritronquées with this condition. Real `α` and `k` give the real ones. In the sector `|arg z| < π/3` they have no poles far
 out. For `α = 0` they are the solutions with `u ~ k Ai(z)`: see [`hastings_mcleod`](@ref) and [`ablowitz_segur`](@ref). The Stokes
 multipliers, as [`stokes`](@ref) numbers them, are `(-k + i sin πα, k + i sin πα, 0)`.
@@ -158,24 +159,26 @@ multipliers, as [`stokes`](@ref) numbers them, are `(-k + i sin πα, k + i sin 
     A = pii_tronquee(1 / 3, 0.7)
     cover!(A, Box(-10.0, 10.0, -10.0, 10.0))
 """
-pii_tronquee(α::Number, k::Number; kwargs...) = tronquee(ODE(PII(α)), -α, iszero(α) ? 0 : -1, big(k) / (2sqrt(big(π))); kwargs...)
+pii_tronquee(α::Number, k::Number; kwargs...) = _tronquee_named((; kw...) -> _pii_tronquee(α, k; kw...), "pii_tronquee($α, $k)", (α, k), (-k + im * sinpi(α), k + im * sinpi(α), 0); kwargs...)
+_pii_tronquee(α, k; kwargs...) = tronquee(ODE(PII(α)), -α, iszero(α) ? 0 : -1, big(k) / (2sqrt(big(π))); kwargs...)
 
 
 """
     pii_tronquee_left(α, h; T=Float64, tol, kernel)
 
-An atlas of a solution of Painlevé II, `u″ = 2u³ + zu + α`, with `u ~ √(-z/2)` as `z → -∞`. Along this ray it differs by
+A solution of Painlevé II, as a [`Transcendent`](@ref), `u″ = 2u³ + zu + α`, with `u ~ √(-z/2)` as `z → -∞`. Along this ray it differs by
 `h |z|^(-1/4 + 3α/2) exp(-t)`, `t = 2√2/3 |z|^(3/2)`, from the mean of the two tritronquées with this condition. Real `α` and `h` give the real
 solutions, and `α = h = 0` is [`hastings_mcleod`](@ref). In the sector `|arg(-z)| < π/3` they have no poles far out. For `u ~ -√(-z/2)` take
 `-u` and `-α`. The Stokes multipliers, as [`stokes`](@ref) numbers them, are `(-exp(-iπα), exp(iπα), i sin πα + i K h)` with
 `K = 2^(7/4 - 5α/2) π / Γ(1/2 - α)`. For non-half-integral α this follows from Kapaev’s matching theorem. See [`pii_left_stokes`](@ref).
 """
-pii_tronquee_left(α::Number, h::Number; kwargs...) = tronquee(ODE(PII(α)), -im / sqrt(big(2)), 1 // 2, h; ray = -1, kwargs...)
+pii_tronquee_left(α::Number, h::Number; kwargs...) = _tronquee_named((; kw...) -> _pii_tronquee_left(α, h; kw...), "pii_tronquee_left($α, $h)", (α, h), nothing; kwargs...)
+_pii_tronquee_left(α, h; kwargs...) = tronquee(ODE(PII(α)), -im / sqrt(big(2)), 1 // 2, h; ray = -1, kwargs...)
 
 """
     piv_tronquee(α, β, h; c=-2, power=1, T=Float64, tol, kernel)
 
-An atlas of a tronquée solution of Painlevé IV, `u″ = u′²/2u + 3u³/2 + 4zu² + 2(z² - α)u + β/u`, by its behaviour at infinity:
+A tronquée solution of Painlevé IV, as a [`Transcendent`](@ref), `u″ = u′²/2u + 3u³/2 + 4zu² + 2(z² - α)u + β/u`, by its behaviour at infinity:
 
 - `c = -2`: `u ~ -2z` as `z → +∞`, where the solutions differ by multiples of `z^(-2α) exp(-z²)`. See [`piv_tronquee_products`](@ref),
 - `c = -2//3`: `u ~ -2z/3` along `arg z = π/4`, where they differ by `exp(-|z|²/√3)`. See [`piv_diagonal_products`](@ref),
@@ -189,5 +192,45 @@ An atlas of a tronquée solution of Painlevé IV, `u″ = u′²/2u + 3u³/2 + 4
 function piv_tronquee(α::Number, β::Number, h::Number; c::Number = -2, power::Integer = 1, kwargs...)
     allowed = power == 1 ? (c == -2 || abs(c + 2 / 3) < 1e-12) : power == -1 && !iszero(β) && abs(2c^2 + β) < 1e-12 * abs(β)
     allowed || throw(ArgumentError("The powers are u ~ -2z, u ~ -2z/3 (`power = 1`) and u ~ ±√(-β/2)/z (`power = -1`, β ≠ 0)."))
-    return tronquee(ODE(PIV(α, β)), c, power, h; ray = power == 1 && c != -2 ? cispi(1 / 4) : 1, kwargs...)
+    ray = power == 1 && c != -2 ? cispi(1 / 4) : 1
+    options = c == -2 && power == 1 ? "" : "; c = $c, power = $power"
+    return _tronquee_named((; kw...) -> tronquee(ODE(PIV(α, β)), c, power, h; ray, kw...), "piv_tronquee($α, $β, $h$options)", (α, β, h, c), nothing; isreal = ray == 1 && all(isreal, (α, β, h, c)), kwargs...)
+end
+function _tronquee_named(make, name, arguments, stokes; isreal = all(Base.isreal, arguments), kwargs...)
+    left = isnothing(stokes) ? nothing : T -> _pii_wave_tail(arguments[1], stokes, T)
+    return _named(make, name; ends = Ends(; left), isreal, types = typeof.(arguments), kwargs...)
+end
+# The oscillation of a solution of P II as x → -∞, from its Stokes multipliers, if it has no real poles far out
+function _pii_wave_tail(α, s, ::Type{T}) where {T}
+    real(1 + s[1] * s[2]) > 1e-3 || return nothing
+    isreal(α) || return nothing
+    m = setprecision(() -> WaveTail(PII(_exact(α)), map(x -> Nemo.AcbField(320)(x), s); order = 48, bits = 320), BigFloat, 320)
+    return _wave_law(m, -1, T)
+end
+_exact(x::Rational) = x
+_exact(x::Integer) = x
+_exact(x::Number) = big(x)
+# The tail by a maker of waves, from where its error is below the rounding of T
+function _wave_law(m, side, ::Type{T}, limit = zero(T)) where {T}
+    function states(x)
+        return setprecision(BigFloat, 320) do
+            g = germ_at(m, big(x))
+            u, v = real.(g.state)
+            (u, v, g.error, g.error)
+        end
+    end
+    from = 8.0
+    while true
+        good = try
+            s = states(side * from)
+            s[3] < eps(T) / 8 * abs(s[1]) + eps(T) / 1000
+        catch e
+            e isa DomainError || rethrow()
+            false
+        end
+        good && break
+        from *= 1.25
+        from < 1e5 || return nothing
+    end
+    return side > 0 ? LawTail{T}(T(from), T(Inf), states, limit) : LawTail{T}(T(-Inf), T(-from), states, limit)
 end

@@ -59,7 +59,7 @@ end
     p, q = filter(inside, poles(B)), filter(inside, poles(C))
     @test length(p) == length(q) && all(f -> minimum(g -> abs(f.location - g.location), q) < 1e-11, p)
     @test all(d -> d.matches, defects(B))
-    @test_throws ArgumentError map(Φ, C)
+    @test_throws ArgumentError atlas(map(Φ, C))
     @test Backlund(PII(2), PII(3)).word == [:s1, :π] && generators(PII(2)) == (:s0, :s1, :π)
 end
 @testset "Sheets of Painlevé VI" begin

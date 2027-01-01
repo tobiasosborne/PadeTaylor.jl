@@ -493,6 +493,11 @@ function Base.map(Φ::Backlund, A::Atlas; equation = _equation_of(A), tasks::Int
     end
     return B
 end
+"The image of a [`Transcendent`](@ref) is one, real where `u` and the parameters are."
+function Base.map(Φ::Backlund, u::Transcendent{T}; kwargs...) where {T}
+    at = get(u.memo, :at, nothing)
+    return Transcendent{T}(() -> map(Φ, atlas(u); kwargs...), "map($Φ, $u)"; coordinate = u.coordinate, isreal = isreal(u) && all(isreal, parameters(Equation(Φ.target))), at)
+end
 # The Padé charts of A that contain w, the one in which it lies deepest first
 function _nearest_sources(A, w, sheet)
     found = filter(i -> A[i].sheet == sheet && A[i] isa PadeTaylor.PairChart && !isnothing(A[i].germ_domain), PadeTaylor.containing(A, w))
