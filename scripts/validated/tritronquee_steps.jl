@@ -96,4 +96,5 @@ function printorigin(io,y,v)
     #check regular
     #print axioms regular
     end PadeTaylor.Validated.Tritronquee.RealRow""")
+    printnegative(io,rows,U,W)
 end

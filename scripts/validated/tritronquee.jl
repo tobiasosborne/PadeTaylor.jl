@@ -22,6 +22,7 @@ function tail(io,n=40)
     Y,V = round.(BigInt,(y,v).*big(10)^54)
     println(io,"""
     import PadeTaylor.Validated.TritronqueeDisc
+    import PadeTaylor.Validated.TritronqueeNegative
     namespace PadeTaylor.Validated.Tritronquee
     set_option maxRecDepth 8000
     set_option maxHeartbeats 0
@@ -44,5 +45,6 @@ end
 
 if abspath(PROGRAM_FILE) == @__FILE__
     include("tritronquee_steps.jl")
+    include("tritronquee_pole.jl")
     printorigin(stdout,tail(stdout)...)
 end
