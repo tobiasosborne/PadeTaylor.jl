@@ -54,8 +54,9 @@ tritronquée (Dubrovin's conjecture, proved by Costin, Huang and Tanveer in 2014
 candidate. Open conjectures about the pole fields of the transcendents come within reach, many at a
 time.
 
-It depends on validated charts, which are not started (V1). The first evidence is small: one
-statement about a transcendent, checked by Lean from a certificate that Julia writes (V2).
+The first instance is [a PI box](scripts/validated/painleve_box.md). Julia writes the
+certificate and Lean checks three poles and thirty decimal places beyond them (V2).
+The local pole charts in Julia now cover all six equations (V1).
 
 ### 2. The inversion: from singularities to the law
 
