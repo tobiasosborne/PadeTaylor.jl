@@ -121,3 +121,22 @@ function critical_state(c::CriticalChart,t;turns::Integer=0,order=nothing)
 end
 
 (c::CriticalChart)(t;kwargs...) = critical_state(c,t;kwargs...).value
+
+export mccoy_tracy_wu
+
+"""
+    mccoy_tracy_wu(λ; bits=256)
+
+From ψ ∼ 2λ K₀(t) at +∞ for radial sinh-Gordon to the convergent
+small-t chart of q=exp(−ψ) for PIII(0,0,1/4,−1/4). Requires 0<πλ<1.
+See equations (1.5–8) of https://arxiv.org/abs/1710.04295.
+"""
+function mccoy_tracy_wu(λ;bits=256)
+    R = Nemo.ArbField(bits)
+    p = Nemo.const_pi(R)
+    b = p*R(λ)
+    0 < b < 1 || throw(DomainError(λ,"Need 0 < πλ < 1"))
+    σ = 2asin(b)/p
+    A = exp(-3σ*log(R(2)))*Nemo.gamma((1-σ)/2)/Nemo.gamma((1+σ)/2)
+    return CriticalChart(PIII(0,0,1//4,-1//4),σ,A;bits)
+end

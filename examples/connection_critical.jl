@@ -8,14 +8,15 @@ mid(x) = complex(BigFloat(real(x)),BigFloat(imag(x)))
 # Two exact solutions with different branches. III reduces to Liouville
 # in log t. For V, (√q−1)/(√q+1) is a power when all parameters vanish.
 t = big"1e-14"
+H = Nemo.AcbField(512)
 for turns in (0,1)
-    ρ = K(2//5)
-    x = exp(ρ*(log(K(t))+2turns*K(im)*Nemo.const_pi(Nemo.ArbField(256))))
-    a = K(t)*x/(2*(1+ρ)^2)
+    ρ = H(2//5)
+    x = exp(ρ*(log(H(t))+2turns*H(im)*Nemo.const_pi(Nemo.ArbField(512))))
+    a = H(t)*x/(2*(1+ρ)^2)
     for (e,q) in ((PIII(1,0,0,0),x/(1-a)^2),(PV(0,0,0,0),((1+x/4)/(1-x/4))^2))
         d = critical_state(CriticalChart(e,2//5,1),t;turns)
         println(e,"    turn ",turns,"   |Δ| = ",Float64(abs(mid(d.value-q))),"   radius ",width(d.value))
-        @assert Nemo.overlaps(d.value,q) && width(d.value)<1e-40
+        @assert Nemo.contains(d.value,q) && width(d.value)<1e-40
     end
 end
 
@@ -44,9 +45,27 @@ function compare_jimbo()
     lead = mid(chart.amplitude*exp(chart.exponent*K(s)))
     println("PVI   leading relative error ",Float64(abs(lead/exp(h)-1)),
         "   order ",f.order,"  ",Float64(abs(mid(f.value)/exp(h)-1)),
-        "   relative radius ",width(f.value/exp(h)))
+        "   relative radius ",width(f.value/K(exp(h))))
     @assert Nemo.contains_zero(f.value-K(exp(h)))
     @assert Nemo.contains_zero(f.scaled_derivative-K(w*exp(h)))
-    @assert width(f.value/exp(h)) < 1e-30
+    @assert width(f.value/K(exp(h))) < 1e-30
 end
 compare_jimbo()
+
+function compare_mtw()
+    λ = 1//5
+    chart = mccoy_tracy_wu(λ)
+    s = -big"32.0"
+    f = critical_state(chart,exp(s);order=20)
+    # Start with the Bessel term alone, well inside the decaying tail.
+    L = big"54.0"
+    y = 2λ*mid(Nemo.bessel_k(K(0),K(L)))
+    v = -2λ*L*mid(Nemo.bessel_k(K(1),K(L)))
+    ode = ODE((z,u,p) -> exp(2z)*sinh(2u)/2;order=2)
+    ψ,w = liftpath(ode,[log(L),s],(y,v);punctures=(im,),order=128,tol=big"1e-70").state
+    measured = abs(mid(f.value)/exp(-ψ)-1)
+    println("McCoy–Tracy–Wu    relative |Δ| = ",Float64(measured),
+            "   |Δ log slope| = ",Float64(abs(mid(f.scaled_derivative/f.value)+w)))
+    @assert measured < 1e-35 && abs(mid(f.scaled_derivative/f.value)+w) < 1e-35
+end
+compare_mtw()
