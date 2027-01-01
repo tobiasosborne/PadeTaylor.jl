@@ -173,3 +173,11 @@ end
     end
     @test all(contains_zero,piv_small_products(2,1,0))
 end
+
+@testset "Diagonal PIV amplitudes" begin
+    h = 2//7+im//9
+    p = piv_diagonal_products(1//4,-2//9,h)
+    @test contains_zero(piv_diagonal_amplitude(1//4,-2//9,p)-h)
+    @test contains_zero(p[1]*p[3]-p[2]*p[4])
+    @test all(contains_zero,piv_diagonal_products(0,-2//9,0) .+ 1)
+end

@@ -98,6 +98,7 @@ makes them harder.
 | K20 | Lateral matching of the PII positive square-root family | `examples/connection_left_tronquee.jl`, spectral read of independent lateral atlases | At α=1/3 and −1/6, including a complex amplitude, maximum difference 5.71e-67. `pii_left_stokes` and `pii_left_amplitude` use the two Kapaev boundary formulae. |
 | K21 | PIV tronquée with q ∼ −2x, both directions between h and the invariant products | `examples/connection_piv_tronquee.jl`, spectral read and saddle/Kummer formula | At (α,β,h)=(1/3,−2/9,1/5), (−1/6,1/7,i/4) all four products agree within 3.32e-68 on the 256-bit atlas. |
 | K22 | PIV signed c/x tronquées, both directions between h and the invariant products | `examples/connection_piv_small.jl`, Weber matching and spectral read | At α=1/4, c=1/3, h=1/5 the four predicted products agree within 1.38e-66 at 256 bits. |
+| K23 | PIV diagonal tronquées q ∼ −2x/3 from h and back | `examples/connection_piv_diagonal.jl`, saddle on the two sheets and spectral read | At α=1/3, β=−2/9 and h=1/5 the second product is −1.2147607797915412 + 0.3923514024089911i. |
 
 ## S: the science the package is for
 

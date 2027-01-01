@@ -105,3 +105,39 @@ function piv_small_amplitude(α,c,products;bits=256)
         throw(DomainError(products,"Inconsistent PIV products"))
     return (u-p)/d
 end
+
+export piv_diagonal_products, piv_diagonal_amplitude
+
+function _piv_diagonal_parameters(α,β,bits)
+    K = Nemo.AcbField(bits)
+    i = K(im)
+    m,θ = -(1+K(α))/2,sqrt(-K(β)/8)
+    π₁ = _pi(m)
+    E = exp(2i*π₁*m)
+    p = E*cospi(2θ)-K(1//2)
+    d = sqrt(π₁*sqrt(K(3)))*exp(i*π₁*(16m-1)/12)
+    return inv(E^2),p,d
+end
+
+"""
+    piv_diagonal_products(α, β, h; bits=256)
+
+The four invariant Stokes products for PIV with q ∼ −2x/3 along
+arg x=π/4. The amplitude h multiplies exp(ix²/√3) relative to the
+mean of the two lateral solutions. See its.md.
+"""
+function piv_diagonal_products(α,β,h;bits=256)
+    a,p,d = _piv_diagonal_parameters(α,β,bits)
+    t = d*parent(p)(h)
+    b,f = p+t,a*(p-t)
+    return -b*f,b,-one(p),f
+end
+
+"""Recover the amplitude on the −2x/3 diagonal from the four products."""
+function piv_diagonal_amplitude(α,β,products;bits=256)
+    a,p,d = _piv_diagonal_parameters(α,β,bits)
+    u,v,w,t = parent(a).(products)
+    all(Nemo.contains_zero,(u+v*t,w+1,t-a*(2p-v))) ||
+        throw(DomainError(products,"Inconsistent PIV products"))
+    return (v-p)/d
+end

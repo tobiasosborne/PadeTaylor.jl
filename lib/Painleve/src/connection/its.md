@@ -375,3 +375,139 @@ solutions is holomorphic as well, by the same variational
 equation for their difference with the averaged linearization.
 This justifies continuation even at vanishing reciprocal gamma
 factors. The inverse requires a nonzero slope.
+
+## The −2x/3 family on the diagonal
+
+Take arg x=π/4, q∼−2x/3+α/x, U∼x^(−α) exp(−2x²/3).
+Set H=exp(2πim) and
+
+    p = H cos(2πθ)−1/2,
+    d = 3^(1/4) √π exp(iπ(4m/3−1/12)).
+
+If h multiplies exp(ix²/√3) relative to the lateral mean, then
+the four invariant products are
+
+    (−bf, b, −1, f),    b=p+dh,   f=H^(−2)(p−dh).
+
+The square in the first product is essential.
+
+### A saddle on the two sheets
+
+In the frame U=1 set λ=xs, D=diag(1,x), and remove D on the
+left. In the s-equation the coefficient of x² factors as
+
+    (1+1/(3s)) [s+2/3,1;−4/9,−s−2/3].
+
+Uniformize the two sheets by w, writing
+
+    s=(1−w)²/(3w),    r=√(s(s+4/3))=(1−w²)/(3w),
+    φ=√s (s+4/3)^(3/2)/2,     φ′=(1+1/(3s))r,
+    F=[1,−3w/2;−2w/3,1]/√(1−w²).
+
+At the first infinity w→0 take r∼s and φ=s²/2+s+1/3+…
+The columns of F diagonalize the leading term and F⁻¹F′ has
+zero diagonal. The diagonal part at order one is (m/r)σ₃.
+Indeed a=2x²/9+m/3+O(x^−2), and the square of the spectral
+eigenvalue in λ is (λ+x)²+2m+C/λ+θ²/λ² where
+C=2xa+c+bVₙ=4x³/27+2mx/3+O(1/x). Expansion gives the stated
+coefficient, which extends through the common zero of the
+leading matrix. Its primitive is m log(1/(3w)).
+
+The saddle s*=−1/3 on the upper lip has w*=exp(−iπ/3) and
+φ*=i/(2√3). Follow the two inverse images of φ=φ*+it, t≥0.
+They leave vertically, one into the upper half s-plane, one into
+the lower. They escape to the rays π/4,−π/4 in s. For instance
+s(s+4/3)^3=−4(Im φ)^2 has two roots with Re s>−1/3 for large
+Im φ, one in each half-plane. Neither can cross the vertical
+through −1/3 away from the real axis, by taking the imaginary
+part there. At the saddle those two roots meet. In λ the incoming
+end is ray 4 and the outgoing end ray 1, with the path passing
+to the left of zero. On the first half use the second canonical
+column at ray 4, on the second the first at ray 1.
+
+More precisely at the saddle the latter has the asymptotic vector
+
+    f₁ = D (1,−2w*/3)ᵀ (x/(3w*))^m
+         exp(x²(φ*−1/3))/√(1−w*²)
+
+up to o(1) inside the vector. The former has the corresponding
+second-column formula with D/x, vector (−3w′/2,1)ᵀ, w′=1/w*,
+opposite scalar exponent, power (x/(3w′))^(−m) and denominator
+√(1−w′²). Here the logarithm in that power includes a full
+turn, since the argument of λ at its infinity is 2π.
+
+To justify the approximations, the two paths avoid s=0 and
+s=−4/3. In the F frame leave an interval of length |x|^(-1/2)
+on each side of the saddle unchanged. On the rest remove the
+off-diagonal term of order one by division by ∓2x²φ′. Near the
+saddle the change is O(|x|^−2/|s−s*|) and its differentiated
+error integrates to O(|x|^(−3/2)). At infinity the order-one
+off-diagonal terms are bounded and their derivatives integrable.
+There one may equally use the exact eigenvectors, normalized
+to I at infinity. They differ from F by O(|x|^−2/|s|), with
+derivative O(|x|^−2/|s|²). The exact eigenvalue differs from
+x²φ′+m/r by O(|x|^−2/|s|²) since the formal logarithm is
+exactly m. Thus all errors are integrable, including the O(1)
+field on the short segment. Inward propagation after scalar
+removal is bounded by the monotone exponential with at most
+polynomial factors absorbed by its damping. This gives uniform
+o(1) errors including at the saddle. The same argument applies
+on a bounding ray where x² is real, using inverse images
+φ=φ*−sign(x²)t. The paths then avoid the other critical values
+0 and −φ*, and escape in the corresponding adjacent decay
+directions. Equivalently rotate the direction of the half-line
+continuously from i to ±1, keeping its imaginary part nonnegative
+so no other critical value is encountered.
+
+The wedge of the two columns is 1+s₂s₃. It tends to zero
+exponentially at the saddle. On the bounding rays the two leading
+vectors are proportional and their scalar product after restoring
+the determinant factor det(D)/x stays bounded, so the wedge still tends
+to zero. Isomonodromy gives s₂s₃=−1 exactly. Rotating this
+argument through ±π/2 swaps the roles of the two sheets and
+shifts the ray labels by ±1. The two lateral solutions on their
+shared bounding rays therefore have s₁s₂=−1 and s₃s₄=−1
+respectively. Notice s₄=H²s₀. The trace condition is now
+1+s₁s₂+s₃s₄=2H cos(2πθ). This gives p as the mean of the
+two lateral s₁s₂.
+
+### Varying the diagonal amplitude
+
+Since f₄=−f₁/s₂, the ratio of the two saddle normalizations gives
+
+    s₂,ₙ ∼ −(2ix/3)(x/3)^(2m) H exp(−2x²/3).
+
+Here the subscript n denotes U=1. In deformation gauge s₂ is
+therefore the same nonzero constant for the entire family.
+For Δb=Δ(s₁s₂), hold s₂,s₃ fixed as above. The product
+J₁J₂J₃J₄=[1+s₁s₂+s₃s₄,s₃;s₂,0] is unchanged, so the ratio
+of two frames extends across zero by the same Frobenius argument.
+The only jump of the ratio in the common normalized gauge can be
+placed on the above path from ray 4 to ray 1. Its perturbation
+is (Δb/s₂,ₙ) f₁[−f₁₂,f₁₁], where the two subscripts on f denote
+column and component. Indeed the change of s₄ is s₂² times that
+of s₁, and the incoming leg reverses direction. This jump is
+exponentially small in both norms as before. Cauchy projection
+is bounded uniformly on the dilated curve. For example on each
+smooth finite arc subtract the line kernel in arclength, leaving
+a bounded kernel. At infinity the two ends are asymptotic to
+straight rays with integrable derivatives of the tangent. The
+cross kernel between ends is bounded by C/(u+v) in the two
+arclengths, bounded on L² by the weight u^(−1/2).
+
+The first moment at infinity now gives
+
+    ΔU/U ∼ Δb/(πi) ∫ f₁₁²/s₂,ₙ dλ
+          ∼ Δb 3^(3/4) exp(3πi/4−4πim/3)
+              exp(ix²/√3)/(2√π x(1−w*²)).
+
+Indeed φ″(s*)=−i√3 and the tangent in λ points at 3π/4.
+The Gaussian integral contributes exp(3πi/4)√π/3^(1/4),
+with the tails dominated by exp(−2|x|²t). Since U′/U=−2x−q,
+the left side also has leading coefficient −√3 Δh/(2ix)
+times exp(ix²/√3), by integrating the difference along the ray.
+This proves Δb=d Δh. As for the other branches the pure power
+solutions and their exponentially small differences depend
+analytically on the parameters by the same contraction with the
+constant frequencies ±i/√3 in x². The products extend through
+resonances by continuity.
