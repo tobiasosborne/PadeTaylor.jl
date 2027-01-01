@@ -41,13 +41,8 @@ enclose q and dq/dz. The coefficients multiply exp(±iφ) in
 """
 function piii_wave_state(e::Equation{3},t,plus,minus;branch=0,order=36,bits=256)
     K,R = Nemo.AcbField(bits),Nemo.ArbField(bits)
-    T = R(t)
-    T>0 && order>=1 || throw(DomainError((t,order)))
-    c,ω,g,d,k = _piii_parameters(e,K,branch)
-    u,v = K(plus),K(minus)
-    P = _irregular_wave_rows(u,v,g,d,k,2order;third=true)
-    W,V = _irregular_wave_sum(P,d/2-g-u*v,g,d,k,T;third=true)
-    return (;z=T/ω,value=c*(1+W/sqrt(T)),derivative=c*ω*(V-W/(2T))/sqrt(T))
+    w = _prepare_irregular(e,K(plus),K(minus),order,branch)
+    return _irregular_state(w,R(t))
 end
 
 piii_wave_state(e::Equation{3},t,w;kwargs...) =

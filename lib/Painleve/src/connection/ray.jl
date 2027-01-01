@@ -1,12 +1,12 @@
 export ConnectionRay, connection_ray
 
-struct ConnectionRay{E,S,W}
+struct ConnectionRay{E,S,W,F}
     equation::E
     surface::S
     waves::W
     frequency::_AC
     contact::BigFloat
-    order::Int
+    expansion::F
 end
 
 """
@@ -39,13 +39,13 @@ function connection_ray(e::Union{Equation{3},Equation{5}},data;contact=256,branc
     g = germ_at(S,x)
     w = e isa Equation{3} ? piii_waves(e,g;branch,order,bits,tol=wave_tol) :
                            pv_waves(e,g;order,bits,tol=wave_tol)
-    return ConnectionRay(e,S,w,ω,x,order)
+    expansion = _prepare_irregular(e,w.plus,w.minus,order,branch)
+    return ConnectionRay(e,S,w,ω,x,expansion)
 end
 
 function _ray_wave(R,z)
     t = real(R.frequency)*z
-    f = R.equation isa Equation{3} ? piii_wave_state : pv_wave_state
-    return f(R.equation,t,R.waves;order=R.order,bits=precision(parent(R.frequency)))
+    return _irregular_state(R.expansion,t)
 end
 
 function _ray_read(R,z)

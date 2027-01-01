@@ -123,6 +123,34 @@ function _irregular_wave_sum(P,b,g,d,k,T;centered=false,third=false)
     return _widen(W,ρ),_widen(V,ρ)
 end
 
+# Horizontal evaluation reuses the same harmonic rows at every t.
+function _prepare_irregular(e,u,v,order,branch=0)
+    K = parent(u)
+    third = e isa Equation{3}
+    if third
+        c,ω,g,d,k = _piii_parameters(e,K,branch)
+        b = d/2-g-u*v
+    else
+        α,β,γ,δ = K.(parameters(e))
+        c,ω,b = K(1),sqrt(-δ/2),u*v
+        Nemo.contains_zero(ω) && throw(DomainError(δ,"Need nonzero δ"))
+        g,d,k = γ/(2ω),2*(α+β),4*(α-β)-K(1//4)
+    end
+    order>=1 || throw(DomainError(order))
+    P = _irregular_wave_rows(u,v,g,d,k,2order;third)
+    return (;P,b,g,d,k,third,c,ω)
+end
+
+function _irregular_state(w,T)
+    (;P,b,g,d,k,third,c,ω) = w
+    T>0 || throw(DomainError(T))
+    W,V = _irregular_wave_sum(P,b,g,d,k,T;third)
+    y = W/sqrt(T)
+    dy = ω*(V-W/(2T))/sqrt(T)
+    return third ? (;z=T/ω,value=c*(1+y),derivative=c*dy) :
+                   (;z=T/ω,value=(y+1)/(y-1),derivative=-2dy/(y-1)^2)
+end
+
 """
     pv_wave_state(e, t, plus, minus; order=36, bits=256)
 
@@ -132,16 +160,8 @@ PV end around −1. The two coefficients multiply exp(±iφ) in
 """
 function pv_wave_state(e::Equation{5},t,plus,minus;order=36,bits=256)
     K,R = Nemo.AcbField(bits),Nemo.ArbField(bits)
-    T = R(t)
-    α,β,γ,δ = K.(parameters(e))
-    ω = sqrt(-δ/2)
-    T>0 && order>=1 && !Nemo.contains_zero(ω) || throw(DomainError((t,order,δ)))
-    g,d,k = γ/(2ω),2*(α+β),4*(α-β)-K(1//4)
-    u,v = K(plus),K(minus)
-    P = _irregular_wave_rows(u,v,g,d,k,2order)
-    W,V = _irregular_wave_sum(P,u*v,g,d,k,T)
-    y = W/sqrt(T)
-    return (;z=T/ω,value=(y+1)/(y-1),derivative=-2ω*(V-W/(2T))/(sqrt(T)*(y-1)^2))
+    w = _prepare_irregular(e,K(plus),K(minus),order)
+    return _irregular_state(w,R(t))
 end
 
 export pv_waves
