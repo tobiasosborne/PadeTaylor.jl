@@ -66,10 +66,10 @@ function _wave_rows(u,v,α,N,step)
     return P
 end
 
-function _wave_tail(P,b,T,step;quadratic=false)
+function _wave_tail(P,b,T,step;quadratic=false,centered=false)
     K = parent(b)
     i,N = K(im),length(P)-1
-    φ = T-b*log(quadratic ? T : 3T/2)
+    φ = centered ? zero(b) : T-b*log(quadratic ? T : 3T/2)
     S = real(T)
     τ = S-abs(b)
     δ = (abs(imag(T))+abs(b))/abs(T)

@@ -42,13 +42,13 @@ function _piv_wave_rows(u,v,c,d,N)
     return P,b
 end
 
-function _piv_wave_sum(P,b,c,d,T)
+function _piv_wave_sum(P,b,c,d,T;centered=false)
     K = parent(b)
     i,N = K(im),length(P[1])-1
     τ = T-abs(b)
     λ = (N-1)//2
     τ>0 && λ>abs(imag(b)) || throw(DomainError(T))
-    φ = T-b*log(6T)
+    φ = centered ? zero(b) : T-b*log(6T)
     κ = abs(b)*log(T/τ)
     E = [exp(i*k*φ) for k in -N-1:N+1]
     F = [abs(E[k+N+2])*exp(abs(k)*κ) for k in -N-1:N+1]
@@ -107,7 +107,41 @@ function piv_wave_state(e::Equation{4},x,plus,minus;order=48,bits=256)
 end
 
 function piv_wave_state(e::Equation{4},x,f;bits=256,kwargs...)
+    hasproperty(f,:plus) && return piv_wave_state(e,x,f.plus,f.minus;bits,kwargs...)
     K = Nemo.AcbField(bits)
     u = -K(im)*f.amplitude*exp(K(im)*f.phase)/2
     return piv_wave_state(e,x,u,conj(u);bits,kwargs...)
+end
+
+export piv_waves
+
+"""
+    piv_waves(e, g::Germ; order=32, bits=256, tol=1e-30)
+
+Recover the two asymptotic parameters at a negative real germ in
+the PIV oscillatory regime. The inclusion check accounts for the
+error of the supplied germ. Evaluate with `piv_wave_state(e,x,w)`.
+"""
+function piv_waves(e::Equation{4},g::Germ;order=32,bits=256,tol=big"1e-30")
+    K,R = Nemo.AcbField(bits),Nemo.ArbField(bits)
+    isreal(g.z) && real(g.z)<0 || throw(DomainError(g.z,"Use a negative real germ"))
+    X = -R(real(g.z))
+    α,β = K.(parameters(e))
+    θ = sqrt(-β/8)
+    a = sqrt(R(3))
+    c = a*sqrt(a)/2
+    d = ntuple(j->sqrt(a)*(4θ-K(2//3)+(3-2j)*K(im)*2α/a)/4,2)
+    T = X^2/a
+    q,v = _germ_boxes(K,g)
+    h = (v+4θ)/(2q)-q/2+X
+    goal = ntuple(j->(q-2X/3+(3-2j)*K(im)*(q+2h-2X)/a)/2,2)
+    all(isfinite,goal) || throw(DomainError(q,"Use a regular germ away from zero"))
+    function residual(uv,n)
+        P,b = _piv_wave_rows(uv...,c,d,2n)
+        return Tuple(_piv_wave_sum(P,b,c,d,T;centered=true)) .- goal
+    end
+    U,V = _invert_waves(residual,goal,order,bits,tol)
+    b = a*U*V/2
+    angle = K(im)*(T-b*log(6T))
+    return (;plus=U*exp(-angle),minus=V*exp(angle),b)
 end
