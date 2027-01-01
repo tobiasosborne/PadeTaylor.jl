@@ -85,5 +85,11 @@ function printnegative(io,rows,U,W)
         theorem $(b)_check : $b.check = true := by decide +kernel
         theorem $(b)_good : $b.good arc ($sign) := by decide +kernel""")
     end
-    println(io,"end PadeTaylor.Validated.Tritronquee")
+    println(io,"""
+    theorem digits : TritronqueeDigits :=
+      digits_of_certificate RealRow.origin RealRow.regular arc_check arc_start
+        (by decide +kernel) (by decide +kernel) lower_good lower_check upper_good upper_check
+    #check digits
+    #print axioms digits
+    end PadeTaylor.Validated.Tritronquee""")
 end
