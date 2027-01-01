@@ -87,19 +87,8 @@ function _cross(A, k, Y, δ)
     return isnothing(best) ? nothing : last(best)
 end
 
-"""
-    pvi_surface(e, z, (u, u′); turns=3, words, height=2, T=Float64, tol, germ_tol, kernel)
-
-The solution of Painlevé VI `e = PVI(α, β, γ, δ)` with the value `u` and the derivative `u′ = du/dz` at `z`, on the sheets of
-all `words`: by default, those of at most `turns` loops. On every sheet it covers the points with `|z|`, `|1/z|` and
-`|1 - z|` above about `16 exp(-π height)`, and as much of a neighbourhood of `∞`.
-
-The sheets form a tree. Each gets its first germ from the sheet one loop before it, by a deck transformation of `τ`, and
-the sheets of one length are built at the same time.
-"""
-function pvi_surface(e::Equation{6}, z::Number, state; turns::Integer = 3, words = _words(turns), height = 2, T::Type = Float64,
-                     tol = T === Float64 ? 1e-12 : T(10)^-50, germ_tol = T === Float64 ? 1e-23 : T(tol) / T(10)^10,
-                     kernel = T === Float64 ? PadeKernel(20, 20) : PadeKernel(44, 44))
+# The equation in τ, the germ of the first sheet, and a function that grows a sheet from a germ
+function _sheet_grower(e, z, state, height, T, tol, germ_tol, kernel)
     q = incoordinate(e, Modular())
     eq = ODE(q)
     Y = Float64(height)
@@ -116,13 +105,30 @@ function pvi_surface(e::Equation{6}, z::Number, state; turns::Integer = 3, words
     end
     wide = T === Float64 ? x -> Complex(Twofold(real(x)), Twofold(imag(x))) : Complex{T}
     seed = Germ(exact[1], wide.(exact[2]))
-    words = _with_prefixes(words)
     function grow(g, w, tasks)
         A = Atlas(eq, g; kernel, tol = T(tol), germ_tol = T(germ_tol), scale = one(T))
         r = cover!(A, region; maxcharts = 10^5, tasks)
         iscovered(r) || error("The sheet $(w.letters) stalled with $(length(A)) charts. Left open: $(coverage(A, region))")
         return A
     end
+    return q, seed, grow, Y
+end
+
+"""
+    pvi_surface(e, z, (u, u′); turns=3, words, height=2, T=Float64, tol, germ_tol, kernel)
+
+The solution of Painlevé VI `e = PVI(α, β, γ, δ)` with the value `u` and the derivative `u′ = du/dz` at `z`, on the sheets of
+all `words`: by default, those of at most `turns` loops. On every sheet it covers the points with `|z|`, `|1/z|` and
+`|1 - z|` above about `16 exp(-π height)`, and as much of a neighbourhood of `∞`.
+
+The sheets form a tree. Each gets its first germ from the sheet one loop before it, by a deck transformation of `τ`, and
+the sheets of one length are built at the same time.
+"""
+function pvi_surface(e::Equation{6}, z::Number, state; turns::Integer = 3, words = _words(turns), height = 2, T::Type = Float64,
+                     tol = T === Float64 ? 1e-12 : T(10)^-50, germ_tol = T === Float64 ? 1e-23 : T(tol) / T(10)^10,
+                     kernel = T === Float64 ? PadeKernel(20, 20) : PadeKernel(44, 44))
+    q, seed, grow, Y = _sheet_grower(e, z, state, height, T, tol, germ_tol, kernel)
+    words = _with_prefixes(words)
     first_sheet = grow(seed, SheetWord(), Threads.nthreads())
     sheets = Dict(SheetWord() => first_sheet)
     for n in 1:maximum(w -> length(w.letters), words; init = 0)
