@@ -21,7 +21,7 @@ function tail(io,n=40)
     y,v = -5sum(p)//(2D),-sum(q)//(30D)
     Y,V = round.(BigInt,(y,v).*big(10)^54)
     println(io,"""
-    import PadeTaylor.Validated.TritronqueeGerm
+    import PadeTaylor.Validated.TritronqueeOrigin
     namespace PadeTaylor.Validated.Tritronquee
     set_option maxRecDepth 8000
     set_option maxHeartbeats 0
@@ -42,4 +42,7 @@ function tail(io,n=40)
     return y,v
 end
 
-tail(stdout)
+if abspath(PROGRAM_FILE) == @__FILE__
+    include("tritronquee_steps.jl")
+    printorigin(stdout,tail(stdout)...)
+end
