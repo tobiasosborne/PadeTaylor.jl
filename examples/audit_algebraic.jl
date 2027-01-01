@@ -1,3 +1,4 @@
+# scripts/cap julia --project=lib/Painleve examples/audit_algebraic.jl
 # Cross the sheets without the modular coordinate. At each available cusp,
 # start from the LAST regular character there and two consecutive windings.
 # Integrate the scalar equation in t, without Padé, to a non-real point.

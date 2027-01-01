@@ -1,3 +1,4 @@
+# scripts/cap julia --project=lib/Painleve examples/audit_airy.jl
 # Endpoint resolvent of the *square* of the Hankel operator on the horizontal
 # ray. Clenshaw–Curtis includes zero, so the endpoint is an unknown in the
 # solve. No divided differences, derivatives or Painlevé continuation.

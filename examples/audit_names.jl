@@ -1,3 +1,4 @@
+# scripts/cap julia --project=lib/Painleve examples/audit_names.jl
 # Exact degenerations across the named families. A nonzero free parameter
 # in the left tronquée selects an Airy ratio, including its nonreal poles.
 using PadeTaylor, Painleve, Printf

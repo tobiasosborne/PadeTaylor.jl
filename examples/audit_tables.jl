@@ -1,3 +1,4 @@
+# scripts/cap julia --project=lib/Painleve examples/audit_tables.jl
 # All cache edits below are in a fresh temporary directory.
 using PadeTaylor, Painleve
 function exact(n,x)

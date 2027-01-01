@@ -1,3 +1,4 @@
+# scripts/cap julia --project=lib/Painleve examples/audit_initial.jl
 # Cross-check the first-use functions in the physical variable, with no
 # coordinate changes or Padé steps. Clear the denominators of each ODE
 # as D y″ = F, then extract coefficient n to solve for y[n+2].

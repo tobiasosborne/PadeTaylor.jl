@@ -1,3 +1,4 @@
+# scripts/cap julia --project=lib/Painleve examples/audit_tw.jl
 # Airy endpoint identities independent of quadrature. Put A=Ai(x), B=A′.
 # By differentiation ∫ A² = B²−xA² and ∫ (t−x)A(t)² = (2x²A²−AB−2xB²)/3.
 # For ∫ A, integrate the entire Taylor series from zero and subtract from 1/3.

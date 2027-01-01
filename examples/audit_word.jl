@@ -1,3 +1,4 @@
+# scripts/cap julia --project=lib/Painleve examples/audit_word.jl
 # Long words into PII(4). The monic staircase Schur polynomials for
 # exp(z t − 4t³/3) give a check on all features and three different reads.
 using PadeTaylor, Painleve, Printf
