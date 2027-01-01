@@ -32,6 +32,17 @@ function _divisors(rhs::Traced)
     end
     return Divisors(ops, constants, collect(Int, outputs(rhs.tape)), unique!(nodes), lowest(shape(rhs.tape)))
 end
+# With the coefficients of a driven equation among the components
+struct DrivenDivisors{G}
+    divisors::Divisors
+    drive::G
+end
+function _divisors(rhs::Driven)
+    d = _divisors(rhs.system.rhs)
+    return isnothing(d) ? nothing : DrivenDivisors(d, rhs.drive)
+end
+_divisor_distance(d::DrivenDivisors, z, u, h) =
+    _divisor_distance(d.divisors, z, [map(tuple, only(u))..., map(w -> (ComplexF64(w),), d.drive(z))...], h)
 # The value of every node at order zero. `u[c]` holds the component c and its derivatives.
 function _node_values(d::Divisors, z, u)
     x = zeros(ComplexF64, length(d.operations))
