@@ -333,8 +333,9 @@ function _continued_towards(A, makers, w, step, divisors, effort, axis)
     for k in ids
         _germs_towards!(places, A, A.ids[k], w, step, divisors, R, effort > 1 || axis, axis ? AXIS_GRID : GERM_GRID)
     end
-    # A chart is about as large as its neighbours. From farther away the clearest germ does not reach w.
-    sort!(places; by=x -> (x[2] > REACH * radius, x[1], x[2]))
+    # A chart is about as large as its neighbours. From farther away the clearest germ does not reach w. (On the real
+    # axis the next germ may have to lie far off, between two poles.)
+    sort!(places; by=x -> (!axis && x[2] > REACH * radius, x[1], x[2]))
     # A germ next to an old one gives the same chart again.
     used = [Complex{T}(A.index.discs[k].center) for k in ids]
     tried = zeros(Int, length(CLEARANCES))
