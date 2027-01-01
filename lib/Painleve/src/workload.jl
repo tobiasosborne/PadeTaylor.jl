@@ -11,7 +11,7 @@ function _workload()
     end
     for make in (hastings_mcleod, pi_tritronquee)
         u = use(make())
-        u(10.0), u(1e3)
+        u(-10.0), u(10.0), u(1e3)
         _SHIPPED[u.key] = _pack(u.line, u.ends)
         _SHIPPED_ATLASES[_atlas_key(u)] = _written(atlas(u))
     end
@@ -28,5 +28,6 @@ function _workload()
     return
 end
 if get(ENV, "PADETAYLOR_WORKLOAD", "1") != "0" && ccall(:jl_generating_output, Cint, ()) != 0
-    withenv(_workload, "PAINLEVE_STORE" => "off")
+    # The macro also keeps the methods of PadeTaylor that are reached by dynamic dispatch.
+    @compile_workload withenv(_workload, "PAINLEVE_STORE" => "off")
 end
