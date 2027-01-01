@@ -191,20 +191,8 @@ function pi_elliptic_pole(L,n::Integer;row::Integer=0,tiles=512)
     h = i*L.H/8
     a = pi_elliptic_state(t+h,L;tiles)
     q = i/sqrt(-a.scaled)
-    abs(h)<1//2 && abs(q-h)<1//40 && abs(q)>1//4 ||
-        throw(DomainError(n,"Unresolved inverse square root"))
-    g = a.correction-8/(5q)
-    G = abs(g)+2
-    G/T<1//10 || throw(DomainError(n,"Increase the cell index"))
-    # Select the regular branch of −q³w/2 at the entrance.
-    real(-q^3*a.slope)>0 || throw(DomainError(n,"Wrong sign at the initial point"))
     p,_ = _elliptic_point(L,h)
-    q0 = i/sqrt(-p)
-    diff = abs(q-q0)
-    # On the disc |q|<3/5 and |g|≤G. A uniform Gronwall
-    # estimate relative to the limiting inverse square root.
-    err = exp(R(1//2))*(diff+(1+G/100)/T)*R(20//19)
-    err<1//2 || throw(DomainError(n,"Failed pole contraction"))
+    err = _elliptic_pole_error(one(K),a,h,T,q,i/sqrt(-p),n)
     time = _widen(t,err)
     ω = exp(2i*_pi(t)*L.ray/5)
     position = ω*exp(4log(5time/4)/5)
@@ -258,4 +246,21 @@ function pi_elliptic_read(t,L;steps::Integer=64,tiles::Integer=512,width=1//256)
     derivative = exp(3log(x)/4)*slope/ω^3
     all(isfinite,(value,derivative,correction)) || throw(DomainError(t,"Unresolved vertical read"))
     return (;z=ω*x,value,derivative,scaled,slope,correction,value_error=U,correction_error=D)
+end
+
+function _elliptic_pole_error(λ,a,h,T,q,q0,n)
+    R = parent(T)
+    abs(h)<1//2 && abs(q-h)<1//40 && abs(q)>1//4 ||
+        throw(DomainError(n,"Unresolved inverse square root"))
+    g = a.correction-8λ/(5q)
+    G = abs(g)+2
+    G/T<1//10 || throw(DomainError(n,"Increase the cell index"))
+    # Select the regular branch of −q³w/2 at the entrance.
+    real(-q^3*a.slope)>0 || throw(DomainError(n,"Wrong sign at the initial point"))
+    diff = abs(q-q0)
+    # On the disc |q|<3/5 and |g|≤G. A uniform Gronwall
+    # estimate relative to the limiting inverse square root.
+    err = exp(R(1//2))*(diff+(1+G/100)/T)*R(20//19)
+    err<1//2 || throw(DomainError(n,"Failed pole contraction"))
+    return err
 end

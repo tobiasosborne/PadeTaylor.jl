@@ -103,6 +103,7 @@ makes them harder.
 | K22 | PIV signed c/x tronquées, both directions between h and the invariant products | `examples/connection_piv_small.jl`, Weber matching and spectral read | At α=1/4, c=1/3, h=1/5 the four predicted products agree within 1.38e-66 at 256 bits. At c=−1/3 with an imaginary amplitude the difference is 3.00e-68. |
 | K23 | PIV diagonal tronquées q ∼ −2x/3 from h and back | `examples/connection_piv_diagonal.jl`, saddle on the two sheets and spectral read | At α=1/3, β=−2/9 and h=1/5 the second product is −1.2147607797915412 + 0.3923514024089911i. All products agree to 8.36e-68 over two cases. |
 | K24 | Interior PI elliptic connection and pole boxes on the five symmetry rays | `examples/connection_elliptic.jl`, both matching limits against an atlas from the origin | At 256 bits on the real tritronquée row, the pole in cell 10^36 is 257897193546328476251817000650.157710281042336968088126757010199154866 to 3e-40. At 36 periods the differences in the scaled value and first Hamiltonian correction are below 8.77e-4 and 4.86e-4 from two germs. |
+| K25 | PI elliptic connection inside oblique sectors | `examples/connection_boutroux.jl`, Picard–Fuchs transport, elliptic primitives, independent Taylor–Padé reads | At angles 1/8 and −1/3 radian the differences at t=165 in v and Y are below 0.00174. At t=10^37 the scaled states have 30 digits at 256 bits. In both nearby lattice cells a contraction proves one double pole to better than 1e-38. |
 
 ## S: the science the package is for
 

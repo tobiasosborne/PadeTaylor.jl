@@ -97,3 +97,88 @@ is the function
 To see this use J_d=(3Ad−4λη_d)/5 for any period d. In
 particular β′=C(p). The change under d is −2J_d, and
 J_c Ω−J_Ω c=8πiλ/5 by Legendre's relation.
+
+## From the matching limits to a finite bound
+
+Exclude discs of radius 0.49 about the pole and the three half
+periods in each cell. The tests on Ω,c ensure the shortest period
+exceeds 2. Indeed the height h=|Ω| Im(c/Ω)>1 excludes coefficients
+of c of modulus at least two, and |Re(c/Ω)|<1 leaves just c,c±Ω
+and Ω to check. After reduction, |Im(s/Ω)|<Im τ and |Re(s/Ω)|<2,
+so the distance test in the code exhausts all excluded points:
+|2s−j c−k Ω|≤0.98 would imply |j|<3 and |k|<7.
+
+From the requested time draw a horizontal path to the right,
+replacing chords of excluded discs by their shorter boundary
+arcs, in the unperturbed variable s=u−t₀. On this path
+|Im(t−t_initial)|≤0.98. Write T=Re t_initial>100. The modulus
+of u is at least T−1, and
+
+    ∫ |du|/|u|² ≤ 2/T.
+
+In fact on each detour the arc to chord ratio is at most π/2,
+and the change in real projection between any two points in the
+disc is less than one. Bound the total by π/(2(T−1)).
+Theorems A and B cited in elliptic.md give h_phase,D→0 along
+this path, with the sign of the derivative by Cauchy. The inverse
+of p is locally regular uniformly away from the half periods,
+so the small phase displacement is uniquely defined there.
+
+Take |h_phase|≤1/25 and |D|≤1. Every perturbed point is at least
+d=0.45 from the excluded centres. Here are explicit uniform bounds.
+
+* At the pole use the local q=1/√p, q′=√(1+λq⁴/2+Aq⁶/4) through
+  q(0)=0. As in elliptic.md, |A|<3/5 gives |q′−1|<1/20 on
+  |s|≤1/2 by continuation in |q|<3/5. Thus on |s|=d the modulus
+  of p is between (1.05d)⁻² and (0.95d)⁻², and |r| is at least
+  1.9/(1.05d)³.
+* At a half period with value e, the addition theorem replaces p
+  by e+(3e²+λ/2)/(p−e) and r by −(3e²+λ/2)r/(p−e)². This gives
+  the other three boundary bounds for |p| and 1/|r|. For fixed Y
+  every rational expression f,g,Q_f,Q_g and its Y derivative is
+  elliptic, with possible poles only in the excluded discs. Apply
+  the maximum principle for each |Y|≤B. It suffices to take the
+  largest of the four estimates for each expression.
+* Put κ=8π/(5 Im(conj(Ω)c)). The imaginary actions and Legendre
+  relation give J_d=iκ Im(conj(λ)d) for any period d. Hence
+  β(s)+2iκ Im(conj(λ)s) is harmonic and periodic. Bound its norm
+  on the pole circle. There |p−1/s²|≤1/(6d²) by the q bounds,
+  hence the same inside by analyticity. Integrating gives
+  |ζ−1/s|≤1/(6d). Use β=offset+8λζ/5−6As/5. To return to β add
+  2κ times the bound on |Im(conj(λ)s)| from the entrance,
+  detours and phase tube. Adding one for D yields B in the code.
+
+Write F,G for the bounds on f,g, Z for that on 1/|r|² and C₀
+for that on |C|. The square root through one gives
+
+    h_phase′=f/u+R,       D′=g/u−C R,
+    |R|≤E/|u|²,           E=(BZ)²/2,
+
+when BZ/(T−1)<1/2. Set H=F+E/(T−1), J=G+C₀E/(T−1).
+Differentiate Q_f/u along the actual path and integrate, using
+the boundedness of the primitive, its derivative and the preceding
+integral bound. With bars denoting suprema,
+
+    |h_phase| ≤ (3|Q_f| + 2(F H + |∂_D Q_f| J + E))/T,
+    |D|       ≤ (3|Q_g| + 2(G H + |∂_D Q_g| J + C₀ E))/T.
+
+As on the symmetry ray strict containment prevents a first exit.
+At the target use the local p″=6p²+λ estimate of elliptic.md
+with the phase radius plus the error of cell reduction. This
+avoids interval differentiation of the elliptic function near a
+half period.
+
+## The pole discs
+
+Use the entrance u=t₀+nΩ+m c+0.495. It lies outside all excluded
+discs and inside the disc of radius 1/2 about the requested pole
+centre. In the proof in elliptic.md replace t by u, B by Y and
+g by Y−8λ/(5q). The exact equations are now
+
+    S²=1+λq⁴/2+(A+g/u)q⁶/4+2λq⁵/(5u),
+    q′=S+q/(5u),   g′=8λ(S−1)/(5q²)−6A/5−g/(5u).
+
+All inequalities there use only |λ|=1. The limiting q₀ through
+zero has positive real part at the real entrance by |q₀′−1|<1/20,
+so the principal inverse square root is the right one. This proves
+exactly one double pole in the disc and the reported location bound.

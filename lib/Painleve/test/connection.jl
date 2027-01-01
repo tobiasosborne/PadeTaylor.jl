@@ -226,5 +226,9 @@ end
     K = parent(M.A)
     @test contains_zero(M.Jc*M.Ω-M.JΩ*M.c-8K(im)*M.λ*Painleve._pi(M.Ω)/5)
     @test contains_zero(real(M.JΩ)) && contains_zero(real(M.Jc))
+    a = pi_boutroux_state(big(10)^37,M)
+    @test radius(real(a.slope))+radius(imag(a.slope))<1//big(10)^30
+    p = pi_boutroux_pole(M,big(10)^37)
+    @test p.multiplicity==2 && p.shift_error<1//big(10)^31
     @test_throws DomainError pi_boutroux(s,1)
 end
