@@ -31,5 +31,6 @@ include("connection/inverse.jl")
 include("connection/critical.jl")
 include("connection/jimbo.jl")
 include("connection/oscillatory.jl")
+include("connection/kapaev.jl")
 
 end
