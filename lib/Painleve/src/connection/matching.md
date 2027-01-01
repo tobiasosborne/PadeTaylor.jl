@@ -77,3 +77,43 @@ then conjugate by C. The resulting lower entry determines c, hence L.
 The total trace gives 2cos(πρ). This is a local inverse on the specified
 power family. Resonances and vanishing comparison entries need another
 coordinate. No claim is made that every character belongs to this family.
+
+## PIII, two irregular ends
+
+Take p,c>0, q∼L t^ρ with 0<Re ρ<1. Set h=(1−ρ)/4.
+In the PIII frame, a/b→m+h and V→h²−m², hence R tends to
+[m,1;h²−m²,−m]. With E,H defined as before, the second row of E
+now tends to (h−m,−h−m). The lower entry of E⁻¹TE is asymptotic to
+2h L t^(ρ−1), by its leading rank-one matrix. Its diagonal tends to
+cn/h by the trace identity, and its upper entry follows from det T.
+Use x=2ptλ and ξ=2ct/λ, with ε=xξ=4pc t². Thus
+
+    S = lim ε^(−H) E⁻¹ T E ε^H,    S₂₁ = 2h L (4pc)^(2h).
+
+The outer equation in x is the same Kummer system with U=1. In ξ the
+rescaled inner equation tends to G′=(−S/(2c)−H(0)/ξ)G. The same
+matching estimate applies with kt replaced by ε, R₁ by T/(2c),
+and x(x−kt) by x². At the inner matching point ξ=1/M, remove
+ξ^(−H) on the left. The normalized bases at the two irregular ends
+converge on compact paths by the same uniform Volterra estimates.
+
+Put E₃=[1,1;h−n,−h−n]. Diagonalize −S/c, choosing eigenvector
+scales so the residue −H in the new frame has upper entry 1.
+Its diagonal is n by tr(HS)=2cn. The Kummer connection matrix
+therefore is D=C(n,h,1), where C(m,h,U) means the matrix above
+with m+h replaced by −U in the second column. In the matched frame
+the leading matrix at ξ=0 is W ξ^H D, where W is antidiagonal
+since W H W⁻¹=−H. The identity
+−S/c=W E₃⁻¹ σ E₃ W⁻¹ gives
+
+    S₂₁ = −c (h+n)/h · W₂₁/W₁₂.
+
+In the numerical basis at zero change columns from (−1,0) to (0,1)
+to use the ξ arguments −π,0 in this order. The change is
+J=[0,1;1,s₀] using the zero-end shears. In both frames the positive
+turn is exp(2πimσ) times the inverse product of the two shears, with
+−n replacing m before the J change at zero. Compare each turn with
+its Kummer model as in PV to recover diagonal changes Dₓ and Dξ up
+to scalars. If M is the measured connection matrix, then
+W=C Dₓ M J Dξ⁻¹ D⁻¹ up to a scalar. Its ratio gives L. The exponent
+comes from tr M_turn=2cos(2πh).
