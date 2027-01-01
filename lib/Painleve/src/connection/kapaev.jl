@@ -77,3 +77,43 @@ function pi_tronquee_ray(z,s;bits=256,order=nothing,degree=nothing)
     derivative = change-K(sqrt(x/6)*(base.y/(2x)+slope*base.dy))
     return (;value,derivative,correction,correction_derivative=change,leading)
 end
+
+export pii_left_stokes, pii_left_amplitude
+
+function _pii_left_factor(α)
+    K = parent(α)
+    Nemo.contains_zero(cospi(α)) && throw(DomainError(α,"Half-integral exponent in Kapaev matching"))
+    return exp((7-10α)*log(K(2))/4)*_pi(α)/Nemo.gamma(K(1//2)-α)
+end
+
+"""
+    pii_left_stokes(α, h; bits=256)
+
+The three Stokes multipliers of `pii_tronquee_left(α,h)` by Kapaev
+matching. Here h multiplies |z|^(-1/4 + 3α/2) exp(-2√2|z|^(3/2)/3)
+over the mean of the two lateral solutions on the negative axis.
+Half-integral α is excluded. See kapaev.md for the change of gauge.
+"""
+function pii_left_stokes(α,h;bits=256)
+    K = Nemo.AcbField(bits)
+    i,a = K(im),K(α)
+    return -exp(-i*_pi(a)*a), exp(i*_pi(a)*a), i*(sinpi(a)+_pii_left_factor(a)*K(h))
+end
+
+"""
+    pii_left_amplitude(α, s; bits=256)
+
+Recover the amplitude h from the third multiplier on the positive
+square-root component of the PII Stokes surface. The first two
+multipliers must overlap the prescribed ones. This tests consistency
+with the component, not exact membership of rounded input.
+"""
+function pii_left_amplitude(α,s;bits=256)
+    K = Nemo.AcbField(bits)
+    a = K(α)
+    p,q,_ = pii_left_stokes(a,0;bits)
+    x,y,z = K.(s)
+    Nemo.contains_zero(x-p) && Nemo.contains_zero(y-q) ||
+        throw(DomainError(s,"Inconsistent with the positive square-root branch"))
+    return (-K(im)*z-sinpi(a))/_pii_left_factor(a)
+end

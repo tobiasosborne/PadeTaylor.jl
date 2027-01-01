@@ -59,3 +59,42 @@ contractive if A+2G(W+D)<1. The derivative kernel has modulus at most
 one, giving ‖f′−F′‖∞≤2D. This also proves uniqueness with f→1 by
 restriction to a sufficiently distant tail. All real powers here are
 taken on the positive x axis.
+
+## The left square-root family of PII
+
+Take u″=2u³+zu+α and u∼√(−z/2) for z real negative. Write
+r=−z, T=2√2 r^(3/2)/3. Let u₊,u₋ denote the two lateral solutions
+with the pure power expansion through the neighbouring sectors and
+measure the difference from their arithmetic mean on this ray,
+
+    h = lim r^(1/4−3α/2) exp(T) (u−(u₊+u₋)/2).
+
+The sign in this power matters. Inserting u=√(r/2)−α/(2r)+…
+gives 6u²−r=2r−3√2 α/√r+… . The decaying variational solution thus
+has a factor r^(3α/2) in addition to r^(−1/4) from its prefactor.
+The mean need not itself solve PII.
+
+For α outside the half-integers use [Kapaev, Theorems 4.2 and
+4.3](https://arxiv.org/abs/nlin/0411009). His parameter is −α,
+his sign σ=+1. Write kⱼ for his multipliers, on the same rays
+(2j−1)π/6 as here. Conjugate his equations (2.2) and jumps (2.7)
+by diag(−i,1). This takes −σ₂ to σ₁, −2u′σ₁ to the off-diagonal
+entries ±2iu′, and leaves the formal exponential unchanged.
+Consequently our three coefficients are (−ik₀,ik₁,−ik₂).
+The square-root condition in the theorems is
+
+    k₁=−i exp(iπα),    k₀=−1/k₁=−i exp(−iπα).
+
+For the two lateral reference solutions k₂=−k₁ and k₂=k₀.
+With K=2^(7/4−5α/2) π/Γ(1/2−α), their respective differences
+u−u₊ and u−u₋ in the scale of the displayed limit tend to
+−(k₂+k₁)/K and −(k₂−k₀)/K by (4.38) and (4.51). Both estimates
+include the real negative ray. Averaging gives
+
+    h=−(k₂+sin πα)/K,
+    s=(−exp(−iπα), exp(iπα), i(sin πα+K h)).
+
+This establishes the coefficient without fitting a constant. The
+new functions evaluate the map and its inverse in balls. No tail
+for the finite-radius numerical construction of the lateral atlas
+is inferred from the asymptotic equivalences in those theorems.

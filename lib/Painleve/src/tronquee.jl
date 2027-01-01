@@ -165,10 +165,10 @@ pii_tronquee(α::Number, k::Number; kwargs...) = tronquee(ODE(PII(α)), -α, isz
     pii_tronquee_left(α, h; T=Float64, tol, kernel)
 
 An atlas of a solution of Painlevé II, `u″ = 2u³ + zu + α`, with `u ~ √(-z/2)` as `z → -∞`. Along this ray it differs by
-`h |z|^(-1/4 - 3α/2) exp(-t)`, `t = 2√2/3 |z|^(3/2)`, from the mean of the two tritronquées with this condition. Real `α` and `h` give the real
+`h |z|^(-1/4 + 3α/2) exp(-t)`, `t = 2√2/3 |z|^(3/2)`, from the mean of the two tritronquées with this condition. Real `α` and `h` give the real
 solutions, and `α = h = 0` is [`hastings_mcleod`](@ref). In the sector `|arg(-z)| < π/3` they have no poles far out. For `u ~ -√(-z/2)` take
 `-u` and `-α`. The Stokes multipliers, as [`stokes`](@ref) numbers them, are `(-exp(-iπα), exp(iπα), i sin πα + i K h)` with
-`K = 2^(7/4 - 5α/2) π / Γ(1/2 - α)`. This `K` was found from computed values and checked against them. It is not proved here.
+`K = 2^(7/4 - 5α/2) π / Γ(1/2 - α)`. For non-half-integral α this follows from Kapaev’s matching theorem. See [`pii_left_stokes`](@ref).
 """
 pii_tronquee_left(α::Number, h::Number; kwargs...) = tronquee(ODE(PII(α)), -im / sqrt(big(2)), 1 // 2, h; ray = -1, kwargs...)
 
