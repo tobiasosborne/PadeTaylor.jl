@@ -1,8 +1,8 @@
 # The tronquée solutions of Painlevé I, II and IV in the plane, each from its power at infinity and one parameter, checked against
 # their Stokes multipliers. Those follow from the condition and the parameter by matching: the multiplier itself for P I, the Airy tail for P II on the
-# right, `pii_left_stokes` on the left, and `piv_tronquee_products` for P IV with u ~ -2z. For the two other kinds of P IV only one or two products are
-# known, and the rest have to be the same wherever they are computed. `stokes` computes all of them by solving the linear problem in ball
-# arithmetic, from germs of the atlas all over the plane. It knows nothing of the series, of the growth or of the other germs.
+# right, `pii_left_stokes` on the left, and `piv_tronquee_products`, `piv_diagonal_products` and `piv_small_products` for the three kinds of P IV.
+# `stokes` computes all of them by solving the linear problem in ball arithmetic, from germs of the atlas all over the plane. It knows nothing of the
+# series or of the growth.
 #
 #     PT_CAP_THREADS=32 scripts/cap julia --gcthreads=8 --project=lib/Painleve examples/tronquees.jl [half width] [bits] [case numbers]
 #
@@ -27,8 +27,8 @@ const CASES = (
     ("P II(1/3), k = 3 + i", PII(a), T -> pii_tronquee(a, 3 + im; T), (-3 - im + im * sinpi(a), 3 + im + im * sinpi(a), 0), π / 3, 1),
     ("P II(1/3), left, h = 1/5", PII(a), T -> pii_tronquee_left(a, 1 // 5; T), number.(pii_left_stokes(1 // 3, 1 // 5)), π / 3, -1),
     ("P IV(1/3, -2/9), u ~ -2z", PIV(1 // 3, -2 // 9), T -> piv_tronquee(1 // 3, -2 // 9, 1 // 5; T), number.(piv_tronquee_products(1 // 3, -2 // 9, 1 // 5)), π / 4, 1),
-    ("P IV(1/3, -2/9), u ~ -2z/3", PIV(1 // 3, -2 // 9), T -> piv_tronquee(1 // 3, -2 // 9, 1 // 5; c=-2 // 3, T), (nothing, nothing, -1, nothing), π / 4, cispi(1 / 4)),
-    ("P IV(1/3, -2/9), u ~ 1/3z", PIV(1 // 3, -2 // 9), T -> piv_tronquee(1 // 3, -2 // 9, 1 // 5; c=1 // 3, power=-1, T), (nothing, -2, -2, nothing), π / 4, 1))
+    ("P IV(1/3, -2/9), u ~ -2z/3", PIV(1 // 3, -2 // 9), T -> piv_tronquee(1 // 3, -2 // 9, 1 // 5; c=-2 // 3, T), number.(piv_diagonal_products(1 // 3, -2 // 9, 1 // 5)), π / 4, cispi(1 / 4)),
+    ("P IV(1/3, -2/9), u ~ 1/3z", PIV(1 // 3, -2 // 9), T -> piv_tronquee(1 // 3, -2 // 9, 1 // 5; c=1 // 3, power=-1, T), number.(piv_small_products(1 // 3, 1 // 3, 1 // 5)), π / 4, 1))
 
 function check(name, e, build, law, opening, ray, L, T)
     L = e isa Equation{4} ? L / 2 : L
@@ -49,13 +49,9 @@ function check(name, e, build, law, opening, ray, L, T)
         g = germ_at(A.problem, c, center(c))
         multipliers(e, exact(g.z), exact.(Tuple(g.state)))
     end) for z in zs])
-    mean = reduce(.+, rows) ./ length(rows)
     for (k, want) in enumerate(law)
-        if isnothing(want)
-            @printf("    multiplier %d is the same at all germs to %.0e: %s\n", k, maximum(d -> Float64(abs(d[k] - mean[k])), rows), string(round(ComplexF64(mean[k]); digits=12)))
-        else
-            @printf("    multiplier %d has to be %s, largest deviation %.0e\n", k, string(round(ComplexF64(want); digits=12)), maximum(d -> Float64(abs(d[k] - want)), rows))
-        end
+        isnothing(want) && continue
+        @printf("    multiplier %d has to be %s, largest deviation %.0e\n", k, string(round(ComplexF64(want); digits=12)), maximum(d -> Float64(abs(d[k] - want)), rows))
     end
     flush(stdout)
 end
