@@ -194,7 +194,18 @@ function piv_tronquee(α::Number, β::Number, h::Number; c::Number = -2, power::
     allowed || throw(ArgumentError("The powers are u ~ -2z, u ~ -2z/3 (`power = 1`) and u ~ ±√(-β/2)/z (`power = -1`, β ≠ 0)."))
     ray = power == 1 && c != -2 ? cispi(1 / 4) : 1
     options = c == -2 && power == 1 ? "" : "; c = $c, power = $power"
-    return _tronquee_named((; kw...) -> tronquee(ODE(PIV(α, β)), c, power, h; ray, kw...), "piv_tronquee($α, $β, $h$options)", (α, β, h, c), nothing; isreal = ray == 1 && all(isreal, (α, β, h, c)), kwargs...)
+    name = "piv_tronquee($α, $β, $h$options)"
+    # Substitution of u = a z leaves a(3a+2)(a+2) = 0, α = 0,
+    # β = -a²/2. Both adjacent sums then equal this polynomial. Its
+    # exact germs let the atlas start again across the apparent 0/0 at z=0.
+    if power == 1 && iszero(h) && iszero(α)
+        a = c == -2 ? -2//1 : -2//3
+        if β == -a^2/2
+            s = RationalPainleve(:PIV, map(_exact_parameter, (0, -a^2/2)), a * _rational_x())
+            return _closed(name, s; kwargs...)
+        end
+    end
+    return _tronquee_named((; kw...) -> tronquee(ODE(PIV(α, β)), c, power, h; ray, kw...), name, (α, β, h, c), nothing; isreal = ray == 1 && all(isreal, (α, β, h, c)), kwargs...)
 end
 function _tronquee_named(make, name, arguments, stokes; isreal = all(Base.isreal, arguments), kwargs...)
     left = isnothing(stokes) ? nothing : T -> _pii_wave_tail(arguments[1], stokes, T)
