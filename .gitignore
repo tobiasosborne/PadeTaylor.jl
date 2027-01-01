@@ -20,3 +20,7 @@ web/atlas.html
 # The parts of the gallery figure (docs/readme/make)
 docs/readme/blocks/
 docs/architecture/data/
+
+# The film: its data, its frames and its sound (film/make)
+film/data/
+film/build/
