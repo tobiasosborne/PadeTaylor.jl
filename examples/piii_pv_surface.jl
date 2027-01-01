@@ -66,7 +66,9 @@ function check(A, N, X, turns, T, rays)
             some = path[range(1, length(path); step=max(1, length(path) ÷ 4))]
             for m in some
                 f = P[argmin([Float64(abs(f.location - m.ζ)) for f in P])]
-                x = O.pole(e, m, big(f.location), m.reach / 2)
+                # The series of 1/u starts close to this pole and far from the next one.
+                gap = minimum(g -> g === f ? Inf : Float64(abs(g.location - f.location)), P)
+                x = O.pole(e, m, big(f.location), min(m.reach / 2, gap / 10))
                 q = Float64(abs(x - f.location))
                 pd, ph = max(pd, q), max(ph, q / Float64(f.error))
             end
