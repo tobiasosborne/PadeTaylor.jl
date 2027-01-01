@@ -45,6 +45,13 @@ end
     @test_throws ArgumentError translation(Roots(PII(0)), (1, 0))
 end
 @testset "Atlases" begin
+    # A default isapprox comparison admitted this wrong word. Different
+    # charts at 1 then gave nonreal values for a real rational solution.
+    near = translation(Roots(PII(1.000000001)), (-1, 1))
+    @test_throws ArgumentError atlas(map(near, pii_rational(1)))
+    @test_throws ArgumentError near ∘ Backlund(PII(1))
+    e = PVI(0.13, -0.07, 0.12, 0.31)
+    @test Painleve._matches_source(Roots(e; signs = (-1, 1, -1, 1)), e)
     # The next rational solution of P II. Two zeros of P in the transformation become poles and others cease to be.
     A = pii_rational(2)
     cover!(A, Box(-4.0, 4.0, -4.0, 4.0))

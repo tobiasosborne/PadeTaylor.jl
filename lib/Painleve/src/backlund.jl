@@ -68,7 +68,7 @@ PadeTaylor.ODE(Φ::Backlund) = ODE(target(Φ))
 Base.show(io::IO, Φ::Backlund) = print(io, isempty(Φ.word) ? "identity" : join(Φ.word, " "), ": ", Equation(Φ.source), " → ", Equation(Φ.target))
 
 function Base.:∘(Ψ::Backlund, Φ::Backlund)
-    target(Φ) == source(Ψ) || target(Φ) ≈ source(Ψ) ||
+    target(Φ) == source(Ψ) ||
         throw(ArgumentError("The first transformation ends at $(target(Φ)) and the second starts at $(source(Ψ))."))
     return Backlund([Φ.word; Ψ.word], Φ.source, Ψ.target)
 end
@@ -430,6 +430,19 @@ end
 PadeTaylor._charted_poles(c::Chart{<:PadeTaylor.Coordinate, <:TransformedSection}) = filter(f -> false, PadeTaylor._charted_poles(c.approximant.chart))
 PadeTaylor._charted_zeros(c::Chart{<:PadeTaylor.Coordinate, <:TransformedSection}, value) =
     throw(ArgumentError("The zeros of a transformed series are not known. Ask for them in an atlas grown from a germ of this one."))
+
+# Even an O(√eps) change in a parameter gives a different image, with
+# different germs depending on which chart supplied the original state.
+# Accept either exact construction direction. Taking a square root and
+# squaring it back may round, so include all choices of signs in Roots(e).
+function _matches_source(r::Roots, e::Equation{K}) where {K}
+    a = Equation(r)
+    a == e && return true
+    a isa Equation{K} && coordinate(a) == coordinate(e) || return false
+    K <= 2 && return r == Roots(e)
+    n = (2, 1, 3, 4)[K - 2]
+    return any(s -> r == Roots(e; signs = s), Iterators.product(ntuple(_ -> (1,-1), n)...))
+end
 """
     map(Φ::Backlund, A::Atlas)
     map(Φ::Backlund, S::PVISurface)
@@ -446,7 +459,7 @@ Series charts, and those out to infinity, are transformed point by point. On a s
     poles(B), B.problem
 """
 function Base.map(Φ::Backlund, A::Atlas; equation = _equation_of(A), tasks::Integer = Threads.nthreads())
-    Equation(Φ.source) ≈ equation || throw(ArgumentError("The transformation starts at $(Equation(Φ.source)), and the atlas is one of $equation."))
+    _matches_source(Φ.source, equation) || throw(ArgumentError("The transformation starts at $(Equation(Φ.source)), and the atlas is one of $equation."))
     after = ODE(Φ.target)
     D = typeof(float(A.tol))
     pairs = filter(i -> A[i] isa PadeTaylor.PairChart && !isnothing(A[i].germ_domain), 1:length(A))
@@ -530,7 +543,7 @@ function _nearest_sources(A, w, sheet)
     return first(sort!(found; by = i -> abs(w - center(A[i])) / A[i].domain.radius), 4)
 end
 function Base.map(Φ::Backlund, S::PVISurface; kwargs...)
-    Equation(Φ.source).parameters == S.equation.parameters || Equation(Φ.source) ≈ S.equation ||
+    _matches_source(Φ.source, S.equation) ||
         throw(ArgumentError("The transformation starts at $(Equation(Φ.source)), and the surface is one of $(S.equation)."))
     return PVISurface(Equation(Φ.target), Dict(w => map(Φ, A; S.equation, kwargs...) for (w, A) in S.sheets), S.height)
 end
