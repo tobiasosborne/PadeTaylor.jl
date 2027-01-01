@@ -6,3 +6,4 @@ public import PadeTaylor.Validated.Packed
 public import PadeTaylor.Validated.PoleCoordCount
 public import PadeTaylor.Validated.PoleCoordLipschitz
 public import PadeTaylor.Validated.PoleCoordScale
+public import PadeTaylor.Validated.PainleveDigits

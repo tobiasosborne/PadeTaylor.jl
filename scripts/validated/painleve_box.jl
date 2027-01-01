@@ -3,7 +3,7 @@
 # All inequalities used in a proof must be rechecked by the kernel.
 using Painleve, PadeTaylor
 
-const S = big(10)^90
+const S = big(10)^100
 const d = big(10)^8
 
 function lip(Q,P)
@@ -37,11 +37,12 @@ function row!(io,k,cs,e)
 end
 
 function generate(io,n)
-    println(io,"import PadeTaylor.Validated.PainleveStrip\nimport Mathlib.Tactic.FinCases\nopen PadeTaylor.Validated.PIBox")
+    println(io,"import PadeTaylor.Validated.PainleveDigits\nimport Mathlib.Tactic.FinCases\nopen PadeTaylor.Validated.PIBox")
     println(io,"set_option maxHeartbeats 0\nset_option maxRecDepth 8192")
     eq = System(Painleve._FirstPole(1//100000,0),2)
     y = (BigFloat(-1),BigFloat(-1))
     e = big(0)
+    answer = big(0)
     for k=0:n
         c = BigFloat(k)/16
         cs = jet(eq,c,y,big"0.125",180)
@@ -52,6 +53,7 @@ function generate(io,n)
                 "   r=",Float64(a.r//S))
         end
         if k==112
+            answer = round(BigInt, big(10)^32/first(y)^2)
             println("Scaled back to z=0.7, u=",100/first(y)^2)
             break
         end
@@ -77,7 +79,9 @@ function generate(io,n)
         end
     end
     println(io,"  init := by decide +kernel")
-    println(io,"#print axioms cert")
+    println(io,"theorem digits : PadeTaylor.Validated.PainleveDigits ",answer,
+            " 30 := cert.digits (by decide +kernel)")
+    println(io,"#check digits\n#print axioms digits")
 end
 setprecision(BigFloat,512) do
     open(first(ARGS),"w") do io

@@ -127,7 +127,7 @@ theorem isolate (hi : hot i) :
     simp only [f,a,sub_sub_sub_cancel_left,norm_sub_rev (point _).1]
     exact (norm_fst_le _).trans ((C.centre_close i).trans hr')
   have h3 := dist_triangle (f a) (f (C.centre i)) a
-  rw [show dist (f a) a = ‖C.q i a‖ by simp [dist_eq_norm,f]] at h3
+  rw [show dist (f a) a = ‖C.q i a‖ by simp [f]] at h3
   obtain ⟨z,hz,h0,hu⟩ := (C.atIndex i).property.1.unique_zero convex
     (by norm_num) (by norm_num) bound (by norm_num) sub (by change _ + ‖C.q i a‖ ≤ _; linarith)
   change dist z a ≤ 1/2000 at hz

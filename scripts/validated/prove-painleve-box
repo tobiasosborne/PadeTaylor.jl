@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Generate the concrete certificate separately from the generic checker.
+set -euo pipefail
+repo=$(cd -- "$(dirname -- "$0")/../.." && pwd)
+cd "$repo"
+out=${1:-"$HOME/.cache/pt-quality/PainleveBox.lean"}
+mkdir -p "$(dirname -- "$out")"
+out=$(realpath -m "$out")
+scripts/cap julia --project=lib/Painleve scripts/validated/painleve_box.jl "$out"
+cd lean
+../scripts/cap lake build PadeTaylor.Validated.PainleveDigits
+../scripts/cap lake env lean -j4 "$out"
+printf 'Kernel checked the theorem in %s\n' "$out"

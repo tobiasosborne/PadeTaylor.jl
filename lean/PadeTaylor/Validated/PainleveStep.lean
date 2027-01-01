@@ -14,8 +14,8 @@ import Mathlib.Tactic.Positivity
 namespace PadeTaylor.Validated.PIBox
 open Packed
 
-def scale : ℕ := 10^90
-def radix : ℕ := 2^4608
+def scale : ℕ := 10^100
+def radix : ℕ := 2^4864
 def limit : ℕ := 327680000000000 * scale^6 * 10^8
 
 structure Budget where

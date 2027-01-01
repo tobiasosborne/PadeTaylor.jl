@@ -18,13 +18,13 @@ theorem strip_iff (z : ℂ) : z ∈ strip ↔ 0 ≤ z.re ∧ z.re ≤ 7 ∧ |z.i
   constructor
   · rintro ⟨x, ⟨h0,h1,h2⟩, rfl⟩
     simp [Complex.mul_re,Complex.mul_im]
-    all_goals constructor <;> try linarith
-    all_goals constructor <;> linarith
+    constructor <;> try linarith
+    constructor <;> linarith
   · rintro ⟨h0,h1,h2⟩
     refine ⟨z/10, ?_, by ring⟩
     simp [painleveBox,abs_div]
-    all_goals constructor <;> try linarith
-    all_goals constructor <;> linarith
+    constructor <;> try linarith
+    constructor <;> linarith
 
 variable (C : Certificate)
 
@@ -74,7 +74,7 @@ theorem count : {t ∈ strip | meromorphicOrderAt C.solution t < 0}.ncard = 3 :=
   · rintro rfl; linarith
   · rintro rfl; linarith
   ext t
-  simp only [Set.mem_setOf,Set.mem_insert_iff,Set.mem_singleton_iff]
+  simp only [Set.mem_ofPred,Set.mem_insert_iff,Set.mem_singleton_iff]
   constructor
   · rintro ⟨ht,hp⟩
     obtain ⟨i,hi⟩ := C.nearest ht
