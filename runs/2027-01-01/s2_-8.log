@@ -1,0 +1,4 @@
+E=1 from 5.58 (2e-56) head 24.7 s, to -3: covered 7 charts 0.8 s rejected 3; poles 1 in 2.6 s
+   count 1.10; |im| 7.3e-267 |res²-1| 1.1e-81 stated 4.0e-45 inherited 8.2e-45
+E=-8 from 4.09 (9e-55) head 0.5 s, to -290: covered 1490 charts 86.2 s rejected 967; poles 1043 in 8.8 s
+   count 1047.99; |im| 2.6e-192 |res²-1| 1.9e-54 stated 1.3e-42 inherited 7.5e-38

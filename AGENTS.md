@@ -47,16 +47,19 @@ Quota and compute are weather, and so is which model does what. They are
 discussed at the start of a session and updated as it goes. Ask, or look with
 `scripts/quota`, before assuming.
 
-As last discussed, on 2027-01-01 at 01:15, for the night the owner is away:
+As last discussed, on 2027-01-01 at 02:40, for the night:
 
-- **Quota.** The owner's word for the night: at or under pace on every vendor.
-  `scripts/quota` shows the margin, and a positive margin is room. Codex is
-  spent: its weekly window ran out at 18:24, shared with another project, and
-  resets on 6 January at 08:31, unless the earlier reset the owner hopes for
-  arrives. Claude's weekly window has 1.4 points of room with two Opus 5.6
-  workers running, and one worker uses about what the pace gives: when the room
-  falls below a third of a point, one of them pauses. Gemini's weekly window
-  has 2.3 points of room: no Gemini agents for now.
+- **Quota.** The owner's word for the night: at or under pace on every vendor,
+  watched closely. `scripts/quota` shows the margin, and a positive margin is
+  room; `scripts/quota-watch` waits for a change that needs the orchestrator
+  and logs every reading to `~/.cache/pt-quality/orchestrator/quota.log`.
+  Codex was reset at 02:33 on 1 January: a new weekly window, shared with
+  another project, so its pace starts from nothing. The owner's word on it: no
+  Astra at `persistent` effort, which would use the window up; one Astra 6.3
+  at extra high, paused when it runs ahead of pace. Claude's pace gives 0.6
+  points an hour, which is less than one Opus 5.6 worker uses: Claude workers
+  run one at a time in stints of about half an hour, between pauses. Gemini's
+  weekly window has 3 points of room: no Gemini agents for now.
 - **Compute.** For this night, nine tenths of the machine: CPUs 3-31 and 35-63
   and 100 GB, shared by everything this project runs. The other project still
   runs on the rest and needs its memory, which is why the memory share stops at
@@ -80,12 +83,15 @@ As last discussed, on 2027-01-01 at 01:15, for the night the owner is away:
   on the architecture. The test lanes run as systemd user units
   (`pt-lane-julia`, `-lean`, `-examples`) and write to
   `~/.cache/pt-quality/main/results.tsv`: started from a shell, they died
-  with the session, twice. Two `salvage/*` branches hold drafts that still
-  fail (the L1/L3 library, the `Twofold` jet). The moment Codex returns, one
-  GPT-6.3 Astra at `persistent` effort takes the hardest open problem, the
-  connection problem as a computable function (`PRD.md`, goal item 5); after
-  it, an Astra now and then for heavy proof and Lean work, inside Codex's
-  pace. Gemini 4 Neon attacks what lands when its window has room.
+  with the session, twice. They do not survive a restart of the machine
+  either: `~/.cache/pt-quality/main/start-lanes.sh` starts them again. The
+  machine was restarted at about 01:40 on 1 January, which also ended every
+  running computation and the orchestrator's `scripts/quota-watch`. Two `salvage/*` branches hold drafts that still
+  fail (the L1/L3 library, the `Twofold` jet). One GPT-6.3 Astra at extra high effort has the hardest open
+  problem, the connection problem as a computable function (`PRD.md`, goal
+  item 5). One Opus 5.6 takes the general solutions of P III, P V and P VI on
+  their Riemann surfaces (goal item 1), in turn with the design worker.
+  Gemini 4 Neon attacks what lands when its window has room.
 - **Scale.** The targets in `PLAN.md` are meant to be outrageous. In November
   the Riemann hypothesis was proved with 17 million lines of Lean, and Fermat's
   Last Theorem was formalised again in 29 hours. Nothing in this package is

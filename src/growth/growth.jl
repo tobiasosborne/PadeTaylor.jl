@@ -105,9 +105,9 @@ function _clearance_level(δ, R)
     return length(CLEARANCES) + 1
 end
 # The first place for each clearance, in units of R, that no larger clearance already gave, or all of them.
-_germs_towards!(out, A, i, w, step, divisors, R, all_places=false, grid=GERM_GRID) =
-    _germs_of_chart!(out, A[i], A.problem, i, w, step, divisors, R, all_places, grid)
-function _germs_of_chart!(out, c, eq, i, w, step, divisors, R, all_places, grid)
+_germs_towards!(out, A, i, w, step, divisors, R, all_places=false, grid=GERM_GRID, within=(zero(R), R * Inf)) =
+    _germs_of_chart!(out, A[i], A.problem, i, w, step, divisors, R, all_places, grid, within)
+function _germs_of_chart!(out, c, eq, i, w, step, divisors, R, all_places, grid, within)
     g = germ_domain(c)
     d = _germ_disc(g)
     isnothing(d) && return
@@ -118,6 +118,7 @@ function _germs_of_chart!(out, c, eq, i, w, step, divisors, R, all_places, grid)
     sort!(places; by=z -> abs(z - w))
     level = length(CLEARANCES) + 1
     for z in places
+        within[1] <= abs(z - w) < within[2] || continue
         k = _clearance_level(_clearance(g, z), R)
         k <= length(CLEARANCES) && (k < level || all_places) && z in g || continue
         if !isnothing(divisors)
@@ -305,6 +306,7 @@ _exhausted(A, c) = !(chordal_error_at(c, center(c)) <= A.tol * A.scale / 4)
 # the one nearest to w. This only reads the atlas, so that several tasks can do it at once.
 const ATTEMPTS = 4 # for each clearance, times the effort
 const SEPARATION = 1 / 20
+const REACH = 0.7
 function _chart_towards(A, maker, makers, w, step, divisors, effort, axis)
     a = _series_chart(maker, A, w, HANDOVER)
     isnothing(a) || return a, Tuple{typeof(A.tol),Chart}[], 1
@@ -328,33 +330,38 @@ function _continued_towards(A, makers, w, step, divisors, effort, axis)
     R = maximum(k -> T(A.index.discs[k].radius), near(radius / 2))
     ids = near(R / 2)
     R = maximum(k -> T(A.index.discs[k].radius), ids)
-    places = Tuple{Int,T,Complex{T},Int}[]
-    for k in ids
-        _germs_towards!(places, A, A.ids[k], w, step, divisors, R, effort > 1 || axis, axis ? AXIS_GRID : GERM_GRID)
-    end
-    sort!(places; by=x -> (x[1], x[2]))
     # A germ next to an old one gives the same chart again.
     used = [Complex{T}(A.index.discs[k].center) for k in ids]
-    tried = zeros(Int, length(CLEARANCES))
     others, built = Tuple{T,Chart}[], 0
-    for (level, _, z, i) in places
-        tried[level] < ATTEMPTS * effort && all(x -> effort * abs(x - z) > R * SEPARATION, used) || continue
-        tried[level] += 1
-        push!(used, z)
-        j, h = _parent(A, i, z)
-        g = axis ? _real_germ(h) : h
-        for (m, ws) in makers
-            built += 1
-            a = try
-                _child(m, A, g, j, ws)
-            catch e
-                e isa Union{KernelFailure,UnboundedTail,JetOverflow,SingularGerm} || rethrow()
-                continue
+    # A chart is about as large as its neighbours. From farther away the clearest germ does not reach w, so those wait.
+    # (On the real axis the next germ may have to lie far off, between two poles.)
+    near_by = T(REACH) * radius
+    for within in (axis ? ((zero(T), T(Inf)),) : ((zero(T), near_by), (near_by, T(Inf))))
+        places = Tuple{Int,T,Complex{T},Int}[]
+        for k in ids
+            _germs_towards!(places, A, A.ids[k], w, step, divisors, R, effort > 1 || axis, axis ? AXIS_GRID : GERM_GRID, within)
+        end
+        sort!(places; by=x -> (x[1], x[2]))
+        tried = zeros(Int, length(CLEARANCES))
+        for (level, _, z, i) in places
+            tried[level] < ATTEMPTS * effort && all(x -> effort * abs(x - z) > R * SEPARATION, used) || continue
+            tried[level] += 1
+            push!(used, z)
+            j, h = _parent(A, i, z)
+            g = axis ? _real_germ(h) : h
+            for (m, ws) in makers
+                built += 1
+                a = try
+                    _child(m, A, g, j, ws)
+                catch e
+                    e isa Union{KernelFailure,UnboundedTail,JetOverflow,SingularGerm} || rethrow()
+                    continue
+                end
+                _exhausted(A, a) && break
+                a.domain isa Disc || throw(ArgumentError("Growth over a region needs discs from the maker."))
+                w in a.domain && return a, others, built
+                push!(others, (T(abs(center(a) - w) - a.domain.radius), a))
             end
-            _exhausted(A, a) && break
-            a.domain isa Disc || throw(ArgumentError("Growth over a region needs discs from the maker."))
-            w in a.domain && return a, others, built
-            push!(others, (T(abs(center(a) - w) - a.domain.radius), a))
         end
     end
     return nothing, sort!(others; by=first), built

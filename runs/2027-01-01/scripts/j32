@@ -1,0 +1,4 @@
+#!/bin/bash
+cd /home/tobias/.t3/worktrees/PadeTaylor.jl/t3-fa1c35a5-996946333cec1a16
+export PT_CAP_THREADS=32
+exec scripts/cap timeout -k 10 ${TMO:-100} julia --gcthreads=16 --project=. "$@"

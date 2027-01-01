@@ -16,8 +16,7 @@ Done means all of the following. The letters and numbers are the targets of `PLA
 1. **Every equation, every solution.** P I to P VI at any parameters: from initial data, an atlas
    over any region asked for, through its pole fields, in Float64 and at any precision, with a
    stated error that holds. For P III, P V and P VI, around their fixed singularities on the
-   Riemann surface. (E1 to E3, E5, R1. The general solutions of P III, P V and P VI on their
-   surfaces have no target yet.)
+   Riemann surface. (E1 to E3, E5, R1; L5 for the surfaces of P III, P V and P VI.)
 2. **The named solutions, from their definitions.** The rational, classical and algebraic
    solutions; the tronquée and tritronquée families; Hastings–McLeod, Ablowitz–Segur and the
    solutions with real poles beyond them. Each is given by the condition that defines it (an
@@ -30,8 +29,7 @@ Done means all of the following. The letters and numbers are the targets of `PLA
    line and on grids. (E5; τ in L1.)
 5. **The connection problem as a function.** From the data of a solution at one end (its
    asymptotic parameters, its monodromy or Stokes data) to its data at the other, checked against
-   the known connection formulae. (M3 has the Stokes constant of P I. The connection maps have no
-   target yet.)
+   the known connection formulae. (M3 has the Stokes constant of P I. The connection maps are K1 to K4.)
 6. **Transformations.** A Bäcklund transformation acts on an atlas and agrees with the atlas built
    directly. (L3.)
 7. **Trust.** Every solution above is checked on `main` against an oracle built independently, and

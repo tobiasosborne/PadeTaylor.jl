@@ -352,10 +352,12 @@ end
 
 # The state of a germ at z comes from the wide models, and its error is a factor of the
 # covariance of their own errors and of those the chart inherited.
+_wide_point(::Type{Z}, z) where {Z} = _widen(convert(Z, z))
+_wide_point(::Type{ComplexF64}, z::Complex{Twofold}) = z # not rounded: a germ from another sheet lies between the floats
 const PairChart = Chart{<:Affine,<:Approximant,<:ErrorProfile,<:Any,<:Any,<:Any,<:Any,<:GermDomain}
 function germ_at(eq, c::PairChart, z; sheet=_sheet_at(c, z))
     d = c.germ_domain
-    x = _widen(convert(typeof(d.disc.center), z))
+    x, z = _wide_point(typeof(d.disc.center), z), _narrow(z)
     v = d.order
     u = eq isa ODE ? derivatives(only(d.models), x, v) : map(m -> m(x), d.models)
     e = map(p -> state_errors(p, _localparameter(p, z), v), d.profiles)

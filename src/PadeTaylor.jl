@@ -13,7 +13,7 @@ using StaticArrays: SVector
 
 export AnalysisError, SingularSeries, NotRepresentable
 export Series, order, valuation, derivative, integral, rescale, affine, compose, reversion
-export Problem, ODE, System, Opaque
+export Problem, ODE, System, Opaque, Driven
 export jet, jet!, JetWorkspace, TaylorState
 export UntraceableRHS, InconsistentRHS, SingularGerm, JetOverflow, UndecidedBranch
 
@@ -49,6 +49,7 @@ include("jets/jet.jl")
 include("jets/cost.jl")
 include("jets/local.jl")
 include("jets/doubling.jl")
+include("jets/driven.jl")
 
 include("approximants/interface.jl")
 include("approximants/tail.jl")

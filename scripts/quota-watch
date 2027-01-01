@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Wait until something about quota needs the orchestrator, then print why and the table, and exit.
+
+    scripts/quota-watch [minutes=110] [claude floor=0.3] [codex floor | - | off] [claude room | -] [codex room]
+
+The third argument: a floor while a Codex agent works; `-` to wait for a spent window to reset; `off` while a Codex
+agent is paused, when its session log says nothing new. With a codex room it ends when Codex's margin reaches it.
+
+With a claude room it also ends when the weekly margin reaches it: room for another worker. To wait for room alone, give a floor of -99.
+The Codex reading is the fresher of T3's cache and the newest Codex session log.
+
+Reasons: CLAUDE_ROOM (the margin is back), CODEX_RESET (its weekly window is no longer spent), CLAUDE_LOW (weekly margin under the floor),
+CODEX_LOW (given a floor: the weekly margin is under it), CODEX_STALE (given a floor: no reading
+for 25 minutes), HEARTBEAT (the minutes are over).
+"""
+import glob, json, os, re, subprocess, sys, time
+from datetime import datetime, timezone
+
+minutes = float(sys.argv[1]) if len(sys.argv) > 1 else 110
+claude_floor = float(sys.argv[2]) if len(sys.argv) > 2 else 0.3
+codex_arg = sys.argv[3] if len(sys.argv) > 3 else "-"
+codex_floor = float(codex_arg) if codex_arg not in ("-", "off") else None
+claude_room = float(sys.argv[4]) if len(sys.argv) > 4 and sys.argv[4] != "-" else None
+codex_room = float(sys.argv[5]) if len(sys.argv) > 5 else None
+CACHES = os.path.expanduser("~/.t3/caches")
+
+def weekly(name, prefix=None):
+    try:
+        limits = json.load(open(os.path.join(CACHES, name)))["usageLimits"]
+    except (OSError, KeyError, ValueError):
+        return None
+    now = datetime.now(timezone.utc)
+    age = (now - datetime.fromisoformat(limits["checkedAt"].replace("Z", "+00:00"))).total_seconds() / 60
+    for w in limits["windows"]:
+        if w.get("kind") != "weekly" or (prefix and not w["id"].startswith(prefix)):
+            continue
+        used = float(w["usedPercent"])
+        resets = datetime.fromisoformat(w["resetsAt"].replace("Z", "+00:00"))
+        left = max(0.0, (resets - now).total_seconds() / 60)
+        pace = 100.0 * min(1.0, max(0.0, 1.0 - left / float(w["windowDurationMins"])))
+        return {"used": used, "margin": pace - used, "age": age}
+    return None
+
+LOG = os.path.expanduser("~/.cache/pt-quality/orchestrator/quota.log")
+show = lambda r: f'{r["used"]:.1f} used, margin {r["margin"]:+.1f}' if r else "no reading"
+def codex_live():
+    """Codex writes the account's window into every session log as it works: fresher than T3's cache, which can be 25 minutes old."""
+    try:
+        logs = glob.glob(os.path.expanduser("~/.codex/sessions/*/*/*/rollout-*.jsonl"))
+        newest = max(logs, key=os.path.getmtime)
+        with open(newest, "rb") as f:
+            f.seek(max(0, os.path.getsize(newest) - 400_000))
+            tail = f.read().decode("utf-8", "replace")
+        used, window, resets = re.findall(r'"primary":\{"used_percent":([0-9.]+),"window_minutes":(\d+),"resets_at":(\d+)', tail)[-1]
+    except (ValueError, IndexError, OSError):
+        return None
+    left = max(0.0, (float(resets) - time.time()) / 60)
+    pace = 100.0 * min(1.0, max(0.0, 1.0 - left / float(window)))
+    return {"used": float(used), "margin": pace - float(used), "age": (time.time() - os.path.getmtime(newest)) / 60}
+
+def freshest(*readings):
+    readings = [r for r in readings if r]
+    return min(readings, key=lambda r: r["age"]) if readings else None
+
+start, reason, last = time.time(), "HEARTBEAT", None
+while time.time() - start < 60 * minutes:
+    claude, codex = weekly("claudeAgent.json"), freshest(weekly("codex.json"), codex_live())
+    seen = (claude and claude["used"], codex and codex["used"])
+    if seen != last:  # one line for every change of a reading: the burn rate is read off this file
+        last = seen
+        try:
+            os.makedirs(os.path.dirname(LOG), exist_ok=True)
+            with open(LOG, "a") as f:
+                f.write(f"{datetime.now():%m-%d %H:%M:%S}\tclaude {show(claude)}\tcodex {show(codex)}\n")
+        except OSError:
+            pass
+    if codex and codex_room is not None and codex["margin"] >= codex_room:
+        reason = "CODEX_ROOM"; break
+    if codex and codex_arg == "-" and codex["used"] < 60 and codex["age"] < 30:
+        reason = "CODEX_RESET"; break
+    if codex and codex_floor is not None and codex["margin"] < codex_floor and codex["age"] < 30:
+        reason = "CODEX_LOW"; break
+    if codex_floor is not None and (codex is None or codex["age"] > 25):
+        reason = "CODEX_STALE"; break
+    if claude and claude_room is not None and claude["margin"] >= claude_room and claude["age"] < 30:
+        reason = "CLAUDE_ROOM"; break
+    if claude and claude["margin"] < claude_floor and claude["age"] < 30:
+        reason = "CLAUDE_LOW"; break
+    time.sleep(30)
+print(reason, datetime.now().strftime("%a %H:%M"))
+print(subprocess.run([os.path.join(os.path.dirname(os.path.abspath(__file__)), "quota")], capture_output=True, text=True).stdout)

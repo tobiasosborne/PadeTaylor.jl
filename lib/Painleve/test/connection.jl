@@ -1,0 +1,50 @@
+using Nemo: contains_zero, radius, AcbField
+@testset "Recessive bases and the PII cubic" begin
+    @test all(contains_zero, stokes(PII(0),0,(0,0)))
+    s = stokes(PII(1//5),0,(1//7,1//11))
+    K = AcbField(256)
+    @test contains_zero(sum(s)+prod(s)-2K(im)*sinpi(K(1//5)))
+    @test maximum(x -> radius(real(x))+radius(imag(x)), s) < 1e-30
+    @test_throws DomainError ablowitz_segur(1)
+    @test_throws DomainError stokes(PII(0),10,(2,3);radius=1)
+end
+
+@testset "The two markings of PIII" begin
+    # Positive real time is on the negative axis of the reciprocal phase.
+    # The lift, and therefore the connection invariant, must be continuous.
+    e = PIII(1//5,1//3,1,-1)
+    x = big"0.5"
+    state = (big"0.75",big"0.2")
+    d = monodromy_data(e,x,state;bits=160)
+    z = x + big"0.015625"*im
+    p = liftpath(ODE(e),[x,z],state;punctures=(0,),order=80,tol=big"1e-65")
+    g = monodromy_data(e,z,p.state;bits=160)
+    @test all(contains_zero,d.invariants .- g.invariants)
+    @test maximum(x -> radius(real(x))+radius(imag(x)), g.invariants) < 1e-25
+end
+
+@testset "Critical powers, two sheets and oscillating infinity" begin
+    c = CriticalChart(PV(0,0,0,0),1//2,1)
+    K = AcbField(256)
+    t = big"1e-12"
+    for j in 0:1
+        a = (-1)^j*sqrt(K(t))/4
+        f = critical_state(c,t;turns=j,order=12)
+        @test contains_zero(f.value-((1+a)/(1-a))^2)
+        @test contains_zero(f.scaled_derivative-2a*(1+a)/(1-a)^3)
+    end
+    @test_throws DomainError critical_state(c,1)
+    @test_throws DomainError CriticalChart(PIII(1,2,3,4),0,1)
+    p = ablowitz_segur(3//4)
+    a = pii_oscillatory(-48,p.d,p.phase;order=24)
+    b = pii_oscillatory(-48,p.d,p.phase;order=32)
+    @test contains_zero(a.value-b.value) && radius(a.value) < 1e-30
+    @test contains_zero(a.derivative-b.derivative) && radius(a.derivative) < 1e-30
+end
+
+@testset "A critical chart seeds continuation" begin
+    c = CriticalChart(PIII(1,0,0,0),1//2,1)
+    g = germ_at(c,big"1e-10")
+    @test 0 < g.error < 1e-45
+    @test abs(g.state[1]-sqrt(g.z)/(1-2g.z*sqrt(g.z)/9)^2) <= g.error
+end

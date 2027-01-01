@@ -23,6 +23,7 @@ Base.position(::Logistic, ζ) = inv(1 + exp(-ζ))
 speed(::Direct, z) = one(z)
 speed(::Exponential, z) = z
 speed(::Logistic, z) = z * (1 - z)
+include("modular.jl")
 "The coordinate of a point `z`, on the principal sheet."
 locate(::Direct, z) = z
 locate(::Exponential, z) = log(z)
@@ -47,7 +48,7 @@ struct Equation{K, C <: Coordinate, P <: Tuple}
 end
 allowed(::Union{Val{1}, Val{2}, Val{4}}) = Direct
 allowed(::Union{Val{3}, Val{5}}) = Union{Direct, Exponential}
-allowed(::Val{6}) = Union{Direct, Exponential, Logistic}
+allowed(::Val{6}) = Union{Direct, Exponential, Logistic, Modular}
 
 "`PI()`: `u″ = 6u² + z`."
 PI() = Equation{1}(())
@@ -77,6 +78,7 @@ PV(α, β, γ, δ; coordinate = Direct()) = Equation{5}((α, β, γ, δ), coordi
 
 `coordinate = Exponential()` opens 0 and ∞ and leaves `z = 1` at `ζ = 2πik`.
 `coordinate = Logistic()` opens 0 and 1 and leaves `z = ∞` at `ζ = iπ(2k+1)`.
+`coordinate = Modular()` opens all three.
 """
 PVI(α, β, γ, δ; coordinate = Direct()) = Equation{6}((α, β, γ, δ), coordinate)
 
@@ -105,7 +107,8 @@ The coordinate and the state of the same solution in another coordinate:
 function transport(state, ζ, (from, to)::Pair{<:Coordinate, <:Coordinate})
     u, v = state
     z = position(from, ζ)
-    return locate(to, z), (u, v * speed(to, z) / speed(from, z))
+    ζ′ = locate(to, z)
+    return ζ′, (u, v * speed_at(to, ζ′) / speed_at(from, ζ))
 end
 
 "The second derivative of `u` in the coordinate `ζ` of the equation."
@@ -143,6 +146,17 @@ force(e::Equation{6, Direct}, z, u, v) =
 force(e::Equation{6, Exponential}, z, u, v) =
     kinetic(z, u, v) - (z / (z - 1) + z / (u - z)) * v + pull(e, z, u) / (z - 1)^2
 force(e::Equation{6, Logistic}, z, u, v) = kinetic(z, u, v) - z * (1 - z) / (u - z) * v + pull(e, z, u)
+
+"Painlevé VI in the coordinate `τ`, where no fixed singularity is left at a finite place."
+function modular_force(e::Equation{6, Modular}, u, v, w)
+    A, B, E = w
+    W = A + B
+    z = A / W
+    r = im * (π * A) * B / W # dz/dτ
+    return kinetic(z, u, v) - (r / (u - z) - im * (π * (E + A - B) / 3)) * v - (π * W)^2 * pull(e, z, u)
+end
+PadeTaylor.ODE(e::Equation{6, Modular}) =
+    ODE(Driven((τ, u, v, w) -> modular_force(e, u, v, w), modular_flow, modular_forms, 3); order = 2)
 
 "The core's problem: a second-order `ODE` in the coordinate of the equation."
 PadeTaylor.ODE(e::Equation) = ODE(e; order = 2)

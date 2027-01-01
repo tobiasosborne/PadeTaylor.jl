@@ -30,6 +30,11 @@ function pvi_residues(t::Number, state, θ)
     q in (0, t, 1) && throw(DomainError(q, "The PVI residue gauge is singular at 0,t,1."))
     iszero(θ∞) && throw(DomainError(θ∞, "The PVI residue gauge needs θ∞ ≠ 0. Use θ∞ = 2."))
 
+    return _pvi_residues(t, q, dq, θ₀, θₜ, θ₁, θ∞)
+end
+
+# Also used over Arb by the enclosed character in lib/Painleve.
+function _pvi_residues(t, q, dq, θ₀, θₜ, θ₁, θ∞)
     # Write Aᵢ = [aᵢ bᵢ; cᵢ -aᵢ]. Differentiating b(q) = 0 by the
     # Schlesinger equations gives t(t-1)q' = q(q-1)(1+2(q-t)a(q)).
     b = (-q / t, (t - q) / (t * (t - 1)), (1 - q) / (1 - t))

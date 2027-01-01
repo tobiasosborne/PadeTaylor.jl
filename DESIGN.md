@@ -297,7 +297,12 @@ the circle of each disc.
 - **From which germ.** The nearest one that is clear of the poles, and of the zeros of what the
   equation divides by: `u` in `u″ = u′²/u + …` is regular at its zeros, but a jet from a germ close to
   one cancels. Clearance is measured by the largest disc nearby. Measured by the parent, a small
-  chart next to a zero admits a smaller one still closer.
+  chart next to a zero admits a smaller one still closer. Germs within 0.7 radii of the
+  exposed point are tried first and the clearer ones farther off after them, since a chart is about as
+  large as its neighbours and a far one does not reach the point. On a sheet of P VI, where poles and zeros of
+  the divisors are dense, that left 22 charts built and not used, instead of 1214. It costs something where poles are
+  few: the tritronquée on 200 × 200 now has 48,389 charts and 6,495 built and not used. On the real axis
+  the order is by clearance alone: there the next germ may have to lie beyond a pole.
 - **With which degree.** The full one, and lower ones where that does not cover the point. Next to a
   single pole the last orders of a jet hold only rounding: 0.45 from a pole of P VI, [12/12] has
   radius 1.3 and [20/20] has 0.38.
@@ -324,6 +329,32 @@ the circle of each disc.
   same growth goes through the complex plane.
 - **When a point is blocked.** It is tried again after other charts have entered. If a round adds nothing, more
   germs and closer ones are tried, before growth reports that it has stalled.
+
+### Surfaces over fixed singularities
+
+P III, P V and P VI have fixed singularities, and their solutions live on the universal cover of the
+plane without them. There they are meromorphic, so the atlas needs no new kind of chart, only the right coordinate.
+
+- **P III and P V: `ζ = log z`.** The cover is the ζ-plane, a turn about 0 is `ζ + 2πi`, and a box
+  of height `8π` is four turns. Poles get denser like `|z|²`; the charts follow by themselves.
+- **P VI: `z = λ(τ)`.** The upper half-plane is the cover of the sphere without 0, 1 and ∞ (`Modular()`).
+  A turn about 0 is `τ + 2`, one about 1 is `τ/(1 - 2τ)`, and the equation in `τ` is invariant under both.
+- **Driven equations.** The coefficients of P VI in `τ` are modular forms. They solve an ODE of their own (Halphen's), so a jet
+  gets them from it at the cost of three more components. `Driven(f, g, drive, N)` starts them
+  afresh from `drive(τ)` at every germ, so they inherit no error.
+- **Every sheet lies over the same ground.** Charts deep in the half-plane would be tiny and their centres would lose
+  digits. Because of the invariance each sheet of `pvi_surface` is an atlas over the same fundamental
+  domain `|Re τ| ≤ 1`, `|τ ± 1/2| ≥ 1/2`, and differs only in its germ. The sheets form a tree, indexed by
+  reduced words in the two loops. A germ enters a sheet from the one before by the deck transformation, its derivative and its
+  error multiplied by `dτ′/dτ`. Sheets of one depth grow at the same time.
+- **The cusps are cut off** at height 2, where `|z|`, `|z - 1|` or `1/|z|` is about 0.03. Towards a cusp
+  poles accumulate without end and `z` runs through all magnitudes. Every box of ground beyond the cut is
+  paid for: with a few left in, one sheet needed over 1,500 charts and stalled, and without them 500. Close to a fixed
+  singularity the critical expansions of §8 take over.
+- **Germs reach less far than reads.** A sheet can cover its edge for reads while no germ disc meets the edge.
+  Then the next sheet starts from a germ deeper in the old one, and growth connects it.
+- **Seams.** `seams(S)` reads both sheets along every common side. Rounding the turned point moves the argument, and the
+  error it states includes that.
 
 ## 5. Architecture
 
@@ -397,11 +428,18 @@ port.
 
 | Deferred | Seam already in the design |
 |---|---|
-| Multivalued solutions, monodromy | sheet label on germ and chart; glue graph |
+| Multivalued solutions of other equations, monodromy | sheet label on germ and chart; glue graph |
 | Algebraic curves, Puiseux charts | chart coordinate is a type parameter; problems own `germ → jet` |
 | Validated enclosures | error profile is an interface; ball arithmetic is a number type |
 | Equation libraries | `lib/`, depending on the core only through public API |
 
-Not goals: solving from monodromy data, connection formulae, and competing with
-Riemann–Hilbert methods for uniform accuracy at very large `|z|`. Those methods
-are welcome as oracle charts.
+## 8. Connection maps
+
+A germ determines a second atlas, in the spectral variable of its linear
+system. A sector at an irregular singularity supplies one column, the one
+that decays there. Two adjacent columns supply a basis. Transport **inward**
+and compare bases at an ordinary point. The entries of those changes of
+basis are the Stokes data. This needs no overlap between inward and
+outward approximations at the tolerance of §3. The exterior chart has
+an integrated residual bound, derived in
+[the spectral chart notes](lib/Painleve/src/connection/bounds.md).

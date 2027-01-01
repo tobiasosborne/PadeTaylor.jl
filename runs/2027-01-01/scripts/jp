@@ -1,0 +1,4 @@
+#!/bin/bash
+cd /home/tobias/.t3/worktrees/PadeTaylor.jl/t3-fa1c35a5-996946333cec1a16
+export PT_CAP_THREADS=${TH:-58}
+scripts/cap timeout -k 10 ${TMO:-100} julia --gcthreads=${GCT:-16} --project=${PRJ:-lib/Painleve} "$@" 2>&1 | grep --line-buffered -v " at \.\?/\|unknown func\|pthread_cond\|Allocations:"
