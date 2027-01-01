@@ -190,3 +190,17 @@ of the original, so ray j maps to 4−j and the orientation reverses.
 Its data are (−conj(s[2]),−conj(s[1]),−conj(s[3])). Reflect the
 rotation index and conjugate the entire state or pole enclosure
 back. This and the cubic rotations cover all six open sectors.
+
+## Returning from the constants
+
+The input shift is u₀+b/2. Write B=offset+J_b. Solving the
+two linear equations for l,h by the Legendre relation gives
+
+    l=−3(2J_b u₀+b B)/(4λ),   h=3(a B+2J_a u₀)/(2λ).
+
+Thus s₃=exp(l), H=exp(h), s₁=(1−H)/s₃ and s₂=(s₁+s₃)/H.
+Undo the diagonal conjugation, the sector permutation and any
+reflection. This returns the full triple in the spectral gauge
+and admits exactly the same choices of log lifts as the forward
+map. As for PI the far physical germ uses the inverse time map
+of the point actually stored by the atlas.

@@ -190,3 +190,49 @@ _reflect_pole(p) = (;p...,time=conj(p.time),position=conj(p.position))
 pii_boutroux_pole(L::_ReflectedJacobi,t) = _reflect_pole(pii_boutroux_pole(L.canonical,conj(t)))
 pii_boutroux_pole(L::_ReflectedJacobi,n::Integer,m::Integer) =
     _reflect_pole(pii_boutroux_pole(L.canonical,n,m))
+
+export pii_boutroux_stokes, pii_boutroux_germ
+
+"""
+    pii_boutroux_stokes(L; shift=L.shift,offset=L.offset)
+
+Recover the three homogeneous PII Stokes multipliers from both
+elliptic constants and their marked lattice. For reflected sectors
+the two optional inputs are in the canonical (reflected) frame.
+"""
+function pii_boutroux_stokes(L;shift=L.shift,offset=L.offset)
+    K = parent(L.τ)
+    i = K(im)
+    z,B = K(shift)-L.b/2,K(offset)+L.Jb
+    l = -3*(2L.Jb*z+L.b*B)/(4L.λ)
+    h = 3*(L.a*B+2L.J*z)/(2L.λ)
+    s₃,H = exp(l),exp(h)
+    s₁ = (1-H)/s₃
+    s = (i*s₃,i*s₁,-i*(s₃+s₁)/H)
+    all(isfinite,s) || throw(DomainError(z,"Unresolved PII monodromy"))
+    return ntuple(j->s[mod1(j+2L.ray,3)],3)
+end
+function pii_boutroux_stokes(L::_ReflectedJacobi;kwargs...)
+    s = pii_boutroux_stokes(L.canonical;kwargs...)
+    return (-conj(s[2]),-conj(s[1]),-conj(s[3]))
+end
+
+"""
+    pii_boutroux_germ(z,L)
+
+Enclose the physical PII germ at the BigFloat point z by mapping
+that point into the elliptic chart of the selected sector.
+"""
+function pii_boutroux_germ(z,L)
+    x = Complex{BigFloat}(z)
+    K = parent(L.τ)
+    ω = exp(2K(im)*_pi(L.τ)*L.ray/3)
+    v = K(x)/(ω*L.λ)
+    real(v)>0 || throw(DomainError(z,"Use a point on the selected ray"))
+    t = 2v*sqrt(v)/3
+    return _enclosed_germ(x,pii_boutroux_state(t,L))
+end
+function pii_boutroux_germ(z,L::_ReflectedJacobi)
+    g = pii_boutroux_germ(conj(z),L.canonical)
+    return Germ(conj(g.z),conj.(g.state);error=g.error)
+end

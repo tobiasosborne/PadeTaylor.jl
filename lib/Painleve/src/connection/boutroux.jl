@@ -261,3 +261,50 @@ function pi_boutroux_pole(L,t)
     _,n,m = _boutroux_cell(L,parent(L.Ω)(t))
     return pi_boutroux_pole(L,n,m)
 end
+
+export pi_boutroux_stokes, pi_boutroux_germ
+
+"""
+    pi_boutroux_stokes(L; shift=L.shift,offset=L.offset)
+
+Invert both elliptic constants to the full PI Stokes tuple.
+The marked lattice can come from `pi_boutroux` or
+`pi_elliptic_parameters`. Use `inverse_monodromy` on this tuple
+to enter the bulk.
+"""
+function pi_boutroux_stokes(L;shift=L.shift,offset=L.offset)
+    K = parent(L.τ)
+    i,π₁ = K(im),_pi(L.τ)
+    z,B = K(shift),K(offset)
+    if hasproperty(L,:H)
+        a,b = -i*L.H,(L.Ω-i*L.H)/2
+        λ,J = one(K),-16π₁*i/(5L.Ω)
+    else
+        a,b = L.Ω-2L.c,L.Ω-L.c
+        λ,J = L.λ,L.JΩ-2L.Jc
+    end
+    l = -5*(a*B+2J*z)/(8λ)
+    s₁ = -i*exp((2π₁*i*z-b*l)/a)
+    s₄ = s₁*exp(l)
+    s₂,s₃ = (-i*s₄-1)/s₁,(-i*s₁-1)/s₄
+    s₀ = i*(1+s₂*s₃)
+    s = (s₀,s₁,s₂,s₃,s₄)
+    all(isfinite,s) || throw(DomainError(z,"Unresolved PI monodromy"))
+    return ntuple(j->s[mod1(j+2L.ray,5)],5)
+end
+
+"""
+    pi_boutroux_germ(z,L)
+
+Physical PI germ at the BigFloat point z from the oblique elliptic
+parameters L. Convert that exact point back to time before evaluation.
+"""
+function pi_boutroux_germ(z,L)
+    x = Complex{BigFloat}(z)
+    K = parent(L.τ)
+    ω = exp(2K(im)*_pi(L.τ)*L.ray/5)
+    v = K(x)/(ω*L.λ)
+    real(v)>0 || throw(DomainError(z,"Use a point on the selected ray"))
+    t = 4exp(5log(v)/4)/5
+    return _enclosed_germ(x,pi_boutroux_state(t,L))
+end

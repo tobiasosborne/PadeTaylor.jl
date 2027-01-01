@@ -182,3 +182,18 @@ All inequalities there use only |λ|=1. The limiting q₀ through
 zero has positive real part at the real entrance by |q₀′−1|<1/20,
 so the principal inverse square root is the right one. This proves
 exactly one double pole in the disc and the reported location bound.
+
+## Returning from the constants
+
+For supplied t₀ and offset O the independent logarithms are
+
+    ℓ=−5(a O+2J_a t₀)/(8λ),   log(i s₁)=(2πi t₀−bℓ)/a.
+
+Exponentiate to recover s₁,s₄. The cyclic identity
+s_{j+3}=i(1+s_j s_{j+1}) gives the other three by division
+only by those nonzero shears. Undo the permutation of the selected
+sector before using the inverse spectral map. For a direct germ
+far out, first round the requested physical point to the working
+coordinate type, then evaluate its inverse time map in ball
+arithmetic. Rounding the physical centre *after* reading in time
+would lose the data needed to propagate the germ.
