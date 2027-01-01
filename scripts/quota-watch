@@ -6,7 +6,8 @@
 With a claude room (used while a worker is paused) it waits for the weekly margin to reach it, and the floor is ignored.
 
 Reasons: CLAUDE_ROOM (the margin is back), CODEX_RESET (its weekly window is no longer spent), CLAUDE_LOW (weekly margin under the floor),
-CODEX_LOW (given a floor: the weekly margin is under it), HEARTBEAT (the minutes are over).
+CODEX_LOW (given a floor: the weekly margin is under it), CODEX_STALE (given a floor: no reading
+for 25 minutes), HEARTBEAT (the minutes are over).
 """
 import json, os, subprocess, sys, time
 from datetime import datetime, timezone
@@ -34,17 +35,30 @@ def weekly(name, prefix=None):
         return {"used": used, "margin": pace - used, "age": age}
     return None
 
-start, reason = time.time(), "HEARTBEAT"
+LOG = os.path.expanduser("~/.cache/pt-quality/orchestrator/quota.log")
+show = lambda r: f'{r["used"]:.0f} used, margin {r["margin"]:+.1f}' if r else "no reading"
+start, reason, last = time.time(), "HEARTBEAT", None
 while time.time() - start < 60 * minutes:
     claude, codex = weekly("claudeAgent.json"), weekly("codex.json")
+    seen = (claude and claude["used"], codex and codex["used"])
+    if seen != last:  # one line for every change of a reading: the burn rate is read off this file
+        last = seen
+        try:
+            os.makedirs(os.path.dirname(LOG), exist_ok=True)
+            with open(LOG, "a") as f:
+                f.write(f"{datetime.now():%m-%d %H:%M:%S}\tclaude {show(claude)}\tcodex {show(codex)}\n")
+        except OSError:
+            pass
     if codex and codex_floor is None and codex["used"] < 60 and codex["age"] < 30:
         reason = "CODEX_RESET"; break
     if codex and codex_floor is not None and codex["margin"] < codex_floor and codex["age"] < 30:
         reason = "CODEX_LOW"; break
+    if codex_floor is not None and (codex is None or codex["age"] > 25):
+        reason = "CODEX_STALE"; break
     if claude and claude_room is not None and claude["margin"] >= claude_room and claude["age"] < 30:
         reason = "CLAUDE_ROOM"; break
     if claude and claude_room is None and claude["margin"] < claude_floor and claude["age"] < 30:
         reason = "CLAUDE_LOW"; break
-    time.sleep(120)
+    time.sleep(30)
 print(reason, datetime.now().strftime("%a %H:%M"))
 print(subprocess.run([os.path.join(os.path.dirname(os.path.abspath(__file__)), "quota")], capture_output=True, text=True).stdout)
