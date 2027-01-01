@@ -73,4 +73,18 @@ include(joinpath(@__DIR__, "../../examples/oracles/tritronquee.jl"))
             @test iszero(c(z)) && 0.99abs(ai(ComplexF64(z))) <= error_at(c, z) <= 1.05e-12
         end
     end
+    @testset "A solution known by other means" begin
+        # u″ = u + 2u³ has the solution 1/sinh(z), whose neighbours grow like exp(|z|).
+        eq = ODE((z, u, p) -> u + 2u^3; order = 2)
+        f(z) = (x = big(z); (1 / sinh(x), -cosh(x) / sinh(x)^2))
+        wide(x) = Complex(Twofold(real(x)), Twofold(imag(x)))
+        germ(z) = (u = f(z); Germ(ComplexF64(z), wide.(u); error = Float64.(1e-31 .* abs.(u))))
+        box = Box(-60.0, 60.0, -3.0, 3.0)
+        A = Atlas(eq, germ(1.0 + 1im); tol = 1e-12, scale = 1.0, maker = Dispatch(Continuation(PadeKernel(20, 20)), Known(germ)))
+        @test iscovered(cover!(A, box))
+        @test count(c -> c.provenance.parent == 0, A) > 1 # one germ does not reach exp(60)
+        @test all(z -> chordal(big.(homogeneous(A, z)), (f(z)[1], 1)) <= chordal_error_at(A, z) <= 1e-12,
+            [complex(x, y) for x in -59.3:4.1:59 for y in (-2.1, 0.3, 1.9)])
+        @test all(d -> d.matches, defects(A))
+    end
 end

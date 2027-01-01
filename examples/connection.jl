@@ -18,7 +18,7 @@ for k in (3//4,1)
     s = stokes(PII(0),0,(f.q,f.dq))
     check_boxes("PII, Airy determinant k=$k", s, (-k,k,0))
     k == 1 && continue
-    left = ablowitz_segur(real(s[2]))
+    left = ablowitz_segur_connection(real(s[2]))
     println("    At −∞    d = ", left.d, "   phase = ", left.phase)
 end
 

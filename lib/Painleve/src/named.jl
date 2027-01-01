@@ -4,13 +4,13 @@ const _PI = ODE((z, u, p) -> 6u^2 - z; order = 2)
 const _PII = ODE((x, q, p) -> x * q + 2q^3; order = 2)
 
 """
-    pi_tritronquee(T=Float64; tol, kernel)
+    pi_tritronquee(; T=Float64, tol, kernel)
 
 An atlas of the tritronquée of Painlevé I: `u″ = 6u² - z` with `u ~ -√(z/6)` in the sector
 `|arg z| < 4π/5`. The formal series gives the charts of that sector out to infinity and the
 first germ, and [`cover!`](@ref) grows the rest, through the poles.
 """
-function pi_tritronquee(T::Type = Float64; tol = T === Float64 ? 1e-13 : T(10)^-30, kernel = _kernel(T))
+function pi_tritronquee(; T::Type = Float64, tol = T === Float64 ? 1e-13 : T(10)^-30, kernel = _kernel(T))
     m = Asymptotic(_PI, -1 / sqrt(6), 1 // 2; digits = ceil(Int, -2.3log10(tol)) + 10)
     return Atlas(m; T, tol = T(tol), kernel)
 end

@@ -70,12 +70,13 @@ end
 _kernel(kernel, maker) = isnothing(kernel) ? (maker isa Continuation ? maker.kernel : maker) : kernel
 function _seeded(eq, g, kernel, given; tol, germ_tol, scale=_seedscale(eq, g), order=_defaultorder(kernel),
                maker=something(given, Continuation(kernel; order)), homogeneous=false, kwargs...)
-    build(m) = Atlas(eq, makechart(m, eq, g; tol=scale*tol, germ_tol=scale*germ_tol, _scale_option(maker, scale)..., kwargs...);
+    build(m) = Atlas(eq, makechart(m, eq, g; tol=scale*tol, germ_tol=scale*germ_tol, _scale_option(m, scale)..., kwargs...);
                      maker, tol, germ_tol, scale, homogeneous)
-    A = build(maker)
-    _leads_on(A, maker, only(A.charts)) && return A
+    first_maker = _continuation(maker)
+    A = build(first_maker)
+    _leads_on(A, first_maker, only(A.charts)) && return A
     # A lower degree without the spurious pole that is close to the germ here
-    for m in _degrees(maker)[2:end]
+    for m in _degrees(first_maker)[2:end]
         B = try
             build(m)
         catch e

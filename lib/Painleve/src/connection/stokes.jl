@@ -111,10 +111,10 @@ function _stokes(e::Equation{4}, z,u,v; bits,degree,kwargs...)
     return (; multipliers=s, products=ntuple(j -> s[j]*s[mod1(j+1,4)],4))
 end
 
-export ablowitz_segur
+export ablowitz_segur_connection
 
 """
-    ablowitz_segur(k; bits=256)
+    ablowitz_segur_connection(k; bits=256)
 
 Connect the real PII(0) Airy amplitude at +∞ to the oscillation at −∞,
 in Arb arithmetic. For 0 < |k| < 1 and x positive the leading term of
@@ -122,7 +122,7 @@ q(−x) is d x^(-1/4) cos(2x^(3/2)/3 − 3d² log(x)/4 + phase).
 The boxes enclose the *parameters*, not the asymptotic remainder.
 Equations (1.5–6) of https://arxiv.org/abs/1611.05285.
 """
-function ablowitz_segur(k; bits=256)
+function ablowitz_segur_connection(k; bits=256)
     R = Nemo.ArbField(bits)
     K = Nemo.AcbField(bits)
     a = R(k)

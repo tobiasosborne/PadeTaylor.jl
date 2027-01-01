@@ -5,7 +5,7 @@ using Nemo: contains_zero, radius, AcbField
     K = AcbField(256)
     @test contains_zero(sum(s)+prod(s)-2K(im)*sinpi(K(1//5)))
     @test maximum(x -> radius(real(x))+radius(imag(x)), s) < 1e-30
-    @test_throws DomainError ablowitz_segur(1)
+    @test_throws DomainError ablowitz_segur_connection(1)
     @test_throws DomainError stokes(PII(0),10,(2,3);radius=1)
 end
 
@@ -40,7 +40,7 @@ end
         x = exp(K(ρ)*log(K(t)))
         @test contains_zero(f.value-x/(1-K(t)*x/(2*(1+ρ)^2))^2)
     end
-    p = ablowitz_segur(3//4)
+    p = ablowitz_segur_connection(3//4)
     a = pii_oscillatory(-48,p.d,p.phase;order=24)
     b = pii_oscillatory(-48,p.d,p.phase;order=32)
     @test contains_zero(a.value-b.value) && radius(a.value) < 1e-30
@@ -67,7 +67,7 @@ end
     s = (K(-3//4),K(3//4),K(0))
     p = pii_waves(s)
     r = pii_wave_state(PII(0),48,p;order=36)
-    a = ablowitz_segur(3//4)
+    a = ablowitz_segur_connection(3//4)
     f = pii_oscillatory(-48,a.d,a.phase;order=40)
     @test contains_zero(r.value-f.value) && contains_zero(r.derivative-f.derivative)
     @test radius(real(r.value)) < 1e-32
@@ -118,9 +118,9 @@ end
 end
 
 @testset "Hastings–McLeod barriers" begin
-    @test_throws DomainError hastings_mcleod(-1)
-    f = hastings_mcleod(-36)
-    g = hastings_mcleod(-36;order=26)
+    @test_throws DomainError hastings_mcleod_left(-1)
+    f = hastings_mcleod_left(-36)
+    g = hastings_mcleod_left(-36;order=26)
     @test contains_zero(f.value-g.value) && contains_zero(f.derivative-g.derivative)
     @test radius(f.derivative)<1e-45
 end

@@ -281,6 +281,13 @@ over or the pole field begins, where they stop to grow. With germs all along the
 came back, and a box of half width 40 was out of reach. From the one at the origin, 80 takes 83,578 charts
 with an inherited error of `8e-15`.
 
+**Solutions known otherwise.** A rational or classical solution can be evaluated anywhere from its closed form, but its neighbours
+leave it by up to nine orders within one chart, so no single germ covers a large box. `Known` is a maker that takes germs from the
+closed form. In a `Dispatch`, growth continues as long as the errors of germs are small and takes a fresh germ where
+they are used up. `pii_rational(20)` on 40 × 40 takes 3408 charts, six of them fresh, and every read is within its stated error of the
+exact solution. The rounding of such a germ has to be stated as its error. Declared as zero, it
+gave reads of the Okamoto solution for `n = 8` that were 1400 times worse than stated.
+
 **Curves of poles.** The poles `x_j(E)` of a family of solutions are analytic in the parameter `E` as long as the
 solution exists, since the zeros of `τ` are simple and never meet. So a pole curve is a chart in `E`: a Chebyshev
 interpolant through the poles of one atlas per node, with the error of its tail, which is singular only where the family is

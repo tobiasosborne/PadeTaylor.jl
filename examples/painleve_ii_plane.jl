@@ -66,8 +66,8 @@ end
 function main(L=20, bits=53)
     T = bits == 53 ? Float64 : BigFloat
     setprecision(BigFloat, max(bits, 256)) do
-        check("Hastings–McLeod", 1, () -> hastings_mcleod(T), L, T)
-        check("Ablowitz–Segur, k = 1/2,", big(1) / 2, () -> ablowitz_segur(1 / 2, T), L, T)
+        check("Hastings–McLeod", 1, () -> hastings_mcleod(; T), L, T)
+        check("Ablowitz–Segur, k = 1/2,", big(1) / 2, () -> ablowitz_segur(1 / 2; T), L, T)
     end
 end
 abspath(PROGRAM_FILE) == @__FILE__() && main(parse.(Int, ARGS)...)

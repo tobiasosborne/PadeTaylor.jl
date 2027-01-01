@@ -1,7 +1,7 @@
 # The Hastings–McLeod and Ablowitz–Segur solutions of Painlevé II in the whole plane.
 
 """
-    hastings_mcleod(T=Float64; tol, kernel)
+    hastings_mcleod(; T=Float64, tol, kernel)
 
 An atlas of the Hastings–McLeod solution of `q″ = xq + 2q³`, the one with `q ~ Ai(x)` as `x → +∞` and
 `q ~ √(-x/2)` as `x → -∞`. It is positive and has no poles on the real line, and `exp(-∫ₛ^∞ (x - s) q(x)² dx)` is the
@@ -15,8 +15,10 @@ sectors `π/3 < |arg x| < 2π/3`.
 
 Continuation along the real line leaves it both ways as `exp(2/3 |x|^(3/2))`. So `q(0)` and `q′(0)` come from one boundary value problem
 between the two conditions, with enough digits to reach the sectors about the line, and these come from the conditions, out to infinity.
+
+[`hastings_mcleod_left`](@ref) encloses the solution far out on the negative axis in ball arithmetic.
 """
-function hastings_mcleod(T::Type = Float64; tol = T === Float64 ? 1e-13 : T(10)^-30, kernel = _kernel(T))
+function hastings_mcleod(; T::Type = Float64, tol = T === Float64 ? 1e-13 : T(10)^-30, kernel = _kernel(T))
     germ_tol, digits = _plane_tolerances(T, tol)
     left = Asymptotic(_PII, -im / sqrt(2), 1 // 2; direction = -1, amplitude = 1 / 2, digits = 2digits)
     line = setprecision(() -> _hastings_mcleod_line(left, digits), BigFloat, ceil(Int, 3.33 * 2digits) + 64)
@@ -24,7 +26,7 @@ function hastings_mcleod(T::Type = Float64; tol = T === Float64 ? 1e-13 : T(10)^
 end
 
 """
-    ablowitz_segur(k, T=Float64; tol, kernel)
+    ablowitz_segur(k; T=Float64, tol, kernel)
 
 An atlas of the Ablowitz–Segur solution of `q″ = xq + 2q³`, the one with `q ~ k Ai(x)` as `x → +∞`, for real `|k| < 1`. On the
 real line it has no poles and oscillates as `x → -∞`. [`cover!`](@ref) grows it over the plane. For `k = ±1` it
@@ -32,8 +34,10 @@ is [`hastings_mcleod`](@ref), and [`pii_airy`](@ref) has `|k| > 1`, with poles o
 
     A = ablowitz_segur(0.5)
     cover!(A, Box(-10.0, 10.0, -10.0, 10.0))
+
+[`ablowitz_segur_connection`](@ref) has the amplitude and the phase of the oscillation at `-∞`.
 """
-function ablowitz_segur(k::Real, T::Type = Float64; tol = T === Float64 ? 1e-13 : T(10)^-30, kernel = _kernel(T))
+function ablowitz_segur(k::Real; T::Type = Float64, tol = T === Float64 ? 1e-13 : T(10)^-30, kernel = _kernel(T))
     0 < abs(k) < 1 || throw(ArgumentError("Ablowitz–Segur solutions have 0 < |k| < 1. Use `hastings_mcleod` or `pii_airy` for the others."))
     germ_tol, digits = _plane_tolerances(T, tol)
     x, g = _airy_state(k, 0.0, digits, ceil(Int, 3.33 * (1.8digits + 20)), 1e-20, T)

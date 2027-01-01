@@ -11,7 +11,7 @@ function compare_hastings()
         liftpath(ODE(PII(0)),BigFloat[0,-36],(f.q,f.dq);
                  punctures=(im,),order=200,tol=big"1e-166").state
     end
-    f = hastings_mcleod(-36)
+    f = hastings_mcleod_left(-36)
     δ = maximum(abs,(BigFloat(f.value),BigFloat(f.derivative)) .- ref)
     err = Float64(max(Nemo.radius(f.value),Nemo.radius(f.derivative)),RoundUp)
     println("Hastings–McLeod at −36    |Δg| = ",Float64(δ),"   radius ",err)

@@ -6,5 +6,5 @@ include("spine.jl")
 include("spinecharts.jl")
 export BorelPlane, borel_atlas, stokes_constant, borel_monodromy
 include("borelplane.jl")
-export Asymptotic, Dispatch
+export Asymptotic, Dispatch, Known
 include("asymptotic.jl")

@@ -1,14 +1,14 @@
-export hastings_mcleod
+export hastings_mcleod_left
 
 """
-    hastings_mcleod(z; order=22, bits=256)
+    hastings_mcleod_left(z; order=22, bits=256)
 
 Enclose the positive Hastings–McLeod solution of PII(0) and its
 derivative on the distant negative ray. For the triple (−1,1,0) the
 two-wave logarithm hits the cut here. This algebraic chart uses
 positivity to control the exponentially small ambiguity. See hastings.md.
 """
-function hastings_mcleod(z;order=22,bits=256)
+function hastings_mcleod_left(z;order=22,bits=256)
     R = Nemo.ArbField(bits)
     x = -R(z)
     x>0 && order>=1 || throw(DomainError((z,order)))

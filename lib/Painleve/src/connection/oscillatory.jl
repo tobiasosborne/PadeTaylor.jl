@@ -70,7 +70,7 @@ end
 
 Enclose (q,q′) on the negative real ray for the PII(0) solution
 with the two real parameters in the cosine convention of
-`ablowitz_segur`. Includes both truncation and rounding via an integral
+`ablowitz_segur_connection`. Includes both truncation and rounding via an integral
 bound on the nonlinear residual. See src/connection/oscillatory.md.
 """
 function pii_oscillatory(z,d,phase;order=48,bits=256)

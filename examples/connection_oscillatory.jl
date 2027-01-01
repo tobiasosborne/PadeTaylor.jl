@@ -4,7 +4,7 @@ import Nemo
 include("oracles/airy_fredholm.jl")
 
 function compare_ray(k,x)
-    p = ablowitz_segur(k)
+    p = ablowitz_segur_connection(k)
     a = pii_oscillatory(x,p.d,p.phase)
     b = pii_oscillatory(x,p.d,p.phase;order=56)
     @assert Nemo.overlaps(a.value,b.value) && Nemo.overlaps(a.derivative,b.derivative)

@@ -382,31 +382,67 @@ end
 _witness(a::InfinityChart, b::Chart{<:Affine}) = _witness(b, a)
 
 """
-    Dispatch(continuation, asymptotic...)
+    Dispatch(continuation, sources...)
 
 Several makers for one atlas (DESIGN.md §3). [`cover!`](@ref) asks the series first, at a point that lies inside the
 region where the series meets the read tolerance, by [`HANDOVER`](@ref PadeTaylor.HANDOVER) units of `t`. Elsewhere it continues
-the solution from germs, and where that is refused it asks the series once more.
+the solution from germs, and where that is refused it asks the series once more. A source may also be a [`Known`](@ref) solution.
 """
-struct Dispatch{C<:Maker,M<:Tuple{Vararg{Asymptotic}}} <: Maker
+struct Dispatch{C<:Maker,M<:Tuple{Vararg{Maker}}} <: Maker
     continuation::C
-    asymptotic::M # one for each sector
+    sources::M # one series for each sector, or a `Known` solution
 end
-Dispatch(c::Maker, ms::Asymptotic...) = Dispatch(c, ms)
+Dispatch(c::Maker, ms::Maker...) = Dispatch(c, ms)
 """The series is asked first where its error is `exp(-HANDOVER)` of the read tolerance."""
 const HANDOVER = 0.25
+const KNOWN_BUDGET = 50
 _continuation(m::Dispatch) = m.continuation
 _series_chart(m, A, w, margin) = nothing
 function _series_chart(m::Dispatch, A, w, margin)
-    for a in m.asymptotic
+    for a in m.sources
         try
-            return makechart(a, A.problem, w; tol=A.tol * A.scale, germ_tol=A.germ_tol * A.scale,
-                             value_scale=A.scale, T=typeof(A.tol), margin)
+            c = _source_chart(a, m.continuation, A, w, margin)
+            isnothing(c) || return c
         catch e
             e isa KernelFailure || rethrow()
         end
     end
     return nothing
+end
+_source_chart(a::Asymptotic, continuation, A, w, margin) =
+    makechart(a, A.problem, w; tol=A.tol * A.scale, germ_tol=A.germ_tol * A.scale, value_scale=A.scale, T=typeof(A.tol), margin)
+
+"""
+    Known(germ)
+
+A maker for a solution that can be evaluated by other means, from a closed form for example: `germ(z)` returns its [`Germ`](@ref)
+at a point, with its error, and throws a `KernelFailure` where it cannot. In a [`Dispatch`](@ref) with a `Continuation`, growth goes on from germs of its own as long as
+their errors stay below `1/$(KNOWN_BUDGET)` of the read tolerance, and then it takes a fresh one. So an atlas of an unstable solution covers any
+box, and the closed form is evaluated only as often as the instability asks for.
+"""
+struct Known{F} <: Maker
+    germ::F
+end
+function _source_chart(a::Known, continuation, A, w, margin)
+    gap, radius = _nearest_disc(A.index, w)
+    T = typeof(A.tol)
+    if margin == HANDOVER # the first time: only where the errors of the neighbours are used up
+        near = touching(A.index, Disc(w, max(gap, zero(gap)) + radius / 2))
+        any(k -> (c = A[A.ids[k]]; chordal_error_at(c, center(c)) <= A.tol * A.scale / KNOWN_BUDGET), near) && return nothing
+    end
+    best = nothing
+    for r in (radius, radius / 4), x in (0, (cispi(k / 3 + 1 / 7) / 2 for k in 0:5)...), m in _degrees(continuation)
+        c = try
+            makechart(m, A.problem, a.germ(Complex{T}(w + r * x)); tol=A.tol * A.scale, germ_tol=A.germ_tol * A.scale, value_scale=A.scale)
+        catch e
+            e isa Union{KernelFailure,UnboundedTail,JetOverflow,SingularGerm} || rethrow()
+            continue
+        end
+        w in c.domain && !_exhausted(A, c) || continue
+        c.domain.radius >= radius / SHRINK && _leads_on(A, m, c) && return c
+        (isnothing(best) || _useful_radius(c) > _useful_radius(best)) && (best = c)
+    end
+    return best
 end
 
 """

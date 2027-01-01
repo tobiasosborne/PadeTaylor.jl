@@ -15,6 +15,8 @@ using PadeTaylor: Series, ODE
 export Equation, PI, PII, PIII, PIV, PV, PVI, parameters, coordinate, label
 export PVISurface, pvi_surface, seams
 export hastings_mcleod, ablowitz_segur, pii_airy_tail, pii_airy, pi_tritronquee, airy_edge, airy_edge_poles, airy_edge_curves
+export pii_rational, piii_rational, piv_hermite, piv_okamoto, pv_rational, pvi_rational
+export pii_classical, piii_classical, piv_classical, pv_classical, pvi_classical
 export Direct, Exponential, Logistic, Modular, modular_forms, turn, locate, speed_at, position, speed, transport, incoordinate, residual
 
 include("equations.jl")
@@ -27,6 +29,7 @@ include("hastings_mcleod.jl")
 include("airy_edge.jl")
 include("rational.jl")
 include("classical.jl")
+include("closed.jl")
 include("connection/spectral.jl")
 include("connection/stokes.jl")
 include("connection/irregular.jl")
