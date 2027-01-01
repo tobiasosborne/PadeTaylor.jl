@@ -243,3 +243,135 @@ logarithmic derivatives have unchanged formal type and no new
 singularities by cancellation of the constant jumps, so the same
 zero-curvature equations hold. This continuation determines the
 products even when they lose the ability to distinguish h.
+
+## The two small algebraic families of PIV
+
+Write q∼c/x on x>0, β=−2c², c≠0 and use the **signed** θ=c/2.
+Keep m=−(1+α)/2, E=exp(−2πim) and set ν=m+θ, A=exp(2πiν).
+The change of the solution from the lateral mean is measured in
+units x^(−2−2m−6θ) exp(−x²). The product formula is
+
+    (P, A−1, 1/A−1, −P/A),
+    P = −E(A−1) cos(2πθ)
+        − i π^(3/2) E exp(iπν) 2^(2+2θ+ν) h / (Γ(1+ν) Γ(1+2θ)).
+
+Here the change of h alters the jump at the regular pole instead
+of the jump through the saddle.
+
+### The three fixed shears
+
+Normalize U∼exp(−x²)x^(−2θ), so the deformation gauge is fixed.
+In the U=1 frame a=−θ+O(x^−2), b=−θ/x+O(x^−3),
+Vₙ=2ν+O(x^−2), and the lower residue entry is O(1/x).
+At η=λ+x fixed we obtain the Weber system with diagonal η,−η
+and off-diagonal 1,2ν. Denote its shears on the same lifted rays
+by wⱼ. Then w₀=W=2^(1−ν)i√π/Γ(−ν), as in the Weber determinant
+above. The half-turn gives w₂=−A W. The entire Weber system has
+product of the four jumps diag(A,1/A), so w₁w₂=A−1,
+w₂w₃=1/A−1.
+
+On the four rays for columns 0 through 4 at the saddle, tilt the
+rightward ray of column 0 slightly upwards and that of column 4
+slightly downwards to keep λ away from zero. The negative real
+ray is on the lift through π. The matching factor for the first
+column, relative to the Weber normalization, is
+
+    exp(−x²/2) (−x)^(−θ),
+
+and its inverse applies to the second column. Indeed the diagonal
+primitive in the overlap is λ²/2+xλ+(m−a) log η+a log λ.
+It agrees with the prescribed formal logarithm at infinity.
+For uniform estimates first remove the constant off-diagonal
+entries by I+[0,−1;Vₙ,0]/(2η). This produces the stated primitive
+and an error O(1/|η|²+1/|xλ|). On these tilted rays
+|λ|≥C(|x|+|η|). For |η|≥|x| remove the remaining off-diagonal
+residue by one further division by ∓2η as above. Hence the error
+integral beyond |η|=M is O(1/M), uniformly as |x|→∞. The inward
+bound followed by compact convergence, then M→∞, proves matching.
+Since a+θ=O(x^−2), its product with log(−x) tends to zero.
+Restoring U gives
+
+    s₁=exp(2πiθ) w₁,   s₂=−exp(2πim) W,   s₃=exp(2πiθ) w₃.
+
+For either lateral solution take x just beyond arg x=±π/4 in
+its neighbouring sector. The vertical through the saddle can
+then be tilted by less than π/4 so that the origin lies to its
+left when oriented upwards. Its two rays, now columns −1 and 1,
+match on the lift through zero. The arguments of −x are arg x∓π,
+so the two lateral s₀ are exp(±2πiθ) W. All these estimates use
+the expansion on proper subsectors of the respective power sectors.
+
+### The variable shear
+
+First take 0<Re θ<1/2 and generic ν. By the three fixed shears
+s₁+s₃+s₁s₂s₃=0. In the frame just before the positive ray the
+monodromy exp(2πimσ₃) J₃⁻¹J₂⁻¹J₁⁻¹J₀⁻¹ is lower triangular,
+with bottom diagonal exp(2πiθ). The second column f on that ray
+therefore has exponent θ. For t=Δs₀, take a ratio of two frames
+as before. Its only jump is I+t f [f₂,−f₁] on the positive ray.
+The ratio is bounded at zero, since there the differing local
+triangular connection factors contribute powers λ^(2θ).
+Use a common conjugation by diag(1/U,1) for the integral equation.
+Its jump perturbation has the extra small factor U.
+
+For λ>0 the second column in the normalized gauge satisfies, in
+the scale ξ=2xλ with x→+∞,
+
+    f₂ ∼ x^(−ν) λ^θ exp(−ξ/2),   f₁/U ∼ −f₂/(2x).
+
+For clarity, multiply its first row by x before taking the limit.
+The limiting ξ-system has diagonal 1/2−θ/ξ and its negative, upper
+entry 1/2−θ/ξ and zero lower entry. The recessive vector has the
+constant ratio −1/2. For the matching at large ξ use the first
+off-diagonal change as above with the additional upper term
+−b/(2ηλ) and lower term equal to the lower residue divided by
+2ηλ. In the row-scaled system the first upper change is bounded,
+the lower O(x^−2), and the inverse exists for large x, ξ≥M≥1.
+The derivative of the first upper change need not be small in
+integral. Its effect on the recessive vector is small since it
+is off-diagonal and its convolution has the damping factor
+exp(−(ξ_outer−ξ_inner)). More explicitly the diagonal errors
+are O(1/|η|²+1/(xλη)+1/(x²λ²)) in λ and have integral
+O(1/x+1/M). In ξ the off-diagonal errors are O(1/x²+1/ξ²);
+the lower entry has integral O(1/x+1/M). Removing the diagonal
+scalar leaves a bounded inward propagator with exponential damping
+in the upper entry for M large. Variation of constants gives
+uniform matching to the recessive vector and a polynomial times
+exp(−ξ/2) majorant after extracting x^(−ν−θ). At ξ≤1 the
+Frobenius series with exponent θ bounds the rescaled solution
+by C ξ^Re θ, using its bounded value at 1. This proves convergence
+of the moments by domination.
+
+Thus the same Cauchy projection estimate, extended by zero to the
+negative ray, gives
+
+    ΔU ∼ −t/(πi) ∫₀^∞ f₁² dλ
+       ∼ −t U² x^(−2ν) Γ(1+2θ) / (4πi x² (2x)^(1+2θ)).
+
+Integrating Δq from x to infinity gives ΔU/U to first order by the
+deformation equation. Equivalently compare with the Gaussian tail
+of the decaying variational solution. Its power follows by inserting
+q=c/x+O(x^−3) in the variational equation through constant order
+in the potential. Hence t=−iπ 2^(2+2θ) Δh/Γ(1+2θ). Multiply
+by s₁ and use gamma reflection to obtain the displayed slope.
+The mean of the two lateral s₀ gives its constant term.
+
+The identity extends in the parameters wherever the family is
+defined by its two lateral germs and one exponential. For local
+analytic dependence use the same contraction on the adjacent
+oscillatory rays as above, factoring c/x from the solution to
+keep its reciprocal regular. On the central ray the difference
+from a lateral solution solves the variational equation plus a
+quadratic analytic remainder. After taking out the decaying
+exponential and its power, the scalar equation in t=x² is
+v″−(2+O(1/t))v′=O(1/t²)v+O(poly(t)exp(−t))v² for bounded v
+and v′ (the quadratic term may also involve v′). Integrate first
+with the decaying backward kernel for v′ and then from the
+prescribed v(∞). In sup(|v|+t|v′|) the linear correction and
+the local Lipschitz bound of the nonlinear term are O(1/T)
+for t≥T on any fixed parameter compact with c≠0. The coefficient
+of the exponentially small difference of the two lateral
+solutions is holomorphic as well, by the same variational
+equation for their difference with the averaged linearization.
+This justifies continuation even at vanishing reciprocal gamma
+factors. The inverse requires a nonzero slope.

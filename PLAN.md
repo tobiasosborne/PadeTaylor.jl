@@ -96,7 +96,8 @@ makes them harder.
 | K18 | Critical charts on spirals with Re σ = 0 and 1 | `examples/connection_oblique.jl`, Picard ℘ | VI traces ±3, 32 and 48 turns. At 1e-72 and 1e-96 the interval comparison gives relative difference ≤5.97e-74. |
 | K19 | First complex pole strings for I through V and paired pole discs for V and VI | `examples/connection_strings.jl`, `examples/connection_pole_pairs.jl` | Cell 1000, I double and III, IV simple within 7.72e-50. Both split V poles in a single disc within 7.43e-44 each. The same maker from regular V and VI germs near z=2 encloses four locations within 6.82e-77 each, checked with separate residue charts. |
 | K20 | Lateral matching of the PII positive square-root family | `examples/connection_left_tronquee.jl`, spectral read of independent lateral atlases | At α=1/3 and −1/6, including a complex amplitude, maximum difference 5.71e-67. `pii_left_stokes` and `pii_left_amplitude` use the two Kapaev boundary formulae. |
-| K21 | PIV tronquée with q ∼ −2x, both directions between h and the invariant products | `examples/connection_piv_tronquee.jl`, spectral read and saddle/Kummer formula | At (α,β,h)=(1/3,−2/9,1/5), (−1/6,1/7,i/4) the first-product slope agrees to 3e-32 relative with the default atlas. |
+| K21 | PIV tronquée with q ∼ −2x, both directions between h and the invariant products | `examples/connection_piv_tronquee.jl`, spectral read and saddle/Kummer formula | At (α,β,h)=(1/3,−2/9,1/5), (−1/6,1/7,i/4) all four products agree within 3.32e-68 on the 256-bit atlas. |
+| K22 | PIV signed c/x tronquées, both directions between h and the invariant products | `examples/connection_piv_small.jl`, Weber matching and spectral read | At α=1/4, c=1/3, h=1/5 the four predicted products agree within 1.38e-66 at 256 bits. |
 
 ## S: the science the package is for
 

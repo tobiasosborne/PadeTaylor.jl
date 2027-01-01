@@ -163,3 +163,13 @@ end
     @test all(contains_zero,piv_tronquee_products(-1,0,h))
     @test_throws DomainError piv_tronquee_amplitude(-1,0,P)
 end
+
+@testset "Signed small PIV branches" begin
+    h = 2//7+im//9
+    for c in (1//3,-1//3)
+        p = piv_small_products(1//4,c,h)
+        @test contains_zero(piv_small_amplitude(1//4,c,p)-h)
+        @test contains_zero(p[1]*p[3]-p[2]*p[4])
+    end
+    @test all(contains_zero,piv_small_products(2,1,0))
+end

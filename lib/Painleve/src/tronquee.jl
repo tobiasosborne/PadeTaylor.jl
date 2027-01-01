@@ -179,7 +179,7 @@ An atlas of a tronquée solution of Painlevé IV, `u″ = u′²/2u + 3u³/2 + 4
 
 - `c = -2`: `u ~ -2z` as `z → +∞`, where the solutions differ by multiples of `z^(-2α) exp(-z²)`. See [`piv_tronquee_products`](@ref),
 - `c = -2//3`: `u ~ -2z/3` along `arg z = π/4`, where they differ by `exp(-|z|²/√3)`,
-- `c = ±√(-β/2)`, `power = -1`: `u ~ c/z` as `z → +∞`, with `exp(-z²)`, for `β ≠ 0`.
+- `c = ±√(-β/2)`, `power = -1`: `u ~ c/z` as `z → +∞`, with `exp(-z²)`, for `β ≠ 0`. See [`piv_small_products`](@ref).
 
 `h` is the multiple, measured from the mean of two tritronquées as in [`tronquee`](@ref). There are no poles far out within `π/4` of the ray.
 

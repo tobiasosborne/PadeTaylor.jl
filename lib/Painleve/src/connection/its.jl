@@ -68,3 +68,40 @@ function piv_tronquee_amplitude(α,β,products;bits=256)
     all(Nemo.contains_zero,(b,c,a+f-2p)) || throw(DomainError(products,"Inconsistent PIV products"))
     return (a-f)/(2d)
 end
+
+export piv_small_products, piv_small_amplitude
+
+function _piv_small_parameters(α,c,bits)
+    K = Nemo.AcbField(bits)
+    i = K(im)
+    m,θ = -(1+K(α))/2,K(c)/2
+    Nemo.contains_zero(θ) && throw(DomainError(c,"Require c≠0"))
+    π₁,ν = _pi(m),m+θ
+    E = exp(-2i*π₁*m)
+    a = exp(2i*π₁*ν)
+    d = -i*π₁*sqrt(π₁)*E*exp((2+2θ+ν)*log(K(2))+i*π₁*ν)*Nemo.rgamma(1+ν)*Nemo.rgamma(1+2θ)
+    return a,-E*(a-1)*cospi(2θ),d
+end
+
+"""
+    piv_small_products(α, c, h; bits=256)
+
+The four invariant Stokes products for PIV(α,−2c²), q ∼ c/x
+at +∞ with c ≠ 0. Use the same signed c and amplitude h as in
+`piv_tronquee(α,-2c^2,h;c,power=-1)`. See its.md.
+"""
+function piv_small_products(α,c,h;bits=256)
+    a,p,d = _piv_small_parameters(α,c,bits)
+    b = p+d*parent(a)(h)
+    return b,a-1,inv(a)-1,-b/a
+end
+
+"""Recover the amplitude on the signed c/x branch from invariant products."""
+function piv_small_amplitude(α,c,products;bits=256)
+    a,p,d = _piv_small_parameters(α,c,bits)
+    u,v,w,t = parent(a).(products)
+    Nemo.contains_zero(d) && throw(DomainError(d,"The products do not resolve this amplitude"))
+    all(Nemo.contains_zero,(v-a+1,w-inv(a)+1,t+u/a)) ||
+        throw(DomainError(products,"Inconsistent PIV products"))
+    return (u-p)/d
+end
