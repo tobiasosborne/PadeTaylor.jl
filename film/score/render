@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+if [[ ${1:-} != --inside ]]; then
+    exec scripts/cap film/score/render --inside
+fi
+cache="$HOME/.cache/padetaylor-film"
+mkdir -p "$cache" film/build
+uv=${UV:-$(command -v uv || echo "$HOME/.local/bin/uv")}
+if [[ ! -x "$cache/venv/bin/python" ]]; then
+    "$uv" venv --python 3.12 "$cache/venv"
+fi
+"$uv" pip install --quiet --python "$cache/venv" --only-binary=:all: \
+    numpy==2.6.0 scipy==1.18.1 soundfile==0.14.0 mido==1.3.3 pyloudnorm==0.2.0
+"$cache/venv/bin/python" film/score/samples.py
+exec "$cache/venv/bin/python" film/score/mix.py

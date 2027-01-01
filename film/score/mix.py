@@ -1,0 +1,174 @@
+"""A small stereo sampler and a two-channel room for Le point."""
+from functools import lru_cache
+
+import numpy as np
+import pyloudnorm
+import soundfile as sf
+from scipy import signal, ndimage
+
+import score
+from samples import CACHE, LAYERS, ORCHESTRA, piano_path
+
+SR = 48000
+WAV = score.HERE.parent/"build/score.wav"
+# At velocity 80, relative to the grand. Position from conductor's seat.
+DESK = {          # dB, pan, release to -60 dB
+    "piano":     (  0,     0, .32),
+    "harp":      ( -6,  -.38, .81),
+    "violin":    ( -8,  -.39, .32),
+    "viola":     (-10,   .11, .33),
+    "cello":     ( -9,   .35, .37),
+    "tremolo":   (-11,  -.26, .27),
+    "glock":     (-10,   .29, 1.4),
+    "timpani":   ( -4,   .12, 1.25),
+}
+STRINGS = {"violin", "viola", "tremolo", "cello"}
+
+
+def db(value):
+    return 10**(value/20)
+
+
+@lru_cache(None)
+def source(part, root, layer):
+    if part == "piano":
+        path = piano_path(root, layer)
+    else:
+        pattern, keys = ORCHESTRA[part]
+        path = CACHE/"vsco"/pattern.format(keys[root])
+    a, rate = sf.read(path, frames=5*SR, dtype="float32", always_2d=True)
+    # Differences between libraries include octave numbering, pre-roll,
+    # and more than 30 dB of level. Measure each take once, before shifting.
+    block = rate//1000
+    early = a[:rate//block*block]
+    level = np.sqrt(np.mean(early.reshape(-1, block*a.shape[1])**2, axis=1))
+    start = np.argmax(level > level.max()*(.23 if part in STRINGS else .09))
+    a = a[max(0,start-3)*block:].copy()
+    a *= 1/np.sqrt(np.mean(a[:int(rate*.32)]**2))
+    if a.shape[1] == 1:
+        a = np.repeat(a,2,axis=1)
+    return a, rate
+
+
+@lru_cache(None)
+def shifted(part, key, layer):
+    if part == "piano":
+        root = 3*round(key/3)
+    else:
+        root = min(ORCHESTRA[part][1], key=lambda k: abs(k-key))
+    raw, rate = source(part,root,layer)
+    # Compensate for the two different tuning references of the mallets
+    # and the plucked strings. Retain the piano's stretch and bow vibrato.
+    correction = {"harp": .08, "glock": -.12}.get(part,0)
+    ratio = (rate/SR)*2**((key-root+correction)/12)
+    # Cubic interpolation. Roll off the top octave before pitching up.
+    if ratio > 1:
+        raw = signal.sosfilt(signal.butter(4, .94/ratio, output="sos"),raw,axis=0)
+    p = np.arange(1, len(raw)-2, ratio)
+    i = p.astype(np.int32)
+    f = (p-i).astype("float32")[:,None]
+    a,b,c,d = raw[i-1],raw[i],raw[i+1],raw[i+2]
+    return (b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)))).astype("float32")
+
+
+def sample(note, rng):
+    part, key, v = note.part, note.key, note.velocity
+    gain, pan, release = DESK[part]
+    layer = 0
+    length = note.length
+    if part == "piano":
+        layer = min(LAYERS, key=lambda x: abs(x-(v/8+.5)))
+        pan = np.clip((key-63)/110,-.25,.25)
+        # Depress the damper pedal before key release. High strings ring
+        # freely and the bass takes appreciably longer to stop.
+        for (down,_), (up,_) in zip(score.pedal[::2],score.pedal[1::2]):
+            if down <= note.time+length < up:
+                length = up-note.time
+                break
+        release = .24 + max(0,55-key)*.010 + max(0,key-79)*.049
+        if note.time < 4:
+            release = min(release, .11+length*.6)
+        gain += np.clip((60-key)*.115,-4,2) - max(0,key-84)*.28
+    a = shifted(part,key,layer)
+    # Tiny differences between strikes keep repeated hammers out of phase.
+    start = rng.integers(0,43)
+    a = a[start:start+round((length+release)*SR)]
+    t = np.arange(len(a))/SR
+    duration = .012 if part in STRINGS else .0012
+    env = np.sin(np.minimum(1,t/duration)*(np.pi/2))**2
+    env *= np.exp(-6.91*np.maximum(0,(t-length)/release))
+    if part in STRINGS:
+        env *= .82+.28*np.sin(np.minimum(1,t/length)*np.pi)
+    env *= db(gain)*(v/80)**1.68
+    return a*env[:,None]*np.sqrt([1-pan,1+pan])
+
+
+def room():
+    # Image reflections, followed by a diffuse tail whose treble dies
+    # sooner than the low mids. Independent left and right realizations.
+    rng = np.random.default_rng(177)
+    t = np.arange(round(2.6*SR))/SR
+    ir = np.zeros((len(t),2))
+    for ch in range(2):
+        white = rng.normal(size=len(t))
+        mid = signal.sosfilt(signal.butter(2,3400,fs=SR,output="sos"),white)
+        bass = signal.sosfilt(signal.butter(2,650,fs=SR,output="sos"),white)
+        tail = (white*np.exp(-6.91*t/1.04) + 1.7*mid*np.exp(-6.91*t/1.78)
+                + 2.2*bass*np.exp(-6.91*t/2.28))
+        tail *= np.clip((t-.028)/.048,0,1)
+        ir[:,ch] = tail*(.32/np.linalg.norm(tail))
+        for ms, gain in [(16,.13),(24,-.11),(31,.09),(44,.08),(53,-.075),(67,.06),(83,.05)]:
+            ir[round((ms+rng.uniform(-2.2,2.2))*SR/1000),ch] += gain
+    return ir
+
+
+def perform():
+    rng = np.random.default_rng(669432)
+    ir = room()
+    mix = np.zeros((60*SR,2))
+    for first,last in [(0,4),(4,56),(56,60)]:
+        dry = np.zeros(((last-first)*SR,2))
+        send = np.zeros_like(dry)
+        for n in score.notes:
+            if not first <= n.time < last or n.length == 0:
+                continue
+            offset = round((n.time-first)*SR)
+            a = sample(n,rng)[:len(dry)-offset]
+            dry[offset:offset+len(a)] += a
+            send[offset:offset+len(a)] += a*(.96 if n.part=="piano" else 1.33)
+        wet = signal.oaconvolve(.74*send+.26*send[:,::-1], ir, axes=0)
+        dry += wet[:len(dry)]
+        if last == 60:
+            # Wrap the returning D's room tone under the next hammer.
+            mix[:len(wet)-len(dry)] += wet[len(dry):]
+        else:
+            # Cut even the hall at the frame. Only a sub-frame de-click.
+            dry[-144:] *= np.cos(np.linspace(0,np.pi/2,144))[:,None]**2
+        mix[first*SR:last*SR] += dry
+    return mix
+
+
+def master(mix):
+    # Linked look-ahead peak reduction. Only touch the crests. Iterate on
+    # the gated loudness because peak reduction also changes the gate.
+    meter = pyloudnorm.Meter(SR)
+    target = -14
+    level = meter.integrated_loudness(mix)
+    for _ in range(4):
+        mix *= db(target-level)
+        peak = np.max(abs(mix),axis=1)
+        guard = ndimage.maximum_filter1d(peak, size=round(.018*SR))
+        gain = np.minimum(1,db(-1.32)/np.maximum(guard,1e-8))
+        gain = ndimage.uniform_filter1d(gain,size=round(.015*SR))
+        mix *= gain[:,None]
+        level = meter.integrated_loudness(mix)
+        if abs(target-level) < .06:
+            break
+    return mix
+
+
+if __name__ == "__main__":
+    score.midi()
+    mix = master(perform())
+    sf.write(WAV,mix,SR,subtype="PCM_24")
+    print(f"{WAV}  {len(mix)/SR:.3f} s")

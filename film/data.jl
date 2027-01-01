@@ -1,15 +1,18 @@
 # What the film shows, computed by the package, as files for film/film.js.
 #
-#     PT_CAP_THREADS=58 scripts/cap julia --project=. film/data.jl [half width]
+#     PT_CAP_THREADS=58 scripts/cap julia --project=. film/data.jl plane [half width]    # three minutes
+#     scripts/cap julia --project=. film/data.jl pole                                    # the rest, half a minute
 #
 # film/data/solver.json    a Dormand–Prince 5(4) integrator with step control, run along the real axis into the first pole
-# film/data/taylor.json    the jet of the same solution at 0, as the package computes it, and the chart made of that jet
+# film/data/taylor.json    the jet of the same solution at 0
+# film/data/chart.bin      the chart that the package makes from that jet, in the format of plane.bin
 # film/data/plane.bin      the tritronquée on 600 × 600: every chart in the order in which it was computed, in Float32
 # film/data/plane.json     the counts
 # film/data/poles.bin      its poles, Float32 (re, im)
 using PadeTaylor, Printf
 using PadeTaylor: Model, AsymptoticSum, homogeneous
-const HALF = length(ARGS) > 0 ? parse(Float64, ARGS[1]) : 300.0
+const WHAT = length(ARGS) > 0 ? ARGS[1] : error("plane or pole")
+const HALF = WHAT == "pole" ? 4.0 : length(ARGS) > 1 ? parse(Float64, ARGS[2]) : 300.0
 const OUT = mkpath(joinpath(@__DIR__, "data"))
 
 equation = ODE((z, u, p) -> 6u^2 - z; order=2)
@@ -37,15 +40,18 @@ function charts(A)
     parent(c) = hasproperty(c.provenance, :parent) ? get(place, c.provenance.parent, 0) : 0
     return v, [parent(A[id]) - 1 for id in A.ids], count(id -> A[id].approximant isa AsymptoticSum, A.ids)
 end
-v, parents, series = charts(A)
-write(joinpath(OUT, "plane.bin"), v)
-write(joinpath(OUT, "poles.bin"), Float32[x for p in ps for x in reim(p.location)])
-open(joinpath(OUT, "plane.json"), "w") do io
-    @printf(io, "{\"half\":%g,\"charts\":%d,\"series\":%d,\"poles\":%d,\"seconds\":%.1f,\"parents\":[%s]}", HALF, length(A.index.discs), series,
-        length(ps), t, join(parents[1:min(end, 4000)], ","))
+if WHAT == "plane"
+    v, parents, series = charts(A)
+    write(joinpath(OUT, "plane.bin"), v)
+    write(joinpath(OUT, "poles.bin"), Float32[x for p in ps for x in reim(p.location)])
+    open(joinpath(OUT, "plane.json"), "w") do io
+        @printf(io, "{\"half\":%g,\"charts\":%d,\"series\":%d,\"poles\":%d,\"seconds\":%.1f,\"parents\":[%s]}", HALF, length(A.index.discs), series,
+            length(ps), t, join(parents[1:min(end, 4000)], ","))
+    end
+    exit()
 end
 
-# ---- the solver. u, u′ at the start are read from the atlas, and then it is on its own.
+# ---- the solver, as rows x, u and the slope towards the pole. u, u′ at the start are read from the atlas, and then it is on its own.
 const C = ((1 // 5,), (3 // 40, 9 // 40), (44 // 45, -56 // 15, 32 // 9), (19372 // 6561, -25360 // 2187, 64448 // 6561, -212 // 729),
     (9017 // 3168, -355 // 33, 46732 // 5247, 49 // 176, -5103 // 18656), (35 // 384, 0, 500 // 1113, 125 // 192, -2187 // 6784, 11 // 84))
 const N5 = (0, 1 // 5, 3 // 10, 4 // 5, 8 // 9, 1, 1)
@@ -78,7 +84,7 @@ open(joinpath(OUT, "solver.json"), "w") do io
         steps, why = dopri((x, y) -> (y[2], 6y[1]^2 - x), start, (real(A(complex(start))), derivative(complex(start))), -1; rtol, atol=rtol)
         @printf("solver from %g, rtol %g: %d steps, stops at %.12f (pole %.12f): %s\n", start, rtol, length(steps), steps[end][1], first_pole, why)
         n > 1 && print(io, ",")
-        print(io, "{\"start\":", start, ",\"rtol\":", rtol, ",\"why\":\"", why, "\",\"steps\":[", join(("[$(s[1]),$(s[2])]" for s in steps), ","), "]}")
+        print(io, "{\"start\":", start, ",\"rtol\":", rtol, ",\"why\":\"", why, "\",\"steps\":[", join(("[$(s[1]),$(s[2]),$(-s[3])]" for s in steps), ","), "]}")
     end
     print(io, "]}")
 end
@@ -95,3 +101,8 @@ open(joinpath(OUT, "taylor.json"), "w") do io
     print(io, "{\"jet\":[", join(jet, ","), "]}")
 end
 println("jet: ratio gives the radius ", abs(jet[79] / jet[80]) * 80 / 79, ", |pole| = ", abs(first_pole))
+
+# the chart that the package makes from that jet
+B = Atlas(equation, Germ(0.0im, ComplexF64.((jet[1], jet[2]))); tol=1e-6, kernel=PadeKernel(24, 24))
+write(joinpath(OUT, "chart.bin"), vcat(Float32[1], first(charts(B))[2:end]))
+@printf("the chart about 0: read radius %.3f, its pole at %.13f\n", B.index.discs[1].radius, real(first(poles(B)).location))

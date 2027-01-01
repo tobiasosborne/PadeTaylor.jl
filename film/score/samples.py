@@ -24,7 +24,7 @@ ORCHESTRA = {
               69:"A4",72:"C5",76:"E5",79:"G5",83:"B5"}),
     "glock": ("Percussion/Glock/glock_medium_{}.wav",
               {79:"G4",84:"C5",91:"G5",96:"C6"}),
-    "timpani": ("Percussion/Timpani/Timpani{}_Hit_v3_rr1_Sum.wav", {38:1,43:2,48:3}),
+    "timpani": ("Percussion/Timpani/Timpani{}_Hit_v3_rr1_Sum.wav", {41.45:1,46.85:2,49.45:3}),
 }
 
 
@@ -32,10 +32,11 @@ def download(url, dest):
     if dest.exists():
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=dest.parent) as tmp:
+    with tempfile.TemporaryDirectory(dir=dest.parent) as folder:
+        tmp = Path(folder)/dest.name
         subprocess.run(["curl", "--http1.1", "-fsSL", "--retry", "4", "--retry-all-errors",
-                        "--max-time", "120", url, "-o", tmp.name], check=True)
-        dest.write_bytes(tmp.read())
+                        "--max-time", "120", url, "-o", str(tmp)], check=True)
+        tmp.replace(dest)
     return dest
 
 

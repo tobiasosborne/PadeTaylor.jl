@@ -203,6 +203,6 @@ film_sheets() = unique(w -> w.letters, [Painleve._words(4); [SheetWord(repeat(l,
 surface_case === :piii_turns && surface_strip(surface_case, 3, 2.5, 3)
 surface_case === :pv_turns && surface_strip(surface_case, 5, 3.0, 3)
 surface_case === :pvi_disc && surface_disc(surface_case)
-surface_case === :pvi_sheets && surface_disc(surface_case; words=film_sheets(), height=3) # for film/, not for a web page
+surface_case === :pvi_sheets && surface_disc(surface_case; words=film_sheets(), height=5) # for film/, not for a web page
 surface_case === :pvi_octahedral && surface_stack(surface_case, :octahedral, "Painlevé VI, (α, β, γ, δ) = (1/72, −1/72, 1/8, 11/72): the octahedral solution, all branches")
 surface_case === :pvi_klein && surface_stack(surface_case, :klein, "Painlevé VI, (α, β, γ, δ) = (9/98, −2/49, 2/49, 45/98): Klein’s solution, all branches")

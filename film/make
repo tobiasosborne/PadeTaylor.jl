@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# The film, from the atlases to one mp4:  film/make [draft|final] [out.mp4]
+#
+# Needs the data of film/data.jl and web/export_surface.jl (film/README.md), Chrome, Node 22 and ffmpeg. draft: one sample a pixel.
+# final: 2 × 2 samples. Frames are drawn in parallel, two seconds to a process. ONLY="18 20" draws again only the pieces that start at
+# these seconds and keeps the rest.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mode=${1:-draft} ss=1; [[ $mode == final ]] && ss=2
+out=${2:-film/build/padetaylor-$mode.mp4} frames=film/build/$mode
+render=${RENDER:-$HOME/.claude/skills/design-package/scripts/render.mjs}
+python3 film/cues.py > /dev/null
+[[ -f film/build/score.wav ]] || film/score/render
+mkdir -p "$frames"
+piece() { # start in seconds
+    local dir=$frames/$(printf %02d "$1")
+    rm -rf "$dir"
+    node "$render" frames film/film.html "$dir" --from "$1" --seconds 2 --fps 30 --w 1080 --h 1920 --query "ss=$ss" \
+        --do 'while (!window.filmReady) await new Promise(r => setTimeout(r, 50))' > "$dir.log" 2>&1 || { echo "the piece at $1 s failed:"; cat "$dir.log"; exit 1; }
+}
+export -f piece; export frames ss render
+# the heaviest pieces first
+echo ${ONLY:-26 24 22 20 18 34 36 38 30 32 28 14 16 54 52 50 40 42 44 46 48 10 12 6 8 0 2 4 56 58} | tr ' ' '\n' | scripts/cap xargs -P "${JOBS:-22}" -I{} bash -c 'piece {}'
+for s in $(seq 0 2 58); do for i in $(seq 0 59); do printf "file '%s'\nduration 0.0333333333\n" "$PWD/$frames/$(printf %02d "$s")/$(printf %05d "$i").png"; done; done > "$frames/list.txt"
+scripts/cap ffmpeg -v error -y -r 30 -f concat -safe 0 -i "$frames/list.txt" -i film/build/score.wav -map 0:v -map 1:a -r 30 -frames:v 1800 -c:v libx264 -preset slow -crf "$([[ $mode == final ]] && echo 15 || echo 20)" \
+    -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a aac -b:a 256k -ar 48000 -t 60 -movflags +faststart "$out"
+ffmpeg -hide_banner -i "$out" 2>&1 | grep -E "Duration|Stream"

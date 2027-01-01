@@ -69,6 +69,9 @@ is kept with the launch design work and not on `main`. No grafts.
 
 - **R55** A surface with many sheets is drawn over the coordinate that makes it single-valued. The sides between sheets are ink lines of 3 px, which stand in for the graticule. On a disc heights and lines shrink with the tiles. Where no sheet was computed the page shows through, and only hairlines go on, until they are too dense to tell apart. `sea.surface` with `HOST` ← R50, need: a picture of an unbounded surface has to say where it ends
 - **R56** Branches stacked over the plane of z: Re u is the height, Im u has the seven tints, with zero in the middle one, and the red line keeps its meaning. This is the one picture where a tint is not |u|, so its key says so. `sheet.sides` ← R22, R23
+- **R57** The camera of a film stands, or it moves at a constant speed, a constant rate of zoom or a constant rate of turning from one barline of the score to the next. A cut falls on a barline. ← R53
+- **R58** The ground of a film is soot, and soot is also what no chart has reached. Land and sea keep the inks of the day, so that the light comes with the charts. ← R26, R55
+- **R59** Words in a film: Work Sans 650 at 92 px on a frame 1080 px wide, sentence case with a full stop, six at most, at the left on bare soot or on land and never on the sea. They stand clear of the right 120 px and the last 400 px, where the apps put their buttons. ← R1, R10, owner: "No more than 6 words"
 
 ## Voice
 
