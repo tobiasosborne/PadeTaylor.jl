@@ -175,7 +175,8 @@ function _level_radius(p::SphereProfile, x, limit)
             hi, fhi = r, y
             lo > 0 && break
             r /= S(1.15)
-            iszero(r) && return r
+            # The estimate at the centre is the tolerance itself, up to rounding. The least float over 1.15 is itself.
+            r > eps(S) * e.h || return zero(S)
         end
         y = _rim(p, r)
     end

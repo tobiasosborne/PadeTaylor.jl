@@ -23,3 +23,15 @@
     @test_throws ErrorException enclose_crossing(0,-2)
     @test_throws ArgumentError enclose_crossing(0,-2; radius=0)
 end
+
+@testset "Far down and off the real axis" begin
+    setprecision(Arb, 160) do
+        # A long interval: the error bound of the quadrature has to adapt its contour
+        z = airy_crossing(1, -26.56166; rule=AiryRule(210), steps=4)
+        @test enclose_crossing(1, z; radius=1//big(10)^30, n=190, endpoint=20).level == 30
+        # Analytic in E: real on the real axis, and Cauchy's mean value
+        w = [airy_crossing(1 + 0.5cispi(k / 8), -1.2458; steps=6) for k in 0:15]
+        m = sum(w) / 16
+        @test abs(ComplexF64(m) - Float64(airy_crossing(1, -1.2458; steps=6))) < 1e-12
+    end
+end

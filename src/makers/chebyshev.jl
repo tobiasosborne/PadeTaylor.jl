@@ -69,6 +69,41 @@ struct ChebyshevSpine{T,R} <: Approximant
     profile::SpineProfile{R}
 end
 errorprofile(a::ChebyshevSpine) = a.profile
+
+"""
+    chebyshev_nodes(a, b, n)
+
+The `n` points of the segment from `a` to `b` at which [`ChebyshevSpine`](@ref) takes its values.
+"""
+function chebyshev_nodes(a::Number, b::Number, n::Integer)
+    m, h = float(a + b) / 2, float(b - a) / 2
+    return [m + h * cospi(oftype(real(m), 2i - 1) / 2n) for i in 1:n]
+end
+
+"""
+    ChebyshevSpine(values, a, b; error=0)
+
+The interpolant of an analytic function from its values at `chebyshev_nodes(a, b, length(values))`, each
+known to `error`. Its profile continues the observed geometric decay of the coefficients, and counts what is
+omitted twice, since it is also folded back into the coefficients kept. Make it readable with `makechart(a; tol)`.
+"""
+function ChebyshevSpine(values::AbstractVector{V}, a::Number, b::Number; error=0) where {V}
+    n = length(values)
+    n >= 16 || throw(ArgumentError("Take at least sixteen values."))
+    T = float(promote_type(V, typeof(a), typeof(b)))
+    R = real(T)
+    cosines = [cospi(R(j) / 2n) for j in 0:(4n - 1)]
+    c = [sum(i -> values[i] * cosines[mod(k * (2i - 1), 4n) + 1], 1:n) * 2 / R(n) for k in 0:(n - 1)]
+    c[1] /= 2
+    rounding = 2n * R(error) + eps(R) * sum(k -> (4k^2 + 8) * abs(c[k]), 1:n)
+    # The decay over the second half of the coefficients above the rounding, between the largest of eight at either end
+    m = max(16, something(findlast(x -> abs(x) > rounding / n, c), 1))
+    size, tail = maximum(abs, @view c[(m ÷ 2 - 7):(m ÷ 2)]), maximum(abs, @view c[(m - 7):m])
+    ρ = clamp(iszero(tail) ? R(2) : (size / tail)^(one(R) / (m - m ÷ 2)), R(1.01), R(8))
+    omitted = maximum(k -> abs(c[k]) * ρ^(k - 1 - n), (m - m ÷ 4):m)
+    return ChebyshevSpine(T((a + b) / 2), T((b - a) / 2), convert(Vector{T}, c),
+                          SpineProfile(2omitted, rounding, ρ, n - 1, 1))
+end
 singularities(::ChebyshevSpine) = ()
 function read_domain(a::ChebyshevSpine, tol)
     ρ = _spine_level(a.profile, tol)

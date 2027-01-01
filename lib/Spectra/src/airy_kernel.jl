@@ -90,13 +90,14 @@ end
     airy_crossing(E, seed; rule=AiryRule(88), span=18-real(seed), steps=4)
 
 Refine a simple zero of the finite Nyström determinant by Newton's method.
-The seed may be real or complex. The span is held fixed during iteration.
+The seed and E may be real or complex. The span is held fixed during iteration.
 Check the returned estimate by changing the quadrature or, on the real
 line, with [`enclose_crossing`](@ref).
 """
-function airy_crossing(E::Real, seed; rule=AiryRule(88), span=18-real(seed), steps::Integer=4)
+function airy_crossing(E::Number, seed; rule=AiryRule(88), span=18-real(seed), steps::Integer=4)
     isfinite(E) && steps > 0 || throw(ArgumentError("Use finite E and positive steps."))
-    t = inv(1 + exp(Arb(E)))
+    seed = E isa Real ? seed : complex(seed)
+    t = inv(1 + exp(E isa Real ? Arb(E) : Acb(E)))
     T = seed isa Real ? Arb : Acb
     s = T(seed)
     for j in 1:steps
@@ -132,12 +133,22 @@ function _airy_quadrature_error(s::Arb, b::Arb, n)
     tail = exp(-4b*sqrt(b)/3)/(16π₀*b*sqrt(b)) # c = √b on [b,∞)
     a, m = (b-s)/2, (b+s)/2
     # On a Bernstein ellipse z=m+X cos(t)+iY sin(t), maximize
-    # -2cX u + q(1-u²) over |u|≤1. Any c>0 and ρ>1 suffice.
-    c, ρ = Arb(2), Arb(3)
-    X, Y = a*(ρ+inv(ρ))/2, a*(ρ-inv(ρ))/2
-    q = Y^2/(2c)
-    u = min(c*X/q, Arb(1))
-    M = exp(2c^3/3-2c*m+2c*X*u+q*(1-u^2))/(8π₀*c^2)
+    # -2cX u + q(1-u²) over |u|≤1. Any c>0 and ρ>1 suffice, so take
+    # the best of a grid, found in double precision.
+    function parts(c, ρ, a, m)
+        X, Y = a*(ρ+inv(ρ))/2, a*(ρ-inv(ρ))/2
+        q = Y^2/(2c)
+        u = min(c*X/q, one(q))
+        return 2c^3/3-2c*m+2c*X*u+q*(1-u^2), 8oftype(q, π)*c^2
+    end
+    function size(c, ρ)
+        e, d = parts(c, ρ, Float64(a), Float64(m))
+        return e - log(d) - 2n*log(ρ) - log(1-inv(ρ))
+    end
+    c, ρ = argmin(x -> size(x...), Iterators.product(2.0 .^ (-4:0.25:3), 1 .+ 2.0 .^ (-7:0.125:2)))
+    c, ρ = Arb(c), Arb(ρ)
+    e, d = parts(c, ρ, a, m)
+    M = exp(e)/d
     # Chebyshev coefficients ≤ 2M ρ^-j. Positive weights sum to
     # the interval length, and Gauss integrates through degree 2n-1.
     quadrature = 4(b-s)*M*ρ^(-2n)/(1-inv(ρ))

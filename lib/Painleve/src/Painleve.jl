@@ -13,7 +13,7 @@ using PadeTaylor
 using PadeTaylor: Series, ODE
 
 export Equation, PI, PII, PIII, PIV, PV, PVI, parameters, coordinate, label
-export pii_airy_tail
+export pii_airy_tail, pii_airy, pi_tritronquee, airy_edge, airy_edge_poles, airy_edge_curves
 export Direct, Exponential, Logistic, position, speed, transport, incoordinate, residual
 
 include("equations.jl")
@@ -21,6 +21,7 @@ include("tau.jl")
 include("backlund.jl")
 include("airy_tail.jl")
 include("named.jl")
+include("airy_edge.jl")
 include("rational.jl")
 include("classical.jl")
 

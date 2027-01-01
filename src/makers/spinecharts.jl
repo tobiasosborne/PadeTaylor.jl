@@ -25,6 +25,14 @@ function makechart(m::Spine, ::ODE{2}, a::ChebyshevSpine;
     return Chart(Affine(a.centre, complex(a.scale)), a; domain, germ_domain=g,
                  profile=p, germ, provenance=(; maker=m), sheet)
 end
+"""
+    makechart(a::ChebyshevSpine; tol, sheet=1)
+
+A chart of the function that `a` approximates, on the largest ellipse about its segment that keeps to `tol`.
+"""
+makechart(a::ChebyshevSpine; tol=1e-10, sheet=1) =
+    Chart(Affine(a.centre, complex(a.scale)), a; domain=read_domain(a, tol), germ_domain=nothing,
+          profile=ErrorProfile(a.profile; tol), provenance=(; maker=Spine()), sheet)
 function makechart(m::Spine, eq::ODE{2}, ends::Tuple{Germ,Germ};
                    tol=1e-10, germ_tol=tol/100)
     a, b = ends
