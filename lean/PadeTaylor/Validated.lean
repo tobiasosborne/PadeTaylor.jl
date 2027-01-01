@@ -9,3 +9,4 @@ public import PadeTaylor.Validated.PoleCoordScale
 public import PadeTaylor.Validated.PainleveDigits
 public import PadeTaylor.Validated.Tritronquee
 public import PadeTaylor.Validated.TritronqueeEnergy
+public import PadeTaylor.Validated.TritronqueeTail
