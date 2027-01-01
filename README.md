@@ -119,6 +119,7 @@ and their special solutions live in [lib/Painleve](lib/Painleve/), which is not 
 |---|---|
 | [PRD.md](PRD.md) | what it is for: the Painlevé transcendents as available as the Bessel functions |
 | [DESIGN.md](DESIGN.md) | the concepts, the calculus of charts, the error model |
+| [The architecture, in nine pages](docs/padetaylor-architecture.pdf) | how an atlas grows, reads and checks itself, with figures (PDF, 7 MB) |
 | [PLAN.md](PLAN.md) | the capabilities, the targets and what each one measured |
 | [lean/](lean/) | the mathematics, machine-checked |
 | [web/](web/) | the viewer, and how its data are made |

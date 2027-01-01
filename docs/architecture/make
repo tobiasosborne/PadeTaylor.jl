@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Render docs/padetaylor-architecture.pdf with the renderer of the design-package skill. It needs the data of
+# docs/architecture/data.jl (atlas and airy) and web/data/tritronquee.* from web/export.jl.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+node "${RENDER:-$HOME/.claude/skills/design-package/scripts/render.mjs}" pdf docs/architecture/architecture.html docs/padetaylor-architecture.pdf
