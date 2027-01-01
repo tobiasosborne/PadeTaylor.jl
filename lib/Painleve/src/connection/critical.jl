@@ -117,7 +117,7 @@ function critical_state(c::CriticalChart,t;turns::Integer=0,order=nothing)
     X = _widen(X,a*factor)
     w = ρ+_widen(V,μ*factor/4)
     q = c.equation isa Equation{5} ? 1+X : X
-    return (;value=q,derivative=X*w/z,scaled_derivative=X*w,scale=s,order=n)
+    return (;value=q,derivative=X*w/z,scaled_derivative=X*w,offset=X,scale=s,order=n)
 end
 
 (c::CriticalChart)(t;kwargs...) = critical_state(c,t;kwargs...).value

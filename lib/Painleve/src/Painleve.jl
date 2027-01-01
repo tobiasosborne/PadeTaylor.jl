@@ -39,5 +39,6 @@ include("connection/blocks.jl")
 include("connection/pole_ray.jl")
 include("connection/bose.jl")
 include("connection/its.jl")
+include("connection/bridge.jl")
 
 end
