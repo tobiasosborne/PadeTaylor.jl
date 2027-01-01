@@ -87,3 +87,13 @@ end
     @test contains_zero(r.value-16)
     @test contains_zero(r.derivative+K(2//3))
 end
+
+@testset "Local inverses at a distant germ" begin
+    # Zero nonlinear solution and zero waves on the nonzero PIV background.
+    t = -big"48.0"
+    g = Germ(t,(zero(t),zero(t)))
+    @test all(contains_zero,wave_stokes(PII(0),g;order=12,tol=big"1e-18"))
+    h = Germ(t,(-2t/3,-big"2.0"/3);error=big"1e-60")
+    w = piv_waves(PIV(0,-2//9),h;order=12,tol=big"1e-18")
+    @test contains_zero(w.plus) && contains_zero(w.minus)
+end
