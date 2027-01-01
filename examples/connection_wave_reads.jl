@@ -35,3 +35,20 @@ end
 compare_shears(PI(),(0,0))
 compare_shears(PII(0),(0.125+0.03125im,0.0625+0.015625im))
 compare_iv()
+
+# A generic PIV spectral datum. Recover the waves at −28 from it,
+# then compare at −24 with a separate continuation of the input germ.
+function compare_spectral_iv()
+    e = PIV(1//16,-1//4)
+    state = (big"0.6875",-big"0.625")
+    data = monodromy_data(e,-1,state)
+    waves = piv_waves(e,data;anchor=-1)
+    f = piv_wave_state(e,24,waves;order=36)
+    ref = liftpath(ODE(e),BigFloat[-1,-24],state;punctures=(im,),order=116,tol=big"1e-60")
+    K = Nemo.AcbField(256)
+    δ = (f.value,f.derivative) .- K.(ref.state)
+    println(e,"    spectral waves at −24, |Δg| = ",Float64(maximum(abs,mid.(δ))),
+            "    radius ",maximum(width,δ))
+    @assert all(Nemo.contains_zero,δ) && maximum(width,δ)<1e-28
+end
+compare_spectral_iv()
