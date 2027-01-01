@@ -1,0 +1,20 @@
+/* A4 in points and millimetres. Every sheet is a .page with its own ground; margins are made inside it. */
+@page { size: 210mm 297mm; margin: 0; }
+:root { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+body { font-size: 10.4pt; line-height: 14.6pt; hyphens: manual; }
+.page { position: relative; width: 210mm; height: 296.9mm; overflow: clip; break-after: page; background: var(--ground); color: var(--ink); }
+.page:last-of-type { break-after: auto; }
+.page > svg.map { position: absolute; inset: 0; width: 210mm; height: 297mm; }
+.at { position: absolute; }
+h1 { font-size: 28pt; margin-bottom: 3.4mm; }
+h2 { font-size: 15pt; margin-bottom: 2.4mm; }
+h3, .label { font-size: 7.6pt; margin-bottom: 1mm; }
+.caps { font-size: 11pt; }
+.half { font-size: 9.6pt; margin-bottom: 2.6mm; }
+.tight { font-size: 14pt; }
+p { margin-bottom: 2.4mm; }
+code { font-size: 8.9pt; }
+pre { font-size: 8.6pt; line-height: 12.4pt; margin: 2mm 0 3mm; padding: 1.8mm 0; border-width: .2mm 0; }
+td, th { padding: .35mm 0; }
+tr + tr td { border-top-width: .12mm; }
+.folio { position: absolute; bottom: 8mm; font: 600 7.6pt/1 var(--font-title); letter-spacing: .02em; }

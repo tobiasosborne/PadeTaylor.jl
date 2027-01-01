@@ -5,51 +5,94 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Atlases of pole fields · PadeTaylor.jl</title>
 <!--
-  A solution read from its atlas, drawn as a surface: the modulus is the height and the phase the colour.
+  A solution read from its atlas, drawn as a surface. There are two looks. The sheet (the default) is the design of
+  design/package: a block cut out of the sea, the modulus as depth in steps, a red line where u is real. The first
+  look (look=classic) is kept: the modulus is the height and the phase the colour.
 
   The page holds no picture. For each solution it fetches the charts that web/export.jl wrote (data/<case>.atlas.bin)
   and evaluates them here with atlas.js, as PadeTaylor.jl does. Zooming reads the atlas again over the new window.
   Serve the folder over HTTP: python3 -m http.server -d web. web/bundle.py makes one file that needs no server.
 -->
+<link rel="stylesheet" href="design/tokens.css">
 <style>
-.pt { font-family: var(--font-sans); color: var(--foreground); font-size: 13px; line-height: 1.4; }
-.stage { position: relative; height: 600px; border-radius: var(--radius); overflow: hidden; user-select: none; -webkit-user-select: none;
+/* the sheet */
+.sheet.pt { color: var(--ink); font: 17px/25px var(--font-text); position: relative; padding: 0 0 20px; }
+.sheet .stage { position: relative; height: 600px; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.sheet canvas.gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
+.sheet canvas.gl.drag { cursor: grabbing; }
+.sheet .hud { position: absolute; pointer-events: none; }
+.sheet .hud.tl { left: 48px; top: 34px; width: 330px; }
+.sheet .hud.tl h1 { font: 650 38px/1.08 var(--font-title); letter-spacing: .01em; margin: 0 0 14px; }
+.sheet #caps { font: 500 17px/1.36 var(--font-title); letter-spacing: var(--track); text-transform: uppercase; }
+.sheet #half { font: 600 14px/1.45 var(--font-title); letter-spacing: .015em; margin: 2px 0 14px; }
+.sheet #sub { display: none; }
+.sheet #window { position: absolute; top: 470px; width: 300px; font: italic 500 15px/22px var(--font-sounding); white-space: pre-line; }
+.sheet .hud.tr { left: 48px; top: 216px; width: 210px; }
+.sheet #key { display: block; width: 210px; overflow: visible; }
+.sheet #legend { display: none; }
+.sheet #legendText { font: 600 13px/1.4 var(--font-title); letter-spacing: .02em; margin-top: 8px; }
+.sheet .hud.bl { left: 48px; bottom: 14px; font: 600 13px/20px var(--font-title); letter-spacing: .01em; white-space: pre-line; }
+.sheet .hud.bl .n { font: italic 500 15px/22px var(--font-sounding); letter-spacing: 0; }
+.sheet .hud.br { right: 40px; bottom: 14px; font: 600 13px/18px var(--font-title); max-width: 236px; }
+.sheet .controls { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin: 0 48px; padding: 12px 0; border-top: 1px solid var(--ink); font: 600 13px/1.2 var(--font-title); }
+.sheet .controls label { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.sheet .controls select, .sheet .controls button { font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--ink); border-radius: 0; padding: 5px 8px; max-width: 250px; }
+.sheet .controls button { cursor: pointer; }
+.sheet .controls button:hover { background: var(--ink); color: var(--ground); }
+.sheet .controls input { accent-color: var(--ink); margin: 0; }
+.sheet .controls input[type=range] { width: 92px; }
+.sheet .controls output { font: italic 500 14px/1 var(--font-sounding); min-width: 2.4em; }
+.sheet .controls :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.sheet .words { display: flex; flex-wrap: wrap; gap: 12px 48px; margin: 6px 48px 0; }
+.sheet .about { margin: 0; flex: 1 1 300px; max-width: 34em; }
+.sheet .about a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .18em; }
+@media (max-width: 720px) {
+  .sheet .hud.tl { left: 20px; right: 20px; top: 18px; width: auto; } .sheet .hud.tl h1 { font-size: 30px; margin-bottom: 8px; }
+  .sheet #caps { font-size: 14px; } .sheet #half { font-size: 13px; }
+  .sheet .hud.tr { right: 20px; left: 20px; top: auto; bottom: 84px; width: auto; } .sheet #key { width: 170px; }
+  .sheet .hud.bl { left: 20px; bottom: 8px; } .sheet .controls, .sheet .words { margin-left: 20px; margin-right: 20px; }
+}
+/* the first look */
+.classic.pt { font-family: var(--font-sans); color: var(--foreground); font-size: 13px; line-height: 1.4; }
+.classic .stage { position: relative; height: 600px; border-radius: var(--radius); overflow: hidden; user-select: none; -webkit-user-select: none;
   background: radial-gradient(120% 90% at 50% 30%, #232b3f 0%, #10131c 55%, #07080c 100%); }
-.stage canvas.gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
-.stage canvas.gl.drag { cursor: grabbing; }
-.hud { position: absolute; pointer-events: none; color: #e9ecf3; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
-.hud.tl { left: 16px; top: 14px; max-width: min(64%, 620px); }
-.hud.tl h1 { margin: 0 0 4px; font-size: 15px; font-weight: 600; letter-spacing: .01em; }
-.hud.tl p { margin: 0; font-size: 11.5px; color: #aab3c7; }
-.hud.tr { right: 12px; top: 10px; text-align: center; font-size: 10.5px; color: #aab3c7; }
-.hud.tr canvas { display: block; width: 104px; height: 104px; margin: 0 auto; }
-.hud.bl { left: 16px; bottom: 12px; font-family: var(--font-mono); font-size: 11px; color: #cfd6e6; white-space: pre; }
-.hud.br { right: 14px; bottom: 12px; font-size: 10.5px; color: #8089a0; text-align: right; }
-.hud.tl #window { margin-top: 6px; font-family: var(--font-mono); font-size: 11px; color: #cfd6e6; white-space: pre-wrap; }
-.controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 12px 2px 2px; font-size: 12.5px; }
-.controls label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted-foreground); white-space: nowrap; }
-.controls select, .controls button { font: inherit; color: var(--foreground); background: var(--secondary); border: 1px solid var(--border);
+.classic .stage canvas.gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
+.classic .stage canvas.gl.drag { cursor: grabbing; }
+.classic .hud { position: absolute; pointer-events: none; color: #e9ecf3; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
+.classic .hud.tl { left: 16px; top: 14px; max-width: min(64%, 620px); }
+.classic .hud.tl h1 { margin: 0 0 4px; font-size: 15px; font-weight: 600; letter-spacing: .01em; }
+.classic .hud.tl p { margin: 0; font-size: 11.5px; color: #aab3c7; }
+.classic .hud.tr { right: 12px; top: 10px; text-align: center; font-size: 10.5px; color: #aab3c7; }
+.classic .hud.tr canvas { display: block; width: 104px; height: 104px; margin: 0 auto; }
+.classic .hud.bl { left: 16px; bottom: 12px; font-family: var(--font-mono); font-size: 11px; color: #cfd6e6; white-space: pre; }
+.classic .hud.br { right: 14px; bottom: 12px; font-size: 10.5px; color: #8089a0; text-align: right; }
+.classic .hud.tl #window { margin-top: 6px; font-family: var(--font-mono); font-size: 11px; color: #cfd6e6; white-space: pre-wrap; }
+.classic .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 12px 2px 2px; font-size: 12.5px; }
+.classic .controls label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted-foreground); white-space: nowrap; }
+.classic .controls select, .controls button { font: inherit; color: var(--foreground); background: var(--secondary); border: 1px solid var(--border);
   border-radius: calc(var(--radius) * .6); padding: 3px 8px; }
-.controls button { cursor: pointer; }
-.controls input[type=range] { width: 92px; accent-color: var(--primary); }
-.controls input[type=checkbox] { accent-color: var(--primary); margin: 0; }
-.controls output { color: var(--foreground); font-family: var(--font-mono); font-size: 11.5px; min-width: 2.6em; }
-.about { margin: 10px 2px 0; max-width: 860px; font-size: 12.5px; color: var(--muted-foreground); }
-.about a { color: var(--primary); }
-@media (max-width: 720px) { #hint { display: none; } .hud.tl p { display: none; } .hud.bl { font-size: 9.5px; } }
+.classic .controls button { cursor: pointer; }
+.classic .controls input[type=range] { width: 92px; accent-color: var(--primary); }
+.classic .controls input[type=checkbox] { accent-color: var(--primary); margin: 0; }
+.classic .controls output { color: var(--foreground); font-family: var(--font-mono); font-size: 11.5px; min-width: 2.6em; }
+.classic .about { margin: 10px 2px 0; max-width: 860px; font-size: 12.5px; color: var(--muted-foreground); }
+.classic .about a { color: var(--primary); }
+@media (max-width: 720px) { #hint { display: none; } .classic .hud.tl p { display: none; } .classic .hud.bl { font-size: 9.5px; } }
+.classic #caps, .classic #half, .classic #key, .classic .only-sheet { display: none !important; }
 </style>
 </head>
 <body>
-<div class="pt">
+<div class="pt sheet" id="page">
   <div class="stage" id="stage">
     <canvas class="gl" id="gl" tabindex="0"></canvas>
-    <div class="hud tl"><h1 id="title"></h1><p id="sub"></p><div id="window"></div></div>
-    <div class="hud tr"><canvas id="legend" width="208" height="208"></canvas><div id="legendText"></div></div>
+    <div class="hud tl"><h1 id="title"></h1><div id="caps"></div><div id="half"></div><p id="sub"></p><div id="window"></div></div>
+    <div class="hud tr"><svg id="key"></svg><canvas id="legend" width="208" height="208"></canvas><div id="legendText"></div></div>
     <div class="hud bl" id="probe"></div>
     <div class="hud br" id="hint"></div>
   </div>
   <div class="controls" id="controls">
     <label>Solution <select id="set"></select></label>
+    <label>Look <select id="look"><option value="sheet">map sheet</option><option value="classic">night, phase as colour</option></select></label>
     <label>Height <select id="mode">
       <option value="0">height on the Riemann sphere</option>
       <option value="1">latitude, atan |u|/s</option>
@@ -57,8 +100,9 @@
       <option value="3">|u|, clipped at 8s</option></select></label>
     <label>Scale s <input type="range" id="logs" step="0.01"><output id="logsOut"></output></label>
     <label>Relief <input type="range" id="relief" min="0.4" max="7" step="0.05"><output id="reliefOut"></output></label>
+    <label class="only-sheet"><input type="checkbox" id="up"> poles as peaks</label>
     <label>Colour <select id="color">
-      <option value="0">phase of u</option>
+      <option value="0" id="byValue">phase of u</option>
       <option value="1">owning chart</option>
       <option value="2">stated error</option>
       <option value="3">true error</option></select></label>
@@ -69,15 +113,17 @@
     <label><input type="checkbox" id="auto"> rotate</label>
     <button id="reset" type="button">Reset view</button>
   </div>
-  <p class="about" id="about"></p>
+  <div class="words"><p class="about only-sheet" id="facts"></p><p class="about" id="about"></p></div>
 </div>
 <script src="atlas.js"></script>
+<script src="design/marks.js"></script>
+<script src="design/shaders/sea.js"></script>
 <script>
 (async () => {
 'use strict';
 const $ = id => document.getElementById(id);
 const SETS = [
-  { id: 'tritronquee', name: 'Painlevé I, tritronquée' },
+  { id: 'tritronquee', name: 'Painlevé I, tritronquée', first: [-9.5, 0, 11] },   // first: the window of the sheet's first view
   { id: 'pii_airy', name: 'Painlevé II, Airy solution, n = 3' },
   { id: 'pii_rational', name: 'Painlevé II, rational, n = 10' },
   { id: 'piv_okamoto', name: 'Painlevé IV, rational, Okamoto n = 4' },
@@ -94,7 +140,6 @@ if (standalone) {
     '--secondary': '#161a26', '--primary': '#8ab4ff', '--radius': '10px',
     '--font-sans': 'system-ui, -apple-system, "Segoe UI", sans-serif', '--font-mono': 'ui-monospace, "SF Mono", Menlo, Consolas, monospace' };
   for (const k in vars) root.style.setProperty(k, vars[k]);
-  document.body.style.cssText = 'margin:0;padding:12px;background:#0a0c12';
 }
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
@@ -111,8 +156,14 @@ async function fileJSON(name) { return JSON.parse(new TextDecoder().decode(await
 
 // ---- options, which the hash can set: #set=pii_rational&x=-2.1&y=3.3&half=0.5&mode=2
 const opt = { set: 0, mode: 0, color: 0, logs: 0, relief: 2.1, contours: 1, discs: 0, cells: 0, poles: 1, auto: 1, az: -58, el: 35, px: -1, py: -1 };
-const defaults = Object.assign({}, opt), given = {};
+const given = {};
 for (const kv of location.hash.slice(1).split('&')) { const [k, v] = kv.split('='); if (v !== undefined && v !== '') given[k] = decodeURIComponent(v); }
+// The two looks, each with its own first view. up: a pole is a peak, or else a trench.
+const SHEET = { mode: 1, relief: 4.6, az: 122, el: 38, up: 1 }, CLASSIC = { mode: 0, relief: 2.1, az: -58, el: 35, up: 0 };
+let look = given.look === 'classic' ? 'classic' : 'sheet';
+if (look === 'sheet') Object.assign(opt, SHEET); else opt.up = 0;
+const defaults = Object.assign({}, opt), sheetly = () => look === 'sheet';
+if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) opt.auto = 0;
 for (const k in opt) if (k in given && isFinite(+given[k])) opt[k] = +given[k];
 if ('set' in given) { const i = SETS.findIndex(s => s.id === given.set); opt.set = i >= 0 ? i : clamp(Math.round(+given.set) || 0, 0, SETS.length - 1); }
 const setSel = $('set');
@@ -126,6 +177,7 @@ let grid = null;                       // the reads over the window: N, the text
 let errors = null;                     // the error maps over the box, once they have arrived
 let lnS = 0, sRel = NaN, scaledAt = NaN;
 let fit = [0, 1, 0];                   // the heights of the window are drawn as (h − fit[0]) fit[1] + fit[2]
+let base = 1;                          // the steps of depth are at base × 1/2, 1, 2, 4, 8, 16
 let finer = 0;                         // the contours are 2^finer times as close as in the whole box
 const pairOut = new Float64Array(4);
 
@@ -140,19 +192,24 @@ function describe() {
   const s = meta.stats;
   const box = meta.cx === 0 && meta.cy === 0 ? `[−${num(meta.half)}, ${num(meta.half)}]²`
     : `[${num(meta.cx - meta.half)}, ${num(meta.cx + meta.half)}] × [${num(meta.cy - meta.half)}, ${num(meta.cy + meta.half)}]`;
-  $('title').textContent = meta.title + ', read from a PadeTaylor.jl atlas';
+  $('title').textContent = sheetly() ? SETS[opt.set].name + '.' : meta.title + ', read from a PadeTaylor.jl atlas';
+  $('caps').textContent = `${s.poles} of ${s.poles_exact} poles`;
+  $('half').textContent = `read from ${s.charts.toLocaleString('en')} charts on ${box}`;
   const pade = `Padé charts of degree up to [${meta.degree}/${meta.degree}]`;
-  $('sub').textContent = (s.series ? `${s.charts} charts cover ${box}: ${s.charts - s.series} ${pade}, ${s.with_pole} of them holding a pole, and ${s.series} sums of the series at infinity. `
+  $('sub').textContent = (sheetly() ? meta.title + '. ' : '') + (s.series ? `${s.charts} charts cover ${box}: ${s.charts - s.series} ${pade}, ${s.with_pole} of them holding a pole, and ${s.series} sums of the series at infinity. `
     : `${s.charts} ${pade} cover ${box}, and ${s.with_pole} of them hold a pole. `) +
     `${s.poles} of ${s.poles_exact} poles found, positions within ${sci(s.pole_err)}. ` +
     `${s.reads.toLocaleString('en')} reads against ${meta.oracle}: at most ${sci(s.read_err)} apart on the sphere, stated at most ${sci(s.stated_max)}.`;
+  $('facts').textContent = $('sub').textContent;
   $('about').innerHTML = `This page holds no picture. It fetched the ${s.charts} charts of this solution (${Math.round(size / 1024)} KB) and evaluates them here, ` +
     `as <a href="https://github.com/tobiasosborne/PadeTaylor.jl">PadeTaylor.jl</a> does: a point is read from the disc it lies deepest in, as a pair P : Q that stays finite at a pole. ` +
     (check ? `Its reads at ${check.reads} points agree with Julia's within ${sci(Math.max(check.worst, 1e-17))} on the sphere. ` : '') +
     `Scroll to zoom into the plane, up to ${DEEPEST} times: the atlas is read again over the new window, so the picture never coarsens.`;
 }
-$('hint').textContent = standalone ? 'drag: rotate · scroll: zoom into the plane · shift-drag: move · double-click: zoom in'
+const hint = () => $('hint').textContent = sheetly() ? 'Drag to turn. Scroll to go into the plane. Shift and drag to move.' : standalone ? 'drag: rotate · scroll: zoom into the plane · shift-drag: move · double-click: zoom in'
   : 'drag: rotate · click, then scroll: zoom into the plane · shift-drag: move';
+
+hint();
 
 // ---- height of a value
 const height = l => {
@@ -164,6 +221,7 @@ const height = l => {
     default: return Math.min(Math.exp(t) / 8, 1);
   }
 };
+const buried = () => sheetly() && !opt.up;                      // a pole is a trench, and depth grows downward
 const hmap = l => clamp((height(l) - fit[0]) * fit[1] + fit[2], 0, 1);
 // A zoom into the plane magnifies the heights as well, as far as the slab has room: slopes keep their look
 function refit() {
@@ -186,7 +244,7 @@ function heightAt(x, y) {
   const N = grid.N, l = grid.logU;
   const gx = clamp((x + RL) / (2 * RL) * (N - 1), 0, N - 1.0001), gy = clamp((y + RL) / (2 * RL) * (N - 1), 0, N - 1.0001);
   const i = Math.floor(gx), j = Math.floor(gy), fx = gx - i, fy = gy - j, a = j * N + i;
-  return ((hmap(l[a]) * (1 - fx) + hmap(l[a + 1]) * fx) * (1 - fy) + (hmap(l[a + N]) * (1 - fx) + hmap(l[a + N + 1]) * fx) * fy) * opt.relief;
+  return ((hmap(l[a]) * (1 - fx) + hmap(l[a + 1]) * fx) * (1 - fy) + (hmap(l[a + N]) * (1 - fx) + hmap(l[a + N + 1]) * fx) * fy) * (buried() ? -opt.relief : opt.relief) + (buried() ? opt.relief : 0);
 }
 
 // ---- colour
@@ -205,7 +263,17 @@ function ramp(t) {
 }
 const ERR_LO = -17.5, ERR_HI = -13.5;   // the decades shown
 
+// The keys of the sheet: the plane of u with its tints and phases, and the stair of depth; or the stair of the error
+function drawKey() {
+  const err = opt.color > 1, own = opt.color === 1, S = 13, svg = $('key');
+  svg.setAttribute('viewBox', err ? '0 0 236 62' : '0 0 236 286');
+  svg.innerHTML = `<style>${sheet.css}</style>` + (own ? '' : err ? sheet.errorKey(2, 6, 232, 26, S) : sheet.ring(118, 104, 76, S) + sheet.stair(2, 228, 232, 46, S, { unit: base, up: !!opt.up }));
+  svg.style.display = own ? 'none' : '';
+  $('legendText').textContent = own ? 'One tone for each chart.' : err ? (opt.color === 2 ? 'Error the atlas states, on the sphere.' : 'Error against the oracle, on the sphere.') :
+    `${opt.up ? 'Height' : 'Depth'} is |u|. Red: u is real, solid where positive.` + (meta && meta.poles.some(p => p[5] !== null && p[5] < 0) ? ' Open rings: residue −1.' : '');
+}
 function drawLegend() {
+  if (sheetly()) { drawKey(); return; }
   const c = $('legend'), g = c.getContext('2d'), Z = c.width;
   g.clearRect(0, 0, Z, Z);
   g.fillStyle = '#c6cde0'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '20px system-ui, sans-serif';
@@ -396,6 +464,9 @@ function program(vs, fs) {
   return { p, u };
 }
 const surface = program(VS, FS), wall = program(VS_WALL, FS_WALL);
+// The look of the sheet: design/shaders/sea.js on the same grid and the same heights
+const SEA_HEAD = HEAD + GLSL_HMAP, blockTop = sea.surface(SEA_HEAD), blockSide = sea.wall(SEA_HEAD);
+const top3 = program(blockTop.vs, blockTop.fs), side3 = program(blockSide.vs, blockSide.fs);
 
 function texture(unit, filter, wrap) {
   const t = gl.createTexture();
@@ -408,6 +479,8 @@ function texture(unit, filter, wrap) {
 gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
 texture(0, gl.NEAREST, gl.CLAMP_TO_EDGE);
 texture(1, gl.LINEAR, gl.CLAMP_TO_EDGE);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, 1, 1, 0, gl.RG, gl.UNSIGNED_BYTE, new Uint8Array(2));
+texture(4, gl.LINEAR, gl.CLAMP_TO_EDGE);
 gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, 1, 1, 0, gl.RG, gl.UNSIGNED_BYTE, new Uint8Array(2));
 texture(2, gl.LINEAR, gl.CLAMP_TO_EDGE);
 { const r = new Uint8Array(4 * 256); for (let i = 0; i < 256; i++) { const c = ramp(i / 255); r[4 * i] = c[0]; r[4 * i + 1] = c[1]; r[4 * i + 2] = c[2]; r[4 * i + 3] = 255; }
@@ -423,8 +496,9 @@ function buildDecal() {
   const g = decal.getContext('2d'), Z = decal.width, k = Z / (2 * RL), X = x => ((x - win.cx) * K + RL) * k, Y = y => (RL - (y - win.cy) * K) * k;
   const seen = (x, y, r) => Math.abs(x - win.cx) < win.half + r && Math.abs(y - win.cy) < win.half + r;
   g.clearRect(0, 0, Z, Z);
+  const css = getComputedStyle($('page')), ink = css.getPropertyValue('--ink'), red = css.getPropertyValue('--stylus');
   if (opt.discs) {
-    g.lineWidth = Z / 1300; g.strokeStyle = 'rgba(255,255,255,0.55)'; g.fillStyle = 'rgba(255,255,255,0.9)';
+    g.lineWidth = Z / 1300; g.strokeStyle = sheetly() ? ink : 'rgba(255,255,255,0.55)'; g.fillStyle = sheetly() ? ink : 'rgba(255,255,255,0.9)';
     for (let c = 0; c < atlas.count; c++) {
       const x = atlas.cx[c], y = atlas.cy[c], r = atlas.radius[c];
       if (!seen(x, y, r) || r * K > 40 * RL) continue;
@@ -435,6 +509,11 @@ function buildDecal() {
   if (opt.poles) for (const p of meta.poles) {
     if (!seen(p[0], p[1], 0)) continue;
     const dark = p[5] !== null && p[5] < 0;   // a simple pole of residue −1
+    if (sheetly()) {
+      g.beginPath(); g.arc(X(p[0]), Y(p[1]), (dark ? 0.11 : 0.13) * k, 0, 2 * Math.PI);
+      if (dark) { g.lineWidth = 0.05 * k; g.strokeStyle = red; g.stroke(); } else { g.fillStyle = red; g.fill(); }
+      continue;
+    }
     g.beginPath(); g.arc(X(p[0]), Y(p[1]), 0.10 * k, 0, 2 * Math.PI);
     g.lineWidth = Z / 400; g.strokeStyle = dark ? 'rgba(255,255,255,0.8)' : 'rgba(10,12,20,0.75)'; g.stroke();
     g.lineWidth = Z / 850; g.strokeStyle = dark ? 'rgba(12,14,24,0.95)' : 'rgba(255,255,255,0.95)'; g.stroke();
@@ -537,17 +616,19 @@ function describeWindow() {
 // The address of this view
 function link() {
   if (!standalone) return;
-  const whole = win.half === home.half, p = places() + 2;
-  try { history.replaceState(null, '', '#set=' + meta.id + (whole ? '' : `&x=${+win.cx.toFixed(p)}&y=${+win.cy.toFixed(p)}&half=${+win.half.toPrecision(4)}`)); } catch (err) { /* a page without an address */ }
+  const f = firstWindow(), whole = win.half === f[2] && win.cx === f[0] && win.cy === f[1], p = places() + 2;
+  try { history.replaceState(null, '', '#set=' + meta.id + (sheetly() ? '' : '&look=classic') + (sheetly() && !opt.up ? '&up=0' : '') + (whole ? '' : `&x=${+win.cx.toFixed(p)}&y=${+win.cy.toFixed(p)}&half=${+win.half.toPrecision(4)}`)); } catch (err) { /* a page without an address */ }
 }
 
 // ---- camera
 const FOV = 30 * Math.PI / 180, BASE = -0.45;
 const cam = {};
+// On a wide sheet the words stand at the left, and the block is moved to the right of them
+const shift = () => sheetly() && stage.clientWidth > 1000 ? [0.21, 0.02] : sheetly() && stage.clientWidth <= 720 ? [0, 0.16] : [0, 0];
 // Far enough for the whole slab, whatever the shape of the frame
-const fitDistance = () => Math.max(42, 17.2 / (Math.tan(FOV / 2) * Math.max(0.3, stage.clientWidth / Math.max(1, stage.clientHeight))));
-function setCamera(o) { cam.az = o.az * Math.PI / 180; cam.el = o.el * Math.PI / 180; cam.dist = fitDistance(); cam.tz = 0.1; }
-const fitStage = () => { if (standalone) stage.style.height = Math.max(420, window.innerHeight - $('controls').offsetHeight - $('about').offsetHeight - 36) + 'px'; };
+const fitDistance = () => Math.max(42, 17.2 / (Math.tan(FOV / 2) * Math.max(0.3, stage.clientWidth / Math.max(1, stage.clientHeight)))) * (sheetly() && stage.clientWidth > 1000 ? 1.04 : 1);
+function setCamera(o) { cam.az = o.az * Math.PI / 180; cam.el = o.el * Math.PI / 180; cam.dist = fitDistance(); cam.tz = sheetly() ? 1.2 : 0.1; }
+const fitStage = () => { if (standalone) stage.style.height = Math.max(420, window.innerHeight - $('controls').offsetHeight - (sheetly() ? 8 : $('about').offsetHeight + 36)) + 'px'; };
 fitStage(); setCamera(opt);
 const eye = () => { const c = Math.cos(cam.el); return [cam.dist * c * Math.cos(cam.az), cam.dist * c * Math.sin(cam.az), cam.tz + cam.dist * Math.sin(cam.el)]; };
 const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -558,8 +639,9 @@ function viewProjection(aspect) {
   const { e, f, r, u } = basis(), near = cam.dist * 0.05, far = cam.dist * 3 + 6 * RL, t = 1 / Math.tan(FOV / 2);
   const V = [r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, -dot3(r, e), -dot3(u, e), dot3(f, e), 1];
   const P = [t / aspect, 0, 0, 0, 0, t, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0];
-  const out = new Float32Array(16);
+  const out = new Float32Array(16), [mx, my] = shift();
   for (let c = 0; c < 4; c++) for (let rr = 0; rr < 4; rr++) { let s = 0; for (let k = 0; k < 4; k++) s += P[4 * k + rr] * V[4 * c + k]; out[4 * c + rr] = s; }
+  for (let c = 0; c < 4; c++) { out[4 * c] += mx * out[4 * c + 3]; out[4 * c + 1] += my * out[4 * c + 3]; }
   return out;
 }
 
@@ -573,6 +655,7 @@ function draw() {
   const vp = viewProjection(W / Hh), e = eye(), la = cam.az + 0.95, le = 0.80, N = grid.N;
   const light = [Math.cos(le) * Math.cos(la), Math.cos(le) * Math.sin(la), Math.sin(le)];
   const a = win.half / home.half, lo = meta.errors.lo, span = meta.errors.hi - meta.errors.lo;
+  if (sheetly()) { drawSheet(vp, e, a, lo, span); return; }
   for (const pg of [surface, wall]) {
     const u = pg.u; gl.useProgram(pg.p);
     gl.uniform1i(u.uData, 0); gl.uniform1i(u.uN, N); gl.uniform1i(u.uMode, opt.mode);
@@ -592,6 +675,26 @@ function draw() {
     }
   }
 }
+function drawSheet(vp, e, a, lo, span) {
+  const px = canvas.height / (2 * cam.dist * Math.tan(FOV / 2)) / Math.min(window.devicePixelRatio || 1, 2);   // pixels to a unit of the drawing
+  let step = 10 ** Math.floor(Math.log10(22 / (px * K))); step *= [1, 2, 5, 10].find(m => m * step * px * K >= 22);
+  for (const pg of [top3, side3]) {
+    const u = pg.u; gl.useProgram(pg.p); sea.inks(gl, u, $('page'));
+    gl.uniform1i(u.uData, 0); gl.uniform1i(u.uN, grid.N); gl.uniform1i(u.uMode, opt.mode); gl.uniform1i(u.uUp, opt.up); gl.uniform1f(u.uUnit, base);
+    gl.uniform1f(u.uL, RL); gl.uniform1f(u.uLnS, lnS); gl.uniform1f(u.uRelief, opt.relief); gl.uniform3fv(u.uFit, fit); gl.uniformMatrix4fv(u.uVP, false, vp);
+    gl.uniform2f(u.uCentre, win.cx, win.cy); gl.uniform1f(u.uK, K); gl.uniform1i(u.uLand, meta.id === 'tritronquee' ? 1 : 0);
+    if (pg === top3) {
+      gl.uniform1i(u.uErr, 4); gl.uniform1i(u.uDecal, 3); gl.uniform1i(u.uColor, opt.color); gl.uniform2f(u.uErrSpan, lo, lo + span);
+      gl.uniform3f(u.uErrMap, a, (win.cx - win.half - (home.cx - home.half)) / (2 * home.half), (win.cy - win.half - (home.cy - home.half)) / (2 * home.half));
+      gl.uniform1f(u.uContours, opt.contours); gl.uniform1f(u.uCells, opt.cells); gl.uniform1f(u.uFiner, 2 ** -finer);
+      gl.uniform1f(u.uGrid, step); gl.uniform1f(u.uFan, px * K > 70 ? 1 : 0); gl.uniform4fv(u.uHi, hi);
+      gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_INT, 0);
+    } else {
+      gl.uniform1f(u.uBase, BASE); gl.uniform3fv(u.uEye, e);
+      for (let s = 0; s < 4; s++) { gl.uniform1i(u.uSide, s); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 2 * grid.N); }
+    }
+  }
+}
 let last = 0, spun = 0;
 function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1000); last = t;
@@ -604,9 +707,9 @@ function frame(t) {
 }
 
 // ---- the point of the surface under the pointer, in the units of the drawing
-const probe = $('probe'), IDLE = 'point at the surface to read the atlas';
+const probe = $('probe'), IDLE = 'Point at the surface to read the atlas.';
 function pick(cx, cy) {
-  const rect = canvas.getBoundingClientRect(), nx = 2 * (cx - rect.left) / rect.width - 1, ny = 1 - 2 * (cy - rect.top) / rect.height;
+  const rect = canvas.getBoundingClientRect(), [mx, my] = shift(), nx = 2 * (cx - rect.left) / rect.width - 1 - mx, ny = 1 - 2 * (cy - rect.top) / rect.height - my;
   const { e, f, r, u } = basis(), th = Math.tan(FOV / 2), a = rect.width / rect.height;
   const d = unit([f[0] + (r[0] * nx * a + u[0] * ny) * th, f[1] + (r[1] * nx * a + u[1] * ny) * th, f[2] + (r[2] * nx * a + u[2] * ny) * th]);
   if (d[2] >= 0 || !grid) return null;
@@ -644,7 +747,9 @@ function hover(ev) {
     }
     hi = [(atlas.cx[k] - win.cx) * K, (atlas.cy[k] - win.cy) * K, atlas.radius[k] * K, k];
   }
-  probe.textContent = text; dirty = true;
+  if (sheetly()) { const [first, ...rest] = text.split('\n'), b = document.createElement('div'); b.className = 'n'; b.textContent = first.replace(/ {4}/g, '\u2003'); probe.replaceChildren(b, rest.join('\n')); }
+  else probe.textContent = text;
+  dirty = true;
 }
 
 // ---- pointer
@@ -698,11 +803,24 @@ for (const id of ['mode', 'color']) { $(id).value = String(opt[id]); $(id).addEv
 $('relief').value = String(opt.relief);
 $('relief').addEventListener('input', ev => { opt.relief = +ev.target.value; sync(); });
 $('logs').addEventListener('input', ev => { opt.logs = +ev.target.value; const t = typical(grid); if (isFinite(t)) sRel = 10 ** opt.logs / t; sync(); });
-for (const id of ['contours', 'discs', 'cells', 'poles', 'auto']) {
+for (const id of ['contours', 'discs', 'cells', 'poles', 'up', 'auto']) {
   $(id).checked = !!opt[id];
-  $(id).addEventListener('change', ev => { opt[id] = ev.target.checked ? 1 : 0; if (id === 'discs' || id === 'poles') buildDecal(); describeWindow(); spun = 0; dirty = true; });
+  $(id).addEventListener('change', ev => { opt[id] = ev.target.checked ? 1 : 0; if (id === 'discs' || id === 'poles') buildDecal(); if (id === 'up') { drawLegend(); link(); } describeWindow(); spun = 0; dirty = true; });
 }
-function reset() { setCamera(defaults); setWindow(home.cx, home.cy, home.half); refresh(false); link(); }
+// ---- the two looks
+function dress() {
+  $('page').className = 'pt ' + look; $('look').value = look; $('byValue').textContent = sheetly() ? '|u| and the sign of u' : 'phase of u';
+  if (standalone) document.body.style.cssText = sheetly() ? 'margin:0;background:var(--ground)' : 'margin:0;padding:12px;background:#0a0c12';
+  for (const id of ['mode', 'color', 'relief']) $(id).value = String(opt[id]);
+  $('up').checked = !!opt.up; hint();
+}
+$('look').addEventListener('change', ev => {
+  look = ev.target.value; Object.assign(opt, sheetly() ? SHEET : CLASSIC); Object.assign(defaults, sheetly() ? SHEET : CLASSIC);
+  dress(); describe(); drawLegend(); fitStage(); setCamera(opt); buildDecal(); sync(); probe.textContent = IDLE; link();
+});
+dress();
+const firstWindow = () => sheetly() && SETS[opt.set].first || [home.cx, home.cy, home.half];
+function reset() { setCamera(defaults); setWindow(...firstWindow()); refresh(false); link(); }
 $('reset').addEventListener('click', reset);
 window.addEventListener('resize', () => { fitStage(); cam.dist = fitDistance(); dirty = true; });
 if (window.ResizeObserver) new ResizeObserver(() => { cam.dist = fitDistance(); dirty = true; }).observe(stage);
@@ -718,7 +836,9 @@ async function load(k, view) {
   // The scale of the sphere: that of the atlas, or the typical modulus where the solution is larger throughout
   setWindow(home.cx, home.cy, home.half);
   const t = typical(sample(200));
+  base = 2 ** Math.round(Math.log2(t / 1.5));
   sRel = (t > 2 * meta.scale ? t : meta.scale) / t; scaledAt = NaN;
+  setWindow(...firstWindow());
   if (view && isFinite(+view.half)) setWindow(isFinite(+view.x) ? +view.x : home.cx, isFinite(+view.y) ? +view.y : home.cy, +view.half);
   probe.textContent = IDLE;
   describe(); drawLegend(); refresh(false);
@@ -727,6 +847,13 @@ async function load(k, view) {
     const M = meta.errors.size, bytes = new Uint8Array(b), rg = new Uint8Array(2 * M * M);
     for (let i = 0; i < M * M; i++) { rg[2 * i] = bytes[i]; rg[2 * i + 1] = bytes[M * M + i]; }
     gl.activeTexture(gl.TEXTURE1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, M, M, 0, gl.RG, gl.UNSIGNED_BYTE, rg);
+    // For the sheet, whose steps have edges: the median of 3 × 3 cells
+    const md = new Uint8Array(2 * M * M);
+    for (let part = 0; part < 2; part++) for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
+      const v = []; for (let b2 = -1; b2 < 2; b2++) for (let a2 = -1; a2 < 2; a2++) v.push(bytes[part * M * M + clamp(j + b2, 0, M - 1) * M + clamp(i + a2, 0, M - 1)]);
+      md[2 * (j * M + i) + part] = v.sort((p, q) => p - q)[4];
+    }
+    gl.activeTexture(gl.TEXTURE4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, M, M, 0, gl.RG, gl.UNSIGNED_BYTE, md);
     errors = { M, bytes }; dirty = true;
   }).catch(err => console.warn(String(err)));
 }
