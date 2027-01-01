@@ -24,7 +24,7 @@ def weak (s : Direction) (b : Scale) (u : ℂ → ℂ) (y : ℝ) :=
 
 def cost (A : ℝ) := 0.315 + A/8 + A^2/4
 
-theorem N_right (ha : 0 ≤ A) (he : ‖E b u t‖ ≤ A/q t^3) :
+theorem N_right (he : ‖E b u t‖ ≤ A/q t^3) :
     ‖N b u t‖/2 ≤ cost A / q t^7 := by
   have hp := q_pos t
   have hn := N_le (show ‖D b u t‖ ≤ A/q t^3 from (le_max_left _ _).trans he)
@@ -64,7 +64,7 @@ theorem sharpen (h : Tritronquee u) (hy : 0 ≤ y) (hc : c ≤ 0) (hn : 4 ≤ r 
   have hg (w) (hw : w ≤ c) :
       ‖s.i*N b u (across s y w)/2‖ ≤ deast (cost A) y w := by
     rw [norm_div,norm_mul,s.unit,one_mul,Complex.norm_ofNat]
-    refine (N_right ha (ht w hw).2).trans ?_
+    refine (N_right (ht w hw).2).trans ?_
     rw [q_across (hs w hw).1]
     exact (he w hw).2.2
   have low (w) (hw : w ≤ c) := (he w hw).1
