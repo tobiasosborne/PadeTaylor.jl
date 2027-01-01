@@ -93,8 +93,12 @@ As last discussed, on 2027-01-01 at 11:00, with the owner back after a night awa
   reads at any argument out to infinity, and tables generated from atlases
   (items 3, 4 and 8 of the PRD). One Opus 5.6 builds views of the
   many-sheeted solutions for the web viewer, at the owner's request, and
-  publishes them; while it runs Claude is above pace, and the engine pauses
-  if the weekly margin falls under 0.5. Waiting for the owner's word: the
+  publishes them (live since 11:23; it is now on a fault the owner saw, the
+  surface vanishing when the solution is changed). One Opus 5.6 orchestrates
+  a launch film of one minute in `film/`, with the sound from Codex: for the
+  film alone the owner allows Claude and Codex up to one point over pace.
+  To leave it that room, the prover pauses when Codex reaches pace and the
+  engine pauses when Claude's weekly margin falls under 0.3. Waiting for the owner's word: the
   scope in `PRD.md`, design leads 2 and 3 on the branch
   `t3/launch-design-package`, a documentation site and registration, and
   whether a Gemini agent may attack. The connection library is tested by its

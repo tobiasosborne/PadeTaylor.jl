@@ -72,7 +72,13 @@ _handover(k) = 1 + max(0.0, 1.5log(abs(Float64(k))))^(2 / 3) - (-3log(_repulsion
 function _airy_named(make, name, k; T::Type = Float64, left = nothing, isreal = true, kwargs...)
     digits = T === Float64 ? 22 : ceil(Int, -log10(eps(T)) / 2) + 4
     bits = max(precision(BigFloat), ceil(Int, 3.33 * (1.8digits + 20)))
-    far = T === Float64 ? T(10) : T(setprecision(() -> pii_airy_tail(big(k); rtol = big(10.0)^-digits).z, BigFloat, bits))
+    # The first *relative* nonlinear correction is O(k² exp(-2t)/|z|^(3/2)),
+    # t = 2 z^(3/2)/3. For large amplitudes even the first pole can be past 10.
+    # Keep k exp(-t) below exp(-18) in both Airy reads. The BigFloat head
+    # starts farther out, at t >= log|k| + (digits log(10) + log(8))/2.
+    cutoff = 18 + log(max(1.0, abs(Float64(k))))
+    far = T === Float64 ? max(10.0, cbrt((1.5cutoff)^2)) :
+          T(setprecision(() -> pii_airy_tail(big(k); rtol = big(10.0)^-digits).z, BigFloat, bits))
     near = max(0.0, Float64(_handover(k)))
     head = _once() do
         A = _airy_head(k, near, digits, bits, 1e-20)
@@ -97,7 +103,9 @@ function _airy_named(make, name, k; T::Type = Float64, left = nothing, isreal = 
     function law(z, turns)
         # k Ai(z) in the sector where it decays. The square of it does not count, and next to the sector's edge the atlas is as good.
         T === Float64 && abs(z) > 12 && abs(angle(z)) < 0.9 || return nothing
-        return _airy_sector_state(right, ComplexF64(z))
+        w = ComplexF64(z)
+        real(2w * sqrt(w) / 3) > cutoff || return nothing
+        return _airy_sector_state(right, w)
     end
     return _named(make, name; T, ends = Ends(; left, right, better = head, law), types = (typeof(k), k), kwargs...)
 end

@@ -182,7 +182,9 @@ function _approximate_place(cover::Cover, v)
     return complex(Float64(real(f.origin)) + p.x.v / p.w.v / s, Float64(imag(f.origin)) + p.y.v / p.w.v / s), e
 end
 function _location(cover::Cover{T}, v) where {T}
-    if T === Float64
+    # For a corner, v.i indexes the target components. Even a single
+    # starting disc may have a corridor and a point as separate targets.
+    if T === Float64 && v.kind != CORNER
         x = _approximate_place(cover, v)
         isnothing(x) || last(x) > 1e-12 * Float64(cover.index.discs[max(v.i, 1)].radius) || return first(x)
     end
