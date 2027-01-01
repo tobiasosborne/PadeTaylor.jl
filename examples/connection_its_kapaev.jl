@@ -22,15 +22,22 @@ function compare_its(a,κ)
     @assert Nemo.contains_zero(f.κ-Nemo.ArbField(256)(κ))
     # Compare the leading wave on the negative axis. Its first omitted
     # term is O(1/x). The parameter enclosures do not include that term.
-    setprecision(BigFloat,192) do
+    setprecision(BigFloat,256) do
         h = (BigFloat(u),BigFloat(w))
         for t in (big"12.0",big"24.0")
-            r,dr = liftpath(eq,[zero(t),-t],h;punctures=(im,),order=72,tol=big"1e-37").state
+            r,dr = liftpath(eq,[zero(t),-t],h;punctures=(im,),order=116,tol=big"1e-64").state
             φ = t^2/sqrt(big"3.0")-BigFloat(f.frequency)*log(2sqrt(big"3.0")*t^2)+BigFloat(f.phase)
             predicted = 2t/3+BigFloat(f.amplitude)*sin(φ)
             err = abs(predicted-r^2)
             println("    at ",Float64(-t),"   |Δq| = ",Float64(err))
             @assert t*err < 1
+            if t==24
+                y = piv_wave_state(e,t,f)
+                δ = max(abs(mid(y.value)-r^2),abs(mid(y.derivative)-2r*dr))
+                println("    full state   ",Float64(δ),"   radius ",Float64(Nemo.radius(real(y.derivative))))
+                @assert δ < 1e-55 && Nemo.radius(real(y.derivative)) < 1e-55
+                flush(stdout)
+            end
         end
     end
 end

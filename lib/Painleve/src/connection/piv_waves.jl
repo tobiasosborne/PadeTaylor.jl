@@ -1,0 +1,113 @@
+# The polynomial pair, resonance equations and normal form in piv_waves.md.
+export piv_wave_state
+
+function _piv_wave_rows(u,v,c,d,N)
+    K = parent(u)
+    R,Z = Nemo.polynomial_ring(K,"Z";cached=false)
+    i = K(im)
+    κ = 2c^2/3
+    b = κ*u*v
+    P = ([u*Z^2],[R(v)])
+    function force(j,n,k,square)
+        σ = 3-2j
+        z = n<2 || abs(k)>n-1 ? zero(u) : Nemo.coeff(P[j][n-1],k+n-1)
+        f = -((n-2)//2+i*k*b)*z+i*σ*c*Nemo.coeff(square,k+n+1)
+        return n==1 && k==0 ? f-d[j] : f
+    end
+    function row(j,n)
+        σ = 3-2j
+        X = P[3-j]
+        square = sum(X[l+1]*X[n-l] for l in 0:n-1)
+        p = zero(R)
+        for k in -n-1:2:n+1
+            k==σ && continue
+            Nemo.setcoeff!(p,k+n+1,i*force(j,n,k,square)/(k-σ))
+        end
+        return p
+    end
+    for n in 1:N
+        p,q = row(1,n),row(2,n)
+        push!(P[1],p)
+        push!(P[2],q)
+        isodd(n) && continue
+        f,g = ntuple(2) do j
+            X = P[3-j]
+            low = 2row(3-j,n+1)*X[1]+sum(X[l+1]*X[n+2-l] for l in 1:n)
+            force(j,n+2,3-2j,low)
+        end
+        m = n÷2
+        Nemo.setcoeff!(p,n+2,((m+i*b)*f+i*κ*u^2*g)/m^2)
+        Nemo.setcoeff!(q,n,((m-i*b)*g-i*κ*v^2*f)/m^2)
+    end
+    return P,b
+end
+
+function _piv_wave_sum(P,b,c,d,T)
+    K = parent(b)
+    i,N = K(im),length(P[1])-1
+    τ = T-abs(b)
+    λ = (N-1)//2
+    τ>0 && λ>abs(imag(b)) || throw(DomainError(T))
+    φ = T-b*log(6T)
+    κ = abs(b)*log(T/τ)
+    E = [exp(i*k*φ) for k in -N-1:N+1]
+    F = [abs(E[k+N+2])*exp(abs(k)*κ) for k in -N-1:N+1]
+    A = [zero(T) for n in 0:N]
+    W = [zero(b),zero(b)]
+    for n in 0:N
+        r,rmin = sqrt(T)^n,sqrt(τ)^n
+        bounds = ntuple(2) do j
+            a = zero(T)
+            for k in -n-1:2:n+1
+                f = Nemo.coeff(P[j][n+1],k+n+1)
+                a += abs(f)*F[k+N+2]/rmin
+                W[j] += f*E[k+N+2]/r
+            end
+            return a
+        end
+        A[n+1] = max(bounds...)
+    end
+    suffix = reverse(cumsum(reverse(A)))
+    r = sqrt(τ)
+    B = c*r*sum(A[j+1]*suffix[N-j+1] for j in 0:N)
+    B += sum((n//2+(n+1)*abs(b))*A[n+1] for n in N-1:N)
+    C = 2c*sum(A)/3
+    C < r || throw(DomainError(T,"Singular PIV normal form"))
+    D,Emax = inv(1-C/r),1+C/r
+    H = (T+abs(b))/(τ*(λ-abs(imag(b))))
+    L = 2c*sum(A)*C+C/(2r)+2c*(c*sum(A)^2+max(abs.(d)...)+B/r)/3
+    R = 2H*D*B
+    2H*D*(L+2c*r*Emax^2*R) < 1 ||
+        throw(DomainError(T,"Increase |z| or change the asymptotic order"))
+    return _widen.(W,Emax*R)
+end
+
+"""
+    piv_wave_state(e, x, plus, minus; order=48, bits=256)
+    piv_wave_state(e, x, parameters; ...)
+
+Two complex waves at z=−x<0 for PIV. Around 2x/3 use the coefficients
+of exp(±iφ), where t=x²/√3, φ=t−(√3/2) plus minus log(6t).
+The second form takes the parameters returned by `its_kapaev`.
+"""
+function piv_wave_state(e::Equation{4},x,plus,minus;order=48,bits=256)
+    K,R = Nemo.AcbField(bits),Nemo.ArbField(bits)
+    X = R(x)
+    X>0 && order>=1 || throw(DomainError((x,order)))
+    α,β = K.(parameters(e))
+    θ = sqrt(-β/8)
+    a = sqrt(R(3))
+    c = a*sqrt(a)/2
+    d = ntuple(j->sqrt(a)*(4θ-K(2//3)+(3-2j)*K(im)*2α/a)/4,2)
+    P,b = _piv_wave_rows(K(plus),K(minus),c,d,2order)
+    u,v = _piv_wave_sum(P,b,c,d,X^2/a)
+    q = 2X/3+u+v
+    h = 2X/3-(u+v+K(im)*a*(u-v))/2
+    return (;value=q,derivative=q*(q-2X+2h)-4θ)
+end
+
+function piv_wave_state(e::Equation{4},x,f;bits=256,kwargs...)
+    K = Nemo.AcbField(bits)
+    u = -K(im)*f.amplitude*exp(K(im)*f.phase)/2
+    return piv_wave_state(e,x,u,conj(u);bits,kwargs...)
+end

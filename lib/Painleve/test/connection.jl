@@ -76,3 +76,14 @@ end
     q = pii_wave_state(PII(1),48+im/32,pii_waves((K(0),K(0),K(0)));order=12)
     @test contains_zero(q.value+1/q.z) && contains_zero(q.derivative-1/q.z^2)
 end
+
+@testset "PI and PIV wave normal forms" begin
+    K = AcbField(256)
+    s = (K(im),K(im),K(0),K(0),K(im))
+    p = pi_wave_state(48,pi_waves(s);order=24)
+    @test radius(real(p.value)) < 1e-24
+    @test abs(real(p.value)+sqrt(K(8))) < 1e-3
+    r = piv_wave_state(PIV(0,-2//9),24,0,0;order=6)
+    @test contains_zero(r.value-16)
+    @test contains_zero(r.derivative+K(2//3))
+end
