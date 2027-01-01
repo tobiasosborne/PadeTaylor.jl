@@ -14,7 +14,7 @@ noncomputable section
 
 namespace PadeTaylor.Validated.Tritronquee.Modes
 
-variable {p m g : ℂ → ℂ} {z N V dg : ℂ}
+variable {p m g : ℂ → ℂ} {z N V dg I : ℂ}
 
 def incoming (p m g : ℂ) := m + g * p^2 / 6
 def outgoing (p g : ℂ) := p - g * p^2 / 2 + g^2 * p^3 / 3
@@ -35,9 +35,9 @@ theorem incoming_deriv
 theorem outgoing_deriv
     (hp : HasDerivAt p (I * p z + I * N / 2) z)
     (hg : HasDerivAt g dg z)
-    (force : N = V * (p z + m z) + g z * (p z + m z)^2) :
+    (force : N = V + g z * (p z + m z)^2) :
     HasDerivAt (fun w => outgoing (p w) (g w))
-      (I * outgoing (p z) (g z) + I * V * (p z + m z) / 2 +
+      (I * outgoing (p z) (g z) + I * V / 2 +
         I * g z * p z * incoming (p z) (m z) (g z) + I * g z * m z^2 / 2 -
         dg * p z^2 / 2 - I * g z * p z * (N - g z * p z^2) / 2 +
         2 * g z * dg * p z^3 / 3 + I * g z^2 * p z^2 * N / 2) z := by
