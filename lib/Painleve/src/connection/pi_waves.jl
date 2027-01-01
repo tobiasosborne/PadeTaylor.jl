@@ -1,0 +1,94 @@
+# The Jimbo–Miwa double point and the normal form for the quadratic
+# residual are derived in pi_waves.md.
+export pi_waves, pi_wave_state
+
+"""
+    pi_waves(s; ray=0)
+
+Two complex Fourier coefficients at the oscillatory PI end from the
+five Stokes multipliers. With ω=exp(2πi ray/5), the chart describes
+ω²q(−ω x) near −√(x/6). See `pi_wave_state`.
+"""
+function pi_waves(s;ray::Integer=0)
+    a,c = ntuple(j->s[mod1(j+2-2ray,5)],2)
+    K,p = parent(a),_pi(a)
+    i = K(im)
+    ξ = 1+a*c
+    real(ξ)>0 || !Nemo.contains_zero(imag(ξ)) ||
+        throw(DomainError(ξ,"The wave logarithm meets its cut"))
+    b = -log(ξ)/(2p)
+    ψ = b*log(parent(p)(60))+p/4
+    h = -i*exp(p*b/2)/(2sqrt(p))
+    plus = a*h*exp(-i*ψ)*Nemo.gamma(1+i*b)
+    minus = c*h*exp(i*ψ)*Nemo.gamma(1-i*b)
+    return (;plus,minus,b,ray=mod(ray,5))
+end
+
+function _pi_wave_rows(u,v,N)
+    K = parent(u)
+    R,Z = Nemo.polynomial_ring(K,"Z";cached=false)
+    b,i,χ = 2u*v,K(im),sqrt(K(6//5))
+    P = [v+u*Z^2]
+    coeff(n,k) = n<0 || abs(k)>n+1 ? zero(u) : Nemo.coeff(P[n+1],k+n+1)
+    function forcing(n,k,square)
+        a = (n-2)//2+i*k*b
+        value = -2i*k*a*coeff(n-2,k)+(a*(a-1)+K(9//100))*coeff(n-4,k)-
+                χ*Nemo.coeff(square,k+n+1)
+        return n==3 && k==0 ? value+sqrt(K(30))/75 : value
+    end
+    function row(n)
+        square = sum(P[j+1]*P[n-j] for j in 0:n-1)
+        p = zero(R)
+        for k in -n-1:2:n+1
+            abs(k)==1 && continue
+            Nemo.setcoeff!(p,k+n+1,forcing(n,k,square)/(k^2-1))
+        end
+        return p
+    end
+    for n in 1:N
+        p = row(n)
+        push!(P,p)
+        isodd(n) && continue
+        # The intermediate half row also depends on the two resonances.
+        next = row(n+1)
+        low = 2next*P[1]+sum(P[j+1]*P[n+2-j] for j in 1:n)
+        f,g = forcing(n+2,1,low),forcing(n+2,-1,low)
+        Nemo.setcoeff!(p,n+2,((2b-i*n)*f-4u^2*g)/n^2)
+        Nemo.setcoeff!(p,n,((2b+i*n)*g-4v^2*f)/n^2)
+    end
+    return P
+end
+
+function _pi_wave_bound(a,v,χ,τ,B,H)
+    r = sqrt(τ)
+    C = 2χ*(a+2v)/3
+    C < r || throw(DomainError(τ,"Singular PI normal form"))
+    D,E = inv(1-C/r),1+C/r
+    F = χ*a^2+9a/(100τ*r)+sqrt(30one(a))/(75τ)+B/r
+    L = 2χ*a*C+9E/(100τ)+C/(2r)+4χ*F/3
+    R = 4H*D*B
+    4H*D*(L+2χ*r*E^2*R) < 1 ||
+        throw(DomainError(τ,"Increase |z| or change the asymptotic order"))
+    return E*R
+end
+
+"""
+    pi_wave_state(x, waves; order=48, bits=256)
+
+Enclosed q and dq/dz at z = −ω x for the PI solution selected by
+`pi_waves`. Requires the residual and normal form bounds to pass.
+"""
+function pi_wave_state(x,waves;order=48,bits=256)
+    K = Nemo.AcbField(bits)
+    X = K(x)
+    a = sqrt(X/6)
+    w = sqrt(12a)
+    t = 4w*X/5
+    real(X)>0 && real(t)>0 && order>=2 || throw(DomainError((x,order)))
+    u,v = K(waves.plus),K(waves.minus)
+    P = _pi_wave_rows(u,v,2order)
+    W,V = _wave_tail(P,2u*v,t,2;quadratic=true)
+    ω = exp(2K(im)*_pi(u)*waves.ray/5)
+    y = W/sqrt(w)
+    return (;z=-ω*X,value=(-a+y)/ω^2,derivative=(a/(2X)+y/(8X)-sqrt(w)*V)/ω^3)
+end

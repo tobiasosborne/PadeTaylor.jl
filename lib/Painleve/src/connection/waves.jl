@@ -66,10 +66,10 @@ function _wave_rows(u,v,α,N,step)
     return P
 end
 
-function _wave_tail(P,b,T,step)
+function _wave_tail(P,b,T,step;quadratic=false)
     K = parent(b)
     i,N = K(im),length(P)-1
-    φ = T-b*log(3T/2)
+    φ = T-b*log(quadratic ? T : 3T/2)
     S = real(T)
     τ = S-abs(b)
     δ = (abs(imag(T))+abs(b))/abs(T)
@@ -94,16 +94,24 @@ function _wave_tail(P,b,T,step)
     end
     M(n) = n//step+(h*n+1)*abs(b)
     B = sum(2*(h*n+1)*M(n)*A[n+1] for n in N+1-step:N)
+    potential = quadratic ? 9//100 : 5//36
     for n in max(0,N+1-2step):N
-        B += (M(n)*M(n+step)+one(S)*5/36)*A[n+1]/τ
+        B += (M(n)*M(n+step)+potential)*A[n+1]/τ
     end
     suffix = reverse(cumsum(reverse(A)))
-    for j in 0:N, k in 0:N
-        B += 4A[j+1]*A[k+1]*suffix[max(N+1-step-j-k,0)+1]/3
-    end
     λ = (N+1-step)//step
     λ>abs(imag(b)) || throw(DomainError(b,"Insufficient decay order"))
     weight = (S+abs(b))/(τ*(λ-abs(imag(b))))
+    if quadratic
+        Vbound = sum((h*n+1+M(n)/τ)*A[n+1] for n in 0:N)
+        χ = sqrt(one(S)*6/5)
+        B += χ*sqrt(τ)*sum(A[j+1]*suffix[N-j+1] for j in 0:N)
+        err = _pi_wave_bound(sum(A),Vbound,χ,τ,B,weight)
+        return _widen(W,err),_widen(V,err)
+    end
+    for j in 0:N, k in 0:N
+        B += 4A[j+1]*A[k+1]*suffix[max(N+1-step-j-k,0)+1]/3
+    end
     B *= weight
     2weight*(4*(sum(A)+2B)^2+5/(36τ)) < 1 ||
         throw(DomainError(T,"Increase |z| or change the asymptotic order"))
