@@ -36,7 +36,7 @@ function _tronquee_germ(eq, c, α, ray, h, digits)
         β, C = Float64(family.β), family.C
         at(t) = big((t / C)^(1 / β))
         order, tol = ceil(Int, 1.2total), big(10.0)^-total
-        move(path, state) = liftpath(eq, Complex{BigFloat}.(path), state; order, tol, punctures = (big(1e3) * im * ray,)).state
+        move(path, state; kw...) = liftpath(eq, Complex{BigFloat}.(path), state; order, tol, punctures = (big(1e3) * im * ray,), kw...).state
         r = at(t₀)
         # If c = 0, the solution without the exponential is zero.
         sides = iszero(c) ? ((zero(r), zero(r)), (zero(r), zero(r))) :
@@ -52,7 +52,7 @@ function _tronquee_germ(eq, c, α, ray, h, digits)
         while x > 0
             y = x > 2 ? x - 1 : zero(x)
             next = try
-                move([x * ray, y * ray], state)
+                move([x * ray, y * ray], state; maxcharts = 200) # a path into a pole takes ever smaller steps
             catch e
                 e isa Union{PadeTaylor.SingularGerm, PadeTaylor.JetOverflow, PadeTaylor.KernelFailure, ErrorException} || rethrow()
                 break

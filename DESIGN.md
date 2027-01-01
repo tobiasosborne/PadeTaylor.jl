@@ -431,6 +431,16 @@ plane without them. There they are meromorphic, so the atlas needs no new kind o
 - **Constants.** They are joined from chart to chart, always onwards from the chart whose constant is known best. On P VI they are carried over the sides of the sheets, and a turn multiplies `τ` by a constant.
 - `hamiltonian(T)` is `(log τ)′` as a pair of entire functions, read on the sphere. `tracy_widom(β)` is the same construction on the solution of Hastings and McLeod.
 
+### Bäcklund transformations
+
+`map(Φ, A)` is not the composition of a read with `Φ`. `Φ` is birational in the state `(u, u′)`, and its denominators vanish at points where `u` is regular and `Φ(u)` has a pole: a value there is 0/0 and the
+composition is no chart. So only states go through `Φ`, in the wide arithmetic of the germs, with their errors times its derivative, and each becomes a Padé chart of the new equation.
+
+- The state is taken near the centre of a chart of `A`, clear of the poles of `u` and of what the new equation divides by. So the errors are one step from those of `A`, and none goes from chart to chart.
+- The discs of the result are not those of `A`: the holes lie at the new poles. The exact cover test finds them, and each is closed by another state of `A` next to it. At the rim, where `A` has values but no germs, the result grows on by itself.
+- Series charts out to infinity are composed point by point. They have no poles before or after.
+- On P VI every sheet is transformed by itself, since `Φ` is rational in `z` and single-valued. So the sheets, and the turns between them, stay what they were.
+
 ## 5. Architecture
 
 Layers, lowest first. All are built. `charts`, `atlas` and `growth` date from

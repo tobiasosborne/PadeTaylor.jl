@@ -148,6 +148,11 @@ function _pair_parts(c::PairChart)
     ps, d = _sphere_profiles(_unscaled(c.profile)), c.germ_domain
     return all(p -> p.model isa Model{<:PadeKernel}, ps) ? zip(ps, d.profiles, d.models, map(b -> abs(c.coordinate.scale) / b.scale, d.models)) : nothing
 end
+# A chart that is good for reads only has the pair of its reads
+function _pair_parts(c::Chart{<:Affine,<:Model{<:PadeKernel},<:ErrorProfile,<:Any,<:Any,<:Any,<:Any,Nothing})
+    p = c.profile.estimate isa RescaledEstimate ? _unscaled(c.profile) : nothing
+    return p isa SphereProfile && p.model isa Model{<:PadeKernel} ? ((p, p, p.model, abs(c.coordinate.scale) / p.model.scale),) : nothing
+end
 _pair_parts(c) = nothing
 function _charted_zeros(c, value)
     parts = _pair_parts(c)
@@ -155,8 +160,7 @@ function _charted_zeros(c, value)
     iszero(value) || throw(ArgumentError("A chart of type $(typeof(c).name.name) at $(center(c)) finds zeros only."))
     return functionzeros(c)
 end
-_charted_poles(c) = singularities(c)
-function _charted_poles(c::PairChart)
+function _charted_poles(c)
     parts = _pair_parts(c)
     isnothing(parts) && return singularities(c)
     found = [contained_poles(x...) for x in parts]

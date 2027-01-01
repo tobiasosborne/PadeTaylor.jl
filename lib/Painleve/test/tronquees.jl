@@ -35,3 +35,7 @@ let a = 1 / 3, big_number(x) = complex(big(real(x)), big(imag(x))), number(x) = 
     end
     @test_throws ArgumentError piv_tronquee(a, -2 / 9, 0.2; c = 1)
 end
+@testset "A pole on the way in" begin
+    # The solution has a pole on the positive axis, into which the path from infinity would creep.
+    @test abs(pii_tronquee(4 // 3, -0.5)(30.0) * 30 + 4 / 3) < 1e-2
+end

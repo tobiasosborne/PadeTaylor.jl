@@ -24,9 +24,9 @@ export Direct, Reflected, Exponential, Logistic, Modular, modular_forms, turn, l
 
 include("equations.jl")
 include("tau.jl")
-include("backlund.jl")
 include("airy_tail.jl")
 include("surface.jl")
+include("backlund.jl")
 include("named.jl")
 include("hastings_mcleod.jl")
 include("tronquee.jl")
