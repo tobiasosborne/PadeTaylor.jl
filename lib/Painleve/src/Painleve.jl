@@ -35,5 +35,6 @@ include("connection/jimbo.jl")
 include("connection/oscillatory.jl")
 include("connection/kapaev.jl")
 include("connection/matching.jl")
+include("connection/blocks.jl")
 
 end
