@@ -145,3 +145,24 @@ function piv_waves(e::Equation{4},g::Germ;order=32,bits=256,tol=big"1e-30")
     angle = K(im)*(T-b*log(6T))
     return (;plus=U*exp(-angle),minus=V*exp(angle),b)
 end
+
+"""
+    piv_waves(e, data::NamedTuple; anchor=0, x=28, order=32, bits=256, ...)
+
+Map full PIV spectral data to the two complex oscillatory parameters.
+First certify a bulk germ at anchor, then take a Padé atlas to −x and
+invert the local wave chart. The result is conditional on the atlas
+continuation error. Assumes the oscillatory regime around −2z/3.
+"""
+function piv_waves(e::Equation{4},data::NamedTuple;anchor=0,x=28,order=32,bits=256,
+        tol=big"1e-30",atlas_tol=big"1e-36",kwargs...)
+    g = inverse_monodromy(e,anchor,data;bits,kwargs...)
+    t = complex(-BigFloat(x))
+    A = Atlas(ODE(e),g;tol=atlas_tol,germ_tol=atlas_tol*big"1e-10",
+              scale=one(BigFloat),kernel=PadeKernel(34,34))
+    if t!=g.z
+        r = cover!(A,Segment(g.z,t);tasks=1)
+        iscovered(r) || error("PIV wave continuation stalled at $(length(A)) charts: $r")
+    end
+    return piv_waves(e,germ_at(A,t);bits,order,tol)
+end

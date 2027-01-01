@@ -36,3 +36,13 @@ gives $(a,c,(2i\sin(πα)-a-c)/d)$. This calculation concerns the
 actual input germ, provided the inherited error is valid. In
 particular, for an atlas germ it inherits the usual estimated
 continuation error.
+
+For PIV this gives a numerical connection function even when no
+closed gamma formula is available. Given the full spectral datum,
+use [the circle solve and local certification](circle.md) at a
+regular anchor, then an ordinary Padé atlas from that anchor to
+the negative real contact point. The last inclusion test certifies
+the two asymptotic parameters conditional on that continuation.
+The method is for the oscillatory end around $-2z/3$. For example,
+a real pole-bearing solution on that same ray can fail the wave
+test even with an accurately known bulk germ.
