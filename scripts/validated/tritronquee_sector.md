@@ -186,3 +186,17 @@ The strict improvement closes the bootstrap. Boundedness excludes a
 pole at a first stopped point, including an endpoint of a segment.
 This proves regularity throughout the compact part conditional only on
 the checked integer computations and the origin enclosure.
+
+### Kernel certificate
+
+Run `scripts/validated/prove-tritronquee` to check `compactSector`
+directly from the positive-ray hypothesis. For the packed polynomial
+checks we take degree 80 with the same denominator. Julia supplies the
+coefficients of both $P$ and $Q$. Lean checks $4P'=Q$ exactly, bounds the
+size and full residual on the closed unit disc, and verifies both components
+of every transfer using Gaussian integer Horner evaluation. It also checks
+the coverage inequalities and the Gronwall argument above. Conjugating
+the **trial polynomials** gives the southern discs, starting from the same
+two real origin approximations. This requires no symmetry theorem about
+the unknown solution. The generated proof reports only `propext`,
+`Classical.choice` and `Quot.sound` as axioms.

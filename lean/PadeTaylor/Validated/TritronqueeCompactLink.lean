@@ -77,7 +77,7 @@ theorem horner_eq (s : G) (xs : List ℤ) :
     push_cast
     ring_nf
     simp [Complex.I_sq]
-    <;> ring
+    ring
 
 theorem eval_eq (s : G) (x y : List ℤ) :
     val x (embed s)+I*val y (embed s) = embed (atStep s x y) := by
@@ -122,11 +122,11 @@ theorem root {r : Row} {Y V : ℤ} (h : TritronqueeOrigin Y V)
   have p : r.P 0 = Y/(10:ℂ)^50 := by
     simp only [P,val,Packed.eval_zero_poly,hx,hy]
     norm_num [D]
-    <;> ring
+    ring
   have q : r.Q 0 = V/(10:ℂ)^50 := by
     simp only [Q,val,Packed.eval_zero_poly,hv,hw]
     norm_num [D]
-    <;> ring
+    ring
   have hz : Close u 0 (Y/(10:ℂ)^50) (V/(10:ℂ)^50) 0 := by
     refine ⟨by simpa using ha 0 le_rfl, max_le ?_ ?_⟩
     · exact hp.trans (by norm_num [radius])

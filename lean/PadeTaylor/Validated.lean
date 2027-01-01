@@ -17,4 +17,5 @@ public import PadeTaylor.Validated.TritronqueeNegative
 public import PadeTaylor.Validated.TritronqueeFirstPole
 public import PadeTaylor.Validated.TritronqueeSector
 public import PadeTaylor.Validated.TritronqueeModes
+public import PadeTaylor.Validated.TritronqueeBoutroux
 public import PadeTaylor.Validated.TritronqueeCompactGrid
