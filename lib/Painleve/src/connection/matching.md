@@ -139,3 +139,12 @@ Thus the markings vary continuously. The comparison identities
 extend by the identity theorem, after clearing denominators on
 the nonresonant domain. The logs of k and of 4pc stay on the
 principal branch. This argument uses a positive time anchor.
+
+The same continuation reaches a pure imaginary nonzero p,c or k
+as a one-sided limit from the open right half-plane. The rays and
+their prescribed lifts have finite limits there, with the same
+uniform Volterra bounds on a small neighborhood and no collision
+of the exterior arcs with finite poles. In the case where both
+square roots are positive imaginary, use $\log(4p)+\log c$ to
+retain the limiting argument $+π$ of their product. None of the
+other steps uses a strict inequality on the arguments.
