@@ -139,7 +139,7 @@ end
     @test abs(only(singularities(a)).location)<=only(singularities(a)).error
     @test chordal_error_at(a,0) < 1e-20
     @test_throws DomainError pole_disc(PV(0,1,2,3),2,0)
-    @test_throws DomainError pole_disc(PIII(1,2,0,3),2,0)
+    @test_throws DomainError pole_disc(PIII(0,2,0,3),2,0)
 end
 
 @testset "Two banks of the decay sector" begin

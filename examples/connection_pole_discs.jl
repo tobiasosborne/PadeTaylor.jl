@@ -52,3 +52,7 @@ for e in (PI(),PII(1//3),PIII(1,2,-3,4),PIV(1//2,-2),PV(1,2,3,4),PVI(1,2,3,4))
         check_disc(e,branch)
     end
 end
+
+for e in (PIII(1,2,0,4),PV(0,2,3,4),PVI(0,2,3,4))
+    check_disc(e,1)
+end

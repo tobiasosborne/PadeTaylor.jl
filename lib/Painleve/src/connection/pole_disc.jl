@@ -60,6 +60,43 @@ _pole_field(::Equation{1},σ) = _FirstPole(1,0)
 _pole_field(e::Union{Equation{2},Equation{4}},σ) = _SimplePole(e,σ)
 _pole_field(e::Equation{3},σ) = _SimplePole(e,σ*_ball_sqrt(_CB(parameters(e)[3])))
 _pole_field(e::Union{Equation{5},Equation{6}},σ) = _SimplePole(e,σ*_ball_sqrt(2*_CB(parameters(e)[1])))
+# On the coalescence loci the two simple-pole families give one
+# double pole. Here q is an inverse square root.
+struct _DoublePole{E,A,Z}
+    e::E
+    A::A
+    anchor::Z
+end
+function (f::_DoublePole{<:Equation{3}})(z,(q,p))
+    _,β,_,δ = parameters(f.e)
+    A = f.A/sqrt(z/f.anchor)
+    return A+q/(2z)+q^2*p, -3p/(2z)-q*p^2-β*q/(2z)-δ*q^3/2
+end
+function (f::_DoublePole{<:Equation{5}})(z,(q,p))
+    _,β,γ,δ = parameters(f.e)
+    a = 1-q^2
+    D = β*a^2/z^2+γ/z+δ*(1+q^2)/a
+    return p,-2q*p^2/a-p/z-q*D/2
+end
+function (f::_DoublePole{<:Equation{6}})(z,(q,p))
+    _,β,γ,δ = parameters(f.e)
+    L = z*(z-1)
+    a,b = 1-q^2,1-z*q^2
+    D = β*z+γ*(z-1)/a^2+δ*L/b^2
+    return p,-q*p^2*(1/a+z/b)-((2z-1)/L+q^2/b)*p-q*a*b*D/(2L^2)
+end
+function _regular_field(e,σ,z)
+    if e isa Equation{3} && iszero(parameters(e)[3])
+        return _DoublePole(e,_ball_sqrt(parameters(e)[1]/(2*_CB(z))),_CB(z))
+    elseif e isa Union{Equation{5},Equation{6}} && iszero(parameters(e)[1])
+        return _DoublePole(e,nothing,nothing)
+    end
+    return _pole_field(e,σ)
+end
+_multiplicity(::_DoublePole) = 2
+_resonance(::_DoublePole{<:Equation{3}}) = 2
+_resonance(::_DoublePole) = 0
+
 _multiplicity(::_FirstPole) = 2
 _multiplicity(::_SimplePole) = 1
 _resonance(::_FirstPole) = 6
@@ -107,6 +144,19 @@ function PadeTaylor.germ_at(eq::ODE{2},c::_PoleChart,z;sheet=c.sheet)
     return Germ(z,midpoint.(boxes);error=ballradius.(boxes),sheet)
 end
 
+function _pole_laurent(f,a,x,E)
+    z = ball(x,E)
+    if f isa _FirstPole
+        return one(x),zero(x)
+    elseif f isa _SimplePole
+        L = midpoint(inv(first(f(z,(_CB(0),_CB(0))))))
+        return L,L
+    end
+    _,p = enclose_state(a,z)
+    v,h = f(z,(_CB(0),p))
+    return midpoint(inv(v^2)),f.e isa Equation{3} ? zero(x) : midpoint(-h/v^3)
+end
+
 # Bound q′−d on the entire physical disc, including the derivative
 # of the omitted series. A sufficient condition for global injectivity.
 function _pole_features(f,a,r)
@@ -131,8 +181,8 @@ function _pole_features(f,a,r)
         E = (abs(q/_CB(d))/(1-K)).hi
         if (abs(_CB(x)-Z)+E).hi < r && (E < 32ballradius(q/_CB(d)) || iszero(E))
             m = _multiplicity(f)
-            lead = m==2 ? one(x) : midpoint(inv(first(f(ball(x,E),(_CB(0),_CB(0))))))
-            push!(found,PadeTaylor.Feature(x,m,lead,m==2 ? zero(x) : lead,E,false,false,false,false,true))
+            lead,residue = _pole_laurent(f,a,x,E)
+            push!(found,PadeTaylor.Feature(x,m,lead,residue,E,false,false,false,false,true))
             return found
         end
         x = midpoint(_CB(x)-q/first(f(_CB(x),(q,p))))
@@ -178,7 +228,7 @@ function _proved_chart(m,f,c,y,g;tol,germ_tol,sheet)
 end
 
 function _pole_lift(e,g,σ)
-    f = _pole_field(e,σ)
+    f = _regular_field(e,σ,g.z)
     m = _multiplicity(f)
     errors = g.error isa Number ? (g.error,g.error) :
         g.error isa AbstractMatrix ? Tuple(sum(abs(_CB(x)) for x in row).hi for row in eachrow(g.error)) : g.error
@@ -191,8 +241,12 @@ end
 
 function _disc_equation(e::Equation{N,Direct}) where N
     E = Equation{N}(_CB.(parameters(e)))
-    N==3 && abs(E.parameters[3]).lo==0 && throw(DomainError(e,"Need γ≠0"))
-    N in (5,6) && abs(E.parameters[1]).lo==0 && throw(DomainError(e,"Need α≠0"))
+    if N in (3,5,6)
+        c = E.parameters[N==3 ? 3 : 1]
+        iszero(c) || abs(c).lo>0 || throw(DomainError(e,"Unresolved order of pole"))
+        N==3 && iszero(c) && abs(E.parameters[1]).lo==0 &&
+            throw(DomainError(e,"Need α≠0 for a double pole of PIII"))
+    end
     return E
 end
 function PadeTaylor.makechart(m::PoleDisc,eq::ODE{2},g::Germ;tol=1e-10,germ_tol=tol/100)
@@ -212,7 +266,9 @@ of p in each equation see pole_disc.md.
 """
 function pole_disc(e,c,p;branch=1,order=80,radius=nothing)
     branch in (-1,1) || throw(DomainError(branch))
-    f = _pole_field(_disc_equation(e),branch)
+    f = _regular_field(_disc_equation(e),branch,c)
+    f isa _DoublePole && _resonance(f)==0 && abs(_CB(p)).lo==0 &&
+        throw(DomainError(p,"A double pole requires a nonzero inverse square root derivative"))
     return _proved_chart(PoleDisc(;order,branch,radius),f,c,(0,p),nothing;
                          tol=1e-10,germ_tol=1e-12,sheet=1)
 end

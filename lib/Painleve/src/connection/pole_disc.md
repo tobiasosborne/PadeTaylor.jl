@@ -80,3 +80,35 @@ is bounded by s²|Q−Q̃|. Absolute state queries use interval division
 only away from a zero. The chart inherits the precise meaning of the
 input error. Feeding it an empirical Padé germ gives a conditional
 bound, while a chain of enclosed germs preserves the theorem.
+
+## When the two simple-pole families coincide
+
+For III with γ=0, α≠0 and V or VI with α=0, take u=1/q² instead.
+The quotient test applies to q again and proves a double pole of u.
+
+In III put A²=α/(2z). Evaluate A by its initial value times
+the reciprocal of √(z/c), with the square root near 1 on the
+Picard box. Direct differentiation gives
+
+    q″=(q′²−α/(2z))/q−q′/z−βq³/(2z)−δq⁵/2.
+    q′=A+q/(2z)+q²p,
+    p′=−3p/(2z)−qp²−βq/(2z)−δq³/2.
+
+Here A′=−A/(2z) cancels the apparent resonance. At the pole
+q″ vanishes, so the leading coefficient is 2z/α and the residue
+is zero. When both α and γ vanish, balancing the double pole
+of the logarithmic derivative equation excludes a pole.
+
+For V and VI use p=q′ directly. Substituting q² for the reciprocal
+in the simple-pole derivation cancels the kinetic term 2p²
+against the derivative of 2qp. With a=1−q², b=1−zq², L=z(z−1)
+the remaining equations are
+
+    V:   p′=−2qp²/a−p/z−q(βa²/z²+γ/z+δ(1+q²)/a)/2,
+    VI:  p′=−qp²(1/a+z/b)−((2z−1)/L+q²/b)p
+              −qab(βz+γ(z−1)/a²+δL/b²)/(2L²).
+
+A free derivative p₀≠0 gives leading coefficient 1/p₀² and
+residue −p′/p₀³. The pole list contains midpoint estimates of
+the Laurent data. The certified error on a feature is for
+its location.
