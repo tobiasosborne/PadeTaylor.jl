@@ -27,5 +27,6 @@ include("classical.jl")
 include("connection/spectral.jl")
 include("connection/stokes.jl")
 include("connection/irregular.jl")
+include("connection/inverse.jl")
 
 end
