@@ -75,7 +75,7 @@ function main(loops=3, turns=5, bits=53)
         @printf("  %d points on the sides between sheets, largest defect %.1e, defect/stated at most %.2f\n", length(s),
             maximum(x -> x.defect, s), maximum(x -> x.defect / x.error, s))
         println("  u at z = 1/2 + i/5 after turns about 0, from the surface and from ℘")
-        x = 0.5 + 0.2im
+        x = Complex{T}(big"0.5", big"0.2")
         for k in (0, 1, turns)
             w = SheetWord(fill(1, k))
             exact = PicardOracle.value(p, turn(M, locate(M, big(x)), w.letters))
