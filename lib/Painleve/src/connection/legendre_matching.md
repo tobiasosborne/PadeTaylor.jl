@@ -94,11 +94,18 @@ Proposition 5.2 of the cited paper, *before* converting the diagonal
 connection integral to logarithms. We detail this step since a square
 root recovered just from its square can lose a sign.
 
-In the notation (5.4) the two leading off-diagonal entries are opposite,
-proportional to ζ/(ζ²−1) in the centred spectral coordinate ζ=2ξ−1,
-and the leading diagonal is even. At the two simple turning points
-ζ=±√A the diagonal is nonzero (A≠0,1). Thus the quotient d₀/c₀ of
-the **actual** upper-to-diagonal ratios in (4.4) tends to −1.
+For clarity write u=√A temporarily and ζ=2ξ−1. The first diagonal
+entry of the residue at 0 divided by X tends to (u−1)/8. Substituting
+the two residues, multiplying the spectral coefficient in ζ by
+4(1−ζ²)/X and taking the limit gives
+
+    [ u−ζ², (u−1)ζ ; −(u−1)ζ, ζ²−u ].
+
+Its squared eigenvalue is (1−ζ²)(A−ζ²). At the two simple turning
+points ζ=−u,+u the diagonal is nonzero (A≠0,1) and the upper-to-diagonal
+ratios are +1,−1 respectively. Thus the quotient d₀/c₀ of the
+**actual** ratios in (4.4) tends to −1. The algebra is checked in
+[fifth_section](../../../../lean/PadeTaylor/Painleve/Boutroux.lean).
 The traceless diagonal connection (5.3) tends to zero on the integration
 paths. Indeed its numerator is a Wronskian of proportional functions
 to leading order. There is no exceptional contribution from ζ=0.
@@ -428,6 +435,17 @@ one. The outer product is unchanged, so
 Formal phase constants change by a common diagonal conjugation which
 drops out. Two such moves conjugate by NM. Take the signed power
 floor(j/2) of this last action and perform one extra move for odd j.
+For the computation, let l,u denote the two shears at infinity and
+w=exp(−πiθ). The total positive monodromy in the upper frame is
+
+    NM = L(−l) diag(w,1/w) U(−u).
+
+Indeed one full positive turn on the ordered recessive rays amounts
+to the formal multiplier times the inverse product of the two changes
+of basis. Conjugation by L(l) cancels the last lower factor. Use
+this expression for the generator, and the adjugate for every inverse.
+Recomputing det from continued meridians can lose all the digits
+by the third half-turn.
 
 For III, change (x,q) into (−x,−q), with both normalized parameters
 fixed. Rotation of the spectral variable by −jπ keeps the irregular

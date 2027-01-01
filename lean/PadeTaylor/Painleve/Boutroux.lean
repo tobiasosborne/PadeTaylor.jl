@@ -138,4 +138,21 @@ theorem third_airy (i e d : K) (hi : i^2 = -1) (he : e*d = 1) :
   · linear_combination -e^2*hi
   · linear_combination he - e^2*hi
 
+omit [CharZero K] in
+/-- PV on y = −1, with limiting slope −u. The numerator of the
+leading spectral matrix in ζ = 2ξ−1 has diagonal h and opposite
+off-diagonals b, −b. At the two simple turns the actual ratios
+are +1 and −1, which cannot be inferred from their squares. -/
+theorem fifth_section (u z : K) (h0 : u ≠ 0) (h1 : u ≠ 1) :
+    let h (z : K) := u-z^2
+    let b (z : K) := (u-1)*z
+    h z ^ 2 - b z ^ 2 = (1-z^2)*(u^2-z^2) ∧
+      b (-u) / h (-u) = 1 ∧ b u / h u = -1 := by
+  dsimp only
+  have hn : u-u^2 ≠ 0 := by
+    rw [show u-u^2 = u*(1-u) by ring]
+    exact mul_ne_zero h0 (sub_ne_zero.mpr (Ne.symm h1))
+  rw [neg_sq,div_eq_iff hn,div_eq_iff hn]
+  exact ⟨by ring,by ring,by ring⟩
+
 end PadeTaylor.Painleve.Boutroux
