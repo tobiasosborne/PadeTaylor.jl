@@ -170,7 +170,7 @@ function _transfer(P, poles, start, stop; degree=112)
             size += Float64(_size1(B))/s + (isnothing(C) ? 0 : Float64(_size1(C))/s^2)
             h = min(h, 0.18s)
         end
-        dt = min(h, degree/(10max(size,1)), 1.0)/L
+        dt = min(h, degree/(10size), isempty(poles) ? 1.0 : Inf)/L
         t1 = min(1.0,t+dt)
         t1 > t || throw(DomainError(c, "Singular spectral path"))
         # A long final step towards the origin can have huge Taylor
