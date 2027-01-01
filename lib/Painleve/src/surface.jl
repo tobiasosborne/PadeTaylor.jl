@@ -29,8 +29,9 @@ function _sheet_region(::Type{R}, Y) where {R}
     boxes = Box{R}[]
     function split(x0, x1, y0, y1)
         inside = [_in_sheet(complex(x, y), Y) for x in range(x0, x1; length = 5), y in range(y0, y1; length = 5)]
-        any(inside) || (x1 - x0 > 1 / 64 || return nothing)
-        if all(inside) || x1 - x0 <= max(y0, 1 / 16) / 8
+        small = x1 - x0 <= max(y0, 1 / 16) / 8
+        small && !any(inside) && return nothing
+        if small || all(inside)
             push!(boxes, Box(R(x0), R(x1), R(y0), R(y1)))
         else
             x, y = (x0 + x1) / 2, (y0 + y1) / 2
@@ -42,21 +43,30 @@ function _sheet_region(::Type{R}, Y) where {R}
     return UnionDomain(boxes)
 end
 
-# The points of a side of the domain, on the sheet w k, where a germ may come over from the sheet w
-function _side(k, Y)
-    points = abs(k) == 1 ? [complex(-sign(k), y) for y in range(0.5, Y; length = 24)] :
-             [0.5 * (sign(k) + cispi(θ)) for θ in range(0.1, 0.9; length = 33)]
-    return filter(τ -> _below_cusps(τ, Y), points)
+# The points of a side of the domain, on the sheet w k, where a germ may come over from the sheet w, or points that lie
+# deeper in the sheet w by the fraction δ
+function _side(k, Y, δ = 0.0)
+    points = abs(k) == 1 ? [(complex(-sign(k), y), -sign(k) * δ * y) for y in range(0.5, Y; length = 24)] :
+             [(0.5 * (sign(k) + cispi(θ)), -0.5δ * cispi(θ)) for θ in range(0.1, 0.9; length = 33)]
+    return [τ + d for (τ, d) in points if _below_cusps(τ, Y)]
 end
 # dτ′/dτ for τ′ = turn(τ)
 _turn_speed(k, τ) = abs(k) == 1 ? one(τ) : 1 / (1 - sign(k) * 2τ)^2
 
 # The germ on the sheet w k that the atlas of the sheet w gives with the least error, and clear of poles and of the
-# values 0, 1, z, where the equation divides by nothing.
+# values 0, 1, z, where the equation divides by nothing. Germ discs are smaller than the discs for reads, so the side itself
+# may lie in none of them. Then the germ comes from deeper in the sheet w.
 function _cross(A, k, Y)
+    for δ in (0.0, 0.05, 0.1, 0.2, 0.3, 0.4)
+        g = _cross(A, k, Y, δ)
+        isnothing(g) || return g
+    end
+    error("No germ leads over the side $k of a sheet with $(length(A)) charts.")
+end
+function _cross(A, k, Y, δ)
     best = nothing
     divisors = PadeTaylor._divisors(A.problem)
-    for s in _side(k, Y)
+    for s in _side(k, Y, δ)
         τ = oftype(center(first(A)), s)
         t = turn(Modular(), PadeTaylor._widen(τ), (k,)) # on the sheet w
         p = PadeTaylor._narrow(t)
@@ -74,8 +84,7 @@ function _cross(A, k, Y)
             (isnothing(best) || score > first(best)) && (best = (score, Germ(τ, (g.state[1], g.state[2] * f); error = e)))
         end
     end
-    isnothing(best) && error("No germ leads over the side $k of a sheet.")
-    return last(best)
+    return isnothing(best) ? nothing : last(best)
 end
 
 """
@@ -108,13 +117,13 @@ function pvi_surface(e::Equation{6}, z::Number, state; turns::Integer = 3, words
     wide = T === Float64 ? x -> Complex(Twofold(real(x)), Twofold(imag(x))) : Complex{T}
     seed = Germ(exact[1], wide.(exact[2]))
     words = _with_prefixes(words)
-    function grow(g, tasks)
+    function grow(g, w, tasks)
         A = Atlas(eq, g; kernel, tol = T(tol), germ_tol = T(germ_tol), scale = one(T))
         r = cover!(A, region; maxcharts = 10^5, tasks)
-        iscovered(r) || error("A sheet stalled with $(length(A)) charts.")
+        iscovered(r) || error("The sheet $(w.letters) stalled with $(length(A)) charts. Left open: $(coverage(A, region))")
         return A
     end
-    first_sheet = grow(seed, Threads.nthreads())
+    first_sheet = grow(seed, SheetWord(), Threads.nthreads())
     sheets = Dict(SheetWord() => first_sheet)
     for n in 1:maximum(w -> length(w.letters), words; init = 0)
         todo = filter(w -> length(w.letters) == n, words)
@@ -122,7 +131,7 @@ function pvi_surface(e::Equation{6}, z::Number, state; turns::Integer = 3, words
         made = map(w -> Threads.@spawn(begin
             l = w.letters
             A = sheets[SheetWord(l[1:end-1])]
-            grow(_cross(A, l[end], Y), tasks)
+            grow(_cross(A, l[end], Y), w, tasks)
         end), todo)
         for (w, m) in zip(todo, made)
             sheets[w] = fetch(m)
@@ -135,7 +144,8 @@ _with_prefixes(words) = unique!([SheetWord(w.letters[1:n]) for w in words for n 
 """
     seams(S::PVISurface) -> [(; sheet, side, defect, error)]
 
-Where two sheets meet, the solution is read from both, at points along the side. `error` is the sum of the stated errors.
+Where two sheets meet, the solution is read from both, at points along the side. `error` is the sum of the stated errors and
+of the change of the solution over the distance by which the turned point was rounded.
 """
 function seams(S::PVISurface)
     out = @NamedTuple{sheet::SheetWord, side::Int, defect::Float64, error::Float64}[]
@@ -145,10 +155,15 @@ function seams(S::PVISurface)
         A = S.sheets[SheetWord(w.letters[1:(end - 1)])]
         for s in _side(k, S.height)
             τ = oftype(center(first(A)), s)
-            t = turn(Modular(), τ, (k,))
+            exact = turn(Modular(), PadeTaylor._widen(τ), (k,))
+            t = PadeTaylor._narrow(exact)
             t in A && τ in B || continue
+            h = 1e-6 * imag(t)
+            t + h in A || (h = -h)
+            t + h in A || continue
+            moved = chordal(homogeneous(A, t), homogeneous(A, t + h)) / abs(h) * abs(PadeTaylor._narrow(exact - t))
             d = chordal(homogeneous(A, t), homogeneous(B, τ))
-            push!(out, (; sheet = w, side = k, defect = Float64(d), error = Float64(chordal_error_at(A, t) + chordal_error_at(B, τ))))
+            push!(out, (; sheet = w, side = k, defect = Float64(d), error = Float64(chordal_error_at(A, t) + chordal_error_at(B, τ) + moved)))
         end
     end
     return out
