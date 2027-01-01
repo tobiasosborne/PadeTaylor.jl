@@ -86,8 +86,8 @@ parameters(e::Equation) = e.parameters
 coordinate(e::Equation) = e.coordinate
 label(::Equation{K}) where {K} = label(K)
 label(K::Integer) = ("I", "II", "III", "IV", "V", "VI")[K]
-Base.:(==)(a::Equation, b::Equation) = false
-Base.:(==)(a::Equation{K, C}, b::Equation{K, C}) where {K, C} = a.parameters == b.parameters
+Base.:(==)(a::Equation{K,C}, b::Equation{L,D}) where {K,C,L,D} =
+    K === L && C === D && a.parameters == b.parameters
 Base.hash(e::Equation{K, C}, h::UInt) where {K, C} = hash(e.parameters, hash((K, C), h))
 Base.isapprox(a::Equation{K, C}, b::Equation{K, C}; kw...) where {K, C} = all(isapprox(x, y; kw...) for (x, y) in zip(a.parameters, b.parameters))
 function Base.show(io::IO, e::Equation{K}) where {K}

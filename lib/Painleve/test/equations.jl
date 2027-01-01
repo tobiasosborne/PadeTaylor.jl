@@ -38,3 +38,11 @@ end
     u, v = jet(ODE(a), z, s, 0.05, 30), jet(ODE(b), ζ, t, 0.05, 30)
     @test u(0.5) ≈ v((log(z + 0.025) - ζ) / 0.05) rtol = 1e-13
 end
+
+@testset "Equation identity across makers" begin
+    @test ODE(PI()).rhs.f == PI()
+    @test PII(1) == PII(1//1)
+    @test PII(1) != PII(-1)
+    @test PIII(1,2,3,4) != PV(1,2,3,4)
+    @test PV(1,2,3,4) != PV(1,2,3,4;coordinate=Exponential())
+end
