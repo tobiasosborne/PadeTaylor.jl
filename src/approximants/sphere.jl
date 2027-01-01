@@ -442,7 +442,10 @@ function _pole(profile, own, b, z0::Complex{S}, l) where {S}
         w = _horner(view(profile.response, :, j), Base.size(profile.response, 1) - 1, t, Val(l))
         inherited .+= abs2.(w)
     end
-    wedge(k) = own_wedge(k) + COVERAGE * sqrt(inherited[k + 1])
+    # The 2,000 independent reciprocal enclosures in connection_poles_256
+    # found a pole displaced by over 2.59 times the propagated RMS. Report
+    # three for pole locations. This is still an empirical estimate.
+    wedge(k) = own_wedge(k) + max(COVERAGE,3) * sqrt(inherited[k + 1])
     for k in 0:(l - 2)
         # At the nearest l-fold pole the lower derivatives of Q vanish.
         P * S(abs(q[k + 1])) <= 10 * wedge(k) || return nothing

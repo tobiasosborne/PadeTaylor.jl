@@ -89,6 +89,7 @@ makes them harder.
 | K11 | The infinite ends of PIII and PV | independent ODE continuation | `examples/connection_irregular_waves.jl`, real and complex pairs at 256 bits. PIII at 256 and 250 agrees to 9.54e-51, PV at 512 and 500 to 2.61e-61. |
 | K12 | From spectral data through both ends on one ray | `examples/connection_ray.jl`, 256 bits | PIII and PV from 1e-100 to 1024 through 113 and 139 finite charts. Power and wave continuations at 240 agree within 3e-36, state radius at 1024 at most 1.41e-36. `examples/connection_rotated.jl`, rotation to −i gives the germ to 1.74e-46 and reads −1024i within 6.34e-35. |
 | K13 | The algebraic ray at the Hastings–McLeod transition | `examples/connection_hastings.jl`, independent Airy determinant and unstable transport at 640 bits | At −36 the 256-bit barrier enclosure has radius 9.90e-49 and the observed state error is 1.37e-51. |
+| K14 | 2,000 consecutive real PII poles with proof, read against a 256-bit atlas | `examples/connection_poles_256.jl`, 6,479 Padé charts | Proved radius ≤3.31e-70. Observed displacement ≤4.22e-41, largest displacement/reported 0.865 after increasing pole location coverage from two to three RMS. Local inverse across 2,136 poles differs by 2.96e-38 within 1.76e-33. |
 | K15 | Full decay sectors with one vanishing shear, PI and PII | `examples/connection_sectors.jl`, 256 bits | Both boundary constructions meet at radius 48, combined state errors below 3.03e-50. Across five angles the PII Airy ratio agrees within 7.30e-54. |
 
 ## S: the science the package is for
