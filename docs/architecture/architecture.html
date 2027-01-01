@@ -1,0 +1,98 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>The architecture of PadeTaylor.jl</title>
+<!-- Nine pages, A4. docs/architecture/make renders them to docs/padetaylor-architecture.pdf. The design is design/package. -->
+<link rel="stylesheet" href="/design/package/base.css"><link rel="stylesheet" href="/design/package/print.css">
+<style>
+.col { position: absolute } .two { position: absolute; left: 14mm; right: 14mm; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12mm }
+.soot { background: var(--soot); color: var(--trace) } .soot svg, .soot pre, .soot a { --ink: var(--trace) } .soot pre .c { color: var(--stylus-night) } .soot pre { border-color: var(--trace) } .soot tr + tr td { border-color: color-mix(in srgb, var(--trace) 27%, transparent) }
+.words { position: absolute; left: 14mm; right: 14mm; top: 108mm; display: grid; grid-template-columns: repeat(7, auto); justify-content: space-between; font: 500 10.4pt/1.5 var(--font-title); letter-spacing: var(--track); text-transform: uppercase } .words a { text-decoration: none } .words .n { display: block; letter-spacing: 0; font-size: 11pt }
+math[display=block] { margin: 1mm 0 3mm }
+#grown { white-space: normal } .checks td:last-child { white-space: normal; text-align: right; padding-left: 4mm } .checks td { padding: .7mm 0 }
+.layers td:first-child { font: 400 12pt/1.3 var(--font-tight); letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; padding-right: 5mm } .layers td:last-child { font: inherit; white-space: normal; text-align: left }
+</style>
+
+<section class="page"><svg class="map" id="p1" viewBox="0 0 210 297"></svg>
+<div class="col" style="left:14mm;top:207mm;width:130mm"><h1>The architecture of<br>PadeTaylor.jl.</h1><p class="caps">How a solution<br>becomes an atlas,</p><p class="half">and how its errors are checked.</p></div>
+<p class="label" style="position:absolute;left:14mm;top:279mm;width:120mm">1 January 2027. The package is under construction, and so is this account.</p></section>
+
+<section class="page"><div class="words"><a href="#charts">Charts.<span class="n">3</span></a><a href="#growth">Growth.<span class="n">4</span></a><a href="#poles">Poles.<span class="n">5</span></a><a href="#errors">Errors.<span class="n">6</span></a><a href="#infinity">Infinity.<span class="n">7</span></a><a href="#checks">Checks.<span class="n">8</span></a><a href="#use">Use.<span class="n">9</span></a></div></section>
+
+<section class="page" id="charts"><svg class="map" id="p3" viewBox="0 0 210 297"></svg>
+<div class="two" style="top:196mm"><div><h2>A solution is an atlas of charts.</h2>
+<p>A chart is one local approximant that owns its centre, its scale, its disc and its error, and can be evaluated at any <i>z</i>. Here it is a quotient of two polynomials of degree 20. It also keeps the germ it was built from: a point, and the values of <i>u</i> and <i>u</i>′ there.</p>
+<p>The equation turns the germ into Taylor coefficients, and these into the quotient. That is continuation, one <i>maker</i> of charts. A series at infinity is another, and a boundary-value solve between two germs a third. The atlas does not care which one was used.</p></div>
+<div><p class="half" style="margin-top:1mm">Reading.</p><p>A point belongs to the chart it lies deepest inside. Depth is the distance from the centre divided by the radius, 0 at the centre and 1 at the rim. The heavy lines part the plane among its owners.</p>
+<p class="half">Trust.</p><p>Where discs <i>i</i> and <i>j</i> overlap, two charts answer. Both have stated an error <i>e</i>, and their answers must agree within the sum:</p>
+<math display="block"><mrow><mo stretchy="false">|</mo><msub><mi>s</mi><mi>i</mi></msub><mo>−</mo><msub><mi>s</mi><mi>j</mi></msub><mo stretchy="false">|</mo><mo>≤</mo><msub><mi>e</mi><mi>i</mi></msub><mo>+</mo><msub><mi>e</mi><mi>j</mi></msub><mi>.</mi></mrow></math>
+<p>If they do not, an error is understated, or the two charts lie on different sheets of a Riemann surface.</p></div></div></section>
+
+<section class="page soot" id="growth"><svg class="map" id="p4" viewBox="0 0 210 297"></svg>
+<div class="two" style="top:220mm"><div><h2>Growth.</h2><p>Every chart but the first ones has a parent, which gave it its germ. The lines run from parent to child, and are as thick as the traffic they carry.</p>
+<p>Errors are inherited along them. So growth always goes on from the chart with the least inherited error, as Dijkstra’s algorithm does, and enters a region by the way on which neighbouring solutions part least.</p></div>
+<div><p>An exact test of the cover names the points still bare. A round takes up to 1024 of them, builds their charts on all cores, and lets them in one after another in a fixed order. So the atlas is the same on one core and on 32.</p>
+<p><span class="n" id="grown"></span></p></div></div></section>
+
+<section class="page" id="poles"><svg class="map" id="p5" viewBox="0 0 210 297"></svg>
+<div class="two" style="top:194mm"><div><h2>A chart may contain its poles.</h2><p>A solver that steps along a line stops at a pole, because <i>u</i> is infinite there. A chart keeps <i>u</i> as a pair P : Q. At a pole Q vanishes, P does not, and nothing is infinite.</p>
+<p>The pair is a point of the Riemann sphere. Seen there, a pole is a place like any other, the top of the sphere, and a solution runs through it smoothly.</p></div>
+<div><p style="margin-top:1mm">So distances are measured on the sphere, at the scale <i>s</i> of the problem:</p>
+<math display="block"><mrow><mfrac><mrow><mo stretchy="false">|</mo><mi>u</mi><mo>−</mo><mi>v</mi><mo stretchy="false">|</mo></mrow><mrow><mi>s</mi><msqrt><mrow><mn>1</mn><mo>+</mo><msup><mrow><mo stretchy="false">|</mo><mi>u</mi><mo stretchy="false">/</mo><mi>s</mi><mo stretchy="false">|</mo></mrow><mn>2</mn></msup></mrow></msqrt><msqrt><mrow><mn>1</mn><mo>+</mo><msup><mrow><mo stretchy="false">|</mo><mi>v</mi><mo stretchy="false">/</mo><mi>s</mi><mo stretchy="false">|</mo></mrow><mn>2</mn></msup></mrow></msqrt></mrow></mfrac><mi>.</mi></mrow></math>
+<p>Where <i>u</i> is moderate this is the usual error. Close to a pole it stays small, of the order of the error in the pole’s position, while |<i>u</i> − <i>v</i>| grows without bound.</p>
+<p>The atlas finds its poles by asking each chart for the zeros of its Q. It lists them with their order, residue and error.</p></div></div></section>
+
+<section class="page" id="errors"><svg class="map" id="p6" viewBox="0 0 210 297"></svg>
+<div class="two" style="top:153mm"><div><h2>A chart states its error.</h2><p>It can be wrong for three reasons, and estimates each from the cross product P Q* − P* Q, which stays regular at poles.</p>
+<p><b>Inherited.</b> Its germ is a little off, so it follows a neighbouring solution. The errors of a germ are carried along as independent columns and added in the mean square. Bounds multiplied along a lineage would grow exponentially, even where the solution is stable.</p>
+<p><b>Truncation.</b> The jet is taken eight orders further than the quotient needs, and those orders show what was left out. The estimate is then doubled.</p>
+<p><b>Rounding.</b> Coefficients and the last steps of the evaluation add a few units in the last place.</p></div>
+<div><p class="half" style="margin-top:1mm">Two tolerances.</p><p>The one for <i>reading</i> is what was asked for. The disc of a chart is where its error stays below it.</p>
+<p>The one for <i>germs</i> is far tighter, since every descendant inherits the error of a germ. A chart in Float64 is therefore computed in 32 digits, read in 16, and hands on germs of 32.</p>
+<p class="half">What the plates show.</p><p>Both are the same square of 30 × 30, read at 160,000 points. The reference is the entire τ function of this solution, to 36 digits. The largest true error is 2.7 × 10<sup>−14</sup>, and the largest stated 6.95 × 10<sup>−14</sup>. The tolerance was 10<sup>−13</sup>.</p>
+<p>These are estimates and not theorems. Enclosures by ball arithmetic are begun.</p></div></div></section>
+
+<section class="page" id="infinity"><svg class="map" id="p7" viewBox="0 0 210 297"></svg>
+<div class="two" style="top:222mm"><div><h2>One formula for a whole sector.</h2><p>Far out the solution follows −√(<i>z</i>/6) and its corrections, a series in falling powers of <i>z</i>. The equation and the leading term fix all of them, so this maker needs no germ. One chart of it reaches to infinity.</p>
+<p>The series diverges, so it is cut at its least term.</p></div>
+<div><p style="margin-top:1mm">Neighbouring solutions leave this one like e<sup>±i<i>t</i></sup>, with <i>t</i> = 1.7707 <i>z</i><sup>5/4</sup>. So the series meets a tolerance where |Im <i>t</i>| is larger than about the logarithm of 1/tolerance: outside the red line.</p>
+<p>Inside it continuation takes over. The two meet only if the first germ is better than the square of the tolerance. At 10<sup>−13</sup>, germs of 32 digits are near their limit.</p></div></div></section>
+
+<section class="page" id="checks"><svg class="map" id="p8" viewBox="0 0 210 297"></svg>
+<div class="two" style="top:166mm"><div><h2>How a result is checked.</h2><p>Against something that shares no code with it. Each target is a script in <code>examples/</code> that prints the comparison.</p>
+<p>Above are 60 poles of a family of solutions of Painlevé II, as curves in its parameter E. They are also the zeros of a determinant, det(1 − (1 + e<sup>E</sup>) K), with K the Airy kernel. At E = 1 the first 1000 agree with those zeros to 7.1 × 10<sup>−36</sup>, in 256 bits.</p>
+<p class="half">From within.</p><p id="within"></p></div>
+<div><p class="tight" style="margin-bottom:1.4mm">Computed, and checked against</p><table class="checks">
+<tr><td>℘, 100,425 poles of 100,425<td>closed form,<br>6.6&nbsp;×&nbsp;10<sup>−14</sup>
+<tr><td>Rational solutions of P II to P VI, 276 poles<td>exact polynomials,<br>5.6&nbsp;×&nbsp;10<sup>−16</sup>
+<tr><td>P VI on 177 sheets, 14,949 poles<td>Picard’s formula,<br>1.9&nbsp;×&nbsp;10<sup>−15</sup>
+<tr><td>P III, four turns, 16,509 poles<td>contour integral,<br>16509.000000000
+<tr><td>Stokes data of P I<td>0 and i,<br>2.7&nbsp;×&nbsp;10<sup>−75</sup></table>
+<p class="label" style="margin-top:3mm">Largest error of a pole’s position in the first three rows.</p>
+<p style="margin-top:4mm">PLAN.md keeps the record, with the checks that are still open and the known defects.</p></div></div></section>
+
+<section class="page soot" id="use"><svg class="map" id="p9" viewBox="0 0 210 297"></svg>
+<div class="col" style="left:14mm;top:84mm;width:84mm"><h2>In use.</h2>
+<pre>using PadeTaylor
+
+equation = ODE((z, u, p) -> 6u^2 - z; order = 2)
+condition = Asymptotic(equation, -1/sqrt(6), 1//2)
+box = Box(-20.0, 10.0, -15.0, 15.0)
+
+A = Atlas(condition; tol = 1e-13)
+cover!(A, box)          <span class="c"># 2134 charts</span>
+
+A(-3.0 + 2.0im)         <span class="c"># read it</span>
+poles(A)
+defects(A)              <span class="c"># 36,497 overlaps</span>
+
+<span class="c"># the same solution from other charts</span>
+B = Atlas(condition; tol = 1e-13,
+          kernel = PadeKernel(24, 24))
+cover!(B, box)          <span class="c"># 1866 charts</span>
+compare(A, B)           <span class="c"># 64,889 comparisons</span></pre>
+<p>The two atlases differ by at most 3.0 × 10<sup>−14</sup>, and nowhere by more than they state.</p></div>
+<div class="col" style="left:112mm;top:84mm;width:84mm"><h2>The layers.</h2><p>Each one uses those under it and knows nothing of those above.</p>
+<table class="layers"><tr><td>Growth<td>what is bare, and where to go on from<tr><td>Atlas<td>ownership, reading, gluing, comparing<tr><td>Charts<td>germs, error profiles, makers<tr><td>Geometry<td>discs, depth, the exact test of a cover<tr><td>Approximants<td>polynomials and quotients: values, poles, errors<tr><td>Jets<td>an equation and a germ give a Taylor jet<tr><td>Problems<td>equations, systems<tr><td>Series<td>arithmetic of power series</table>
+<p style="margin-top:5mm">An operation on a chart acts on an atlas chart by chart: restrict, change the coordinate, map the values. Lean proofs of these laws are in <code>lean/</code>.</p></div>
+<div class="two" style="top:236mm"><div><h2>On other surfaces.</h2><p>P III, P V and P VI have fixed singularities, and their solutions branch there. In the right coordinate the branching unrolls: log <i>z</i> for the first two, the modular function for P VI. There the same charts and the same growth serve.</p></div>
+<div><p style="margin-top:1mm">What an equation needs of its own lives outside the core, in <code>lib/</code>.</p><p>DESIGN.md has the concepts and the error model in full, PRD.md what the package is for. Six solutions can be turned in the viewer, <a href="https://tobiasosborne.github.io/PadeTaylor.jl/">tobiasosborne.github.io/PadeTaylor.jl</a>.</p></div></div></section>
+
+<script src="/web/atlas.js"></script><script src="/design/package/marks.js"></script><script src="figures.js"></script></html>
