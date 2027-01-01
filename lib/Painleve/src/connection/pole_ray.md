@@ -68,3 +68,33 @@ terms, while r²≤(1+o(1))/x. A nonzero D solving D′=−r²D could not
 decay as x^(−3/2), so D vanishes. Thus this really is a PII chart.
 It bounds the reciprocal and its derivative through every real pole;
 an affine value requires the reciprocal interval to exclude zero.
+
+## Reading monodromy at a distant point
+
+For fixed T use b and ψ=φ(T) as coordinates. Compute W,U,h from the
+germ, avoiding a zero of p and the turning points |W|≈1. In a box in
+(b,ψ) evaluate just the corrections w,u,g to sin ψ, cos ψ, −2b by
+the same rows and the same uniform bounds. Test the map
+
+    b ↦ (g−h)/2,     ψ ↦ arcsin(W−w)
+
+using the π−arcsin branch when U is negative. Require the image
+inside the initial box, and the same strict sign of cos ψ+u−W/(3T)
+as the measured r′. The true corrections are continuous in the
+parameters; iterate the uniformly contractive Volterra equation on
+a compact parameter box and use dominated convergence at each finite
+t. Brouwer gives a fixed point. At this point the constructed solution
+has exactly the measured W and h. For r′ its constraint is a quadratic
+with sum of roots −r³, so agreement of the signs of r′+r³/2 selects
+the measured root. Check that sign explicitly. Further interval images
+can only refine the enclosure of this fixed point.
+
+This determines the Stokes data by the real singular connection formula
+and the cubic. To see the identification, a real PII germ has the three
+alternatives (1.18–20) of Bothner. The poles here exclude the other
+two. Away from the zeros the two sine asymptotics must agree to o(1).
+Evaluating along successive periods, any nonzero difference of log
+slopes would sweep every phase infinitely often, with change o(1)
+per period. Thus the log slopes are equal and the phases agree modulo
+2π. In particular the far read is independent of every preceding
+pole and of the atlas lineage.

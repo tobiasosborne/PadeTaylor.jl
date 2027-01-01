@@ -74,7 +74,7 @@ function _pole_rows(b,N)
     return W,U,H
 end
 
-function _pole_eval(P,j,T,φ)
+function _pole_eval(P,j,T,φ; correction=false)
     K = parent(φ)
     i = K(im)
     N = length(P)-1
@@ -83,7 +83,9 @@ function _pole_eval(P,j,T,φ)
     for n in 0:N, k in -2n-j:2:2n+j
         a = Nemo.coeff(P[n+1],k+2n+j)/T^n
         norms[n+1] += abs(a)
-        v += a*exp(i*k*φ)
+        if !correction || n>0
+            v += a*exp(i*k*φ)
+        end
     end
     return real(v),norms
 end
@@ -126,4 +128,64 @@ function pii_pole_ray(z,b,phase;order=48,bits=256)
     e = _pole_bound(A,B,C,t,R(b))
     r = Nemo.ball(W,e)
     return (; reciprocal=r/sqrt(x),derivative=r/(3t)-Nemo.ball(U,e))
+end
+
+export pii_pole_stokes
+
+function _pole_corrections(K,t,b,ψ,N)
+    w,u,h = _pole_rows(K(b),N)
+    W,A = _pole_eval(w,1,t,K(ψ);correction=true)
+    U,B = _pole_eval(u,1,t,K(ψ);correction=true)
+    H,C = _pole_eval(h,0,t,K(ψ);correction=true)
+    e = _pole_bound(A,B,C,t,b)
+    return Nemo.ball(W,e),Nemo.ball(U,e),Nemo.ball(H,e)
+end
+
+"""
+    pii_pole_stokes(z, (q,v); bits=256, error=0, order=32, iterations=12)
+    pii_pole_stokes(germ; ...)
+
+Recover the three PII(0) Stokes multipliers locally on the negative
+pole-bearing ray, without a return integration. Use a real ordinary
+point away from a turning point of the reciprocal. The inclusion and
+root tests in pole_ray.md must succeed. With an atlas the bounds are
+conditional on its state errors.
+"""
+function pii_pole_stokes(z,(q,v);bits=256,error=0,order=32,iterations=12)
+    R,K = Nemo.ArbField(bits),Nemo.AcbField(bits)
+    x = -R(z)
+    x > 0 && order > 0 && iterations > 0 || throw(DomainError(z,"Use negative z and positive orders"))
+    ε,δ = error isa Number ? (error,error) : error
+    u,p = Nemo.ball(R(q),R(ε)),Nemo.ball(R(v),R(δ))
+    t = 2x*sqrt(x)/3
+    r = inv(u)
+    W = sqrt(x)*r
+    H = (p^2-u^4+x*u^2+p*r)/sqrt(x)
+    slope = p*r^2
+    sign_test = slope+r^3/2
+    abs(W)<1 && !Nemo.contains_zero(sign_test) ||
+        throw(DomainError(z,"Choose a point away from a turning point"))
+    π₀ = Nemo.const_pi(R)
+    angle_of(y) = slope+W/(3t)>0 ? asin(y) : π₀-asin(y)
+    b = Nemo.ball(-H/2,4*(1+abs(H))^2/t)
+    ψ = Nemo.ball(angle_of(W),4*(1+abs(H))^2/t)
+    for j in 1:iterations
+        w,u1,h = _pole_corrections(K,t,b,ψ,order)
+        b1,ψ1 = (h-H)/2,angle_of(W-w)
+        if j==1
+            Nemo.contains(b,b1) && Nemo.contains(ψ,ψ1) &&
+                sign_test*(cos(ψ)+u1-W/(3t)+r^3/2)>0 ||
+                throw(DomainError(z,"No self-map on the pole chart. Choose a more distant point"))
+        end
+        b,ψ = b1,ψ1
+    end
+    phase = ψ-t-b*log(12t)
+    a = phase+imag(Nemo.lgamma(K(1//2)+K(im)*b))
+    s = K(im)*sqrt(1+exp(2π₀*b))*exp(-K(im)*a)
+    return (-conj(s),s,(s-conj(s))/exp(2π₀*b))
+end
+
+function pii_pole_stokes(g::Germ;kwargs...)
+    e = g.error isa AbstractMatrix ? Tuple(sum(abs,row) for row in eachrow(g.error)) : g.error
+    return pii_pole_stokes(g.z,g.state;error=e,kwargs...)
 end
