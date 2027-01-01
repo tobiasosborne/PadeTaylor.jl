@@ -194,7 +194,7 @@ function pii_pole_stokes(g::Germ;kwargs...)
     return pii_pole_stokes(g.z,g.state;error=e,kwargs...)
 end
 
-export pii_pole_boxes
+export pii_pole_boxes, PIIPoleBand
 
 # One angular exponential per trial point. The harmonics of row j
 # have the storage shift 2j+1, hence the Horner variable z⁻²/t.
@@ -207,15 +207,22 @@ function _pole_horner(rows,z,y)
 end
 
 """
-    pii_pole_boxes(indices, b, phase; start=320, order=40, bits=256)
+    PIIPoleBand(b, phase; start=320, order=40, bits=256)
 
-Enclose the unique real pole in each requested phase cell of the
-PII(0) real pole-bearing chart. Cell n is centered at
-t+b log(12t)+phase = nπ, t=2(−z)^(3/2)/3. The lower bound `start`
-is in t. Consecutive indices give consecutive poles, with the
-residues proved by the same uniform test. See pole_ray.md.
+Precompute the Fourier coefficients and prove a single tail bound
+for an entire pole-bearing half-ray of real PII(0). Reuse it in
+`pii_pole_ray(z,band)` and `pii_pole_boxes(indices,band)`.
 """
-function pii_pole_boxes(indices,b,phase;start=320,order=40,bits=256)
+struct PIIPoleBand{P}
+    T::Nemo.ArbFieldElem
+    β::Nemo.ArbFieldElem
+    θ::Nemo.ArbFieldElem
+    e::Nemo.ArbFieldElem
+    order::Int
+    w::P
+    u::P
+end
+function PIIPoleBand(b,phase;start=320,order=40,bits=256)
     R,K = Nemo.ArbField(bits),Nemo.AcbField(bits)
     T,p,β,θ = R(start),Nemo.const_pi(R),R(b),R(phase)
     T>abs(β) && order>0 || throw(DomainError((start,order)))
@@ -226,12 +233,42 @@ function pii_pole_boxes(indices,b,phase;start=320,order=40,bits=256)
     e = _pole_bound(A,B,C,T,β)
     max(sum(A[2:end]),sum(B[2:end]))+e < R(1//4) ||
         throw(DomainError(start,"No uniform phase separation"))
+    return PIIPoleBand(T,β,θ,e,Int(order),w,u)
+end
+function _pole_trial(B::PIIPoleBand,t)
+    K = Nemo.base_ring(parent(first(B.w)))
+    z = exp(K(im)*(t+B.β*log(12t)+B.θ))
+    y = inv(z^2*t)
+    return _pole_horner(B.w,z,y),_pole_horner(B.u,z,y)
+end
+function pii_pole_ray(z,B::PIIPoleBand)
+    x = -parent(B.T)(z)
+    x>0 || throw(DomainError(z,"Need a negative argument"))
+    t = 2x*sqrt(x)/3
+    t>B.T || throw(DomainError(z,"Outside the proved half-ray"))
+    w,u = _pole_trial(B,t)
+    e = B.e*(B.T/t)^B.order
+    r = Nemo.ball(w,e)
+    return (;reciprocal=r/sqrt(x),derivative=r/(3t)-Nemo.ball(u,e))
+end
+
+"""
+    pii_pole_boxes(indices, b, phase; start=320, order=40, bits=256)
+
+Enclose the unique real pole in each requested phase cell of the
+PII(0) real pole-bearing chart. Cell n is centered at
+t+b log(12t)+phase = nπ, t=2(−z)^(3/2)/3. The lower bound `start`
+is in t. Consecutive indices give consecutive poles, with the
+residues proved by the same uniform test. See pole_ray.md.
+"""
+function pii_pole_boxes(indices,b,phase;start=320,order=40,bits=256)
+    return pii_pole_boxes(indices,PIIPoleBand(b,phase;start,order,bits))
+end
+function pii_pole_boxes(indices,B::PIIPoleBand)
+    (;T,β,θ,e,order) = B
+    p = Nemo.const_pi(parent(T))
     φ(t) = t+β*log(12t)+θ
-    function trial(t)
-        z = exp(K(im)*φ(t))
-        y = inv(z^2*t)
-        return _pole_horner(w,z,y),_pole_horner(u,z,y)
-    end
+    trial(t) = _pole_trial(B,t)
     return map(indices) do n
         n isa Integer && φ(T)<(n-1//4)*p ||
             throw(DomainError(n,"Use an integer with the entire cell above start"))

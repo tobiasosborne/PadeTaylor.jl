@@ -121,3 +121,18 @@ computed once. In evaluating W and U use Horner in
 $e^{-2iφ}/t$, with polynomial argument $e^{iφ}$ and overall
 factor $e^{-iφ}$. This includes the cases where φ is large without
 an independent trigonometric reduction for every harmonic.
+
+## Joining the Airy levels
+
+For the real Airy solution with k²=1+exp(E) the zeros of the
+Fredholm determinant are exactly the real poles, ordered from
+the right. In `examples/certified_edge.jl`, at the binary64 value
+E=−8+0.07, use interval inertia for levels 1 through 19 and
+the above phase argument for cells 19 through 1000. Require the
+entire position interval of cell 19 to lie strictly inside the
+interval where inertia proves a single crossing at level 19.
+Thus the numbering agrees there. Absence of other zeros between
+phase cells then identifies all succeeding indices. No spacing
+estimate or assumed accuracy of the curve reads enters this step.
+It also determines what to compare at the left endpoint, where
+point estimates of determinant zeros are ill conditioned.
